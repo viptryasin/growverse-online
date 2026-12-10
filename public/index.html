@@ -948,7 +948,7 @@
         // Tier 5-6 FARMABLES
         SUGAR_CANE: 27, VENUS: 28, FISH_TANK: 29, PEPPER: 30,
         PINBALL: 31, GOLD_BLOCK: 32, LASER_GRID: 33, CHANDELIER: 34,
-        SORCERER: 35, DIAMOND_BLOCK: 36,
+        SORCERER: 35, DIAMOND_BLOCK: 36, SPIKES: 37,
         // Locks
         SMALL_LOCK: 40, BIG_LOCK: 41, HUGE_LOCK: 42, WORLD_LOCK: 43, DIAMOND_LOCK: 44,
         // Weather Machines
@@ -1006,6 +1006,7 @@
         amber_glass:{ id: 'amber_glass', name: 'Kehribar Cam', type: 'block', tile: T.AMBER_GLASS, hp: 3, growTime: 14, gems: [2, 4], color: '#f59e0b', seedId: 'amber_glass_seed', tier: 3 },
         torch:      { id: 'torch', name: 'Meşale (Torch)', type: 'block', tile: T.TORCH, hp: 2, growTime: 14, gems: [2, 4], color: '#ff9f1c', seedId: 'torch_seed', tier: 3, passable: true },
         crate:      { id: 'crate', name: 'Kasa (Crate Box)', type: 'block', tile: T.CRATE, hp: 4, growTime: 14, gems: [2, 4], color: '#a87442', seedId: 'crate_seed', tier: 3 },
+        spikes:     { id: 'spikes', name: 'Diken (Spikes)', type: 'block', tile: T.SPIKES, hp: 4, growTime: 14, gems: [1, 3], color: '#94a3b8', tier: 3, passable: true, hazard: true },
 
         // Tier 4
         red_block:   { id: 'red_block', name: 'Kırmızı Blok', type: 'block', tile: T.RED_BLOCK, hp: 4, growTime: 15, gems: [2, 5], color: '#e63946', seedId: 'red_block_seed', tier: 4 },
@@ -1327,7 +1328,12 @@
         splice: () => { playTone(520, 0.09, 'sine', 0.085, 780); setTimeout(() => playTone(780, 0.13, 'triangle', 0.085, 1220), 70); },
         buy: () => { playTone(600, 0.075, 'sine', 0.085, 920); setTimeout(() => playTone(920, 0.11, 'sine', 0.085, 1280), 65); },
         lock: () => { playTone(440, 0.08, 'square', 0.07, 660); setTimeout(() => playTone(660, 0.14, 'triangle', 0.085, 990), 75); },
-        hurt: () => playTone(175, 0.15, 'sawtooth', 0.1, 62)
+        hurt: () => playTone(175, 0.15, 'sawtooth', 0.1, 62),
+        death: () => {
+          playTone(300, 0.12, 'sawtooth', 0.09, 180);
+          setTimeout(() => playTone(180, 0.16, 'sawtooth', 0.09, 85), 95);
+          setTimeout(() => playTone(110, 0.24, 'triangle', 0.09, 55), 200);
+        }
       };
 
       // ============================================================
@@ -1750,16 +1756,17 @@
 
         // Redesigned 16x16 Pixel-Art Blocks (overriding default tile sprites)
         const setPixelTile = (tileId, grid, pal) => {
+          const res = grid.length || 16;
           const c = document.createElement('canvas');
           c.width = SPR; c.height = SPR;
           const g = c.getContext('2d');
           g.imageSmoothingEnabled = false;
-          const step = SPR / 16;
-          for (let y = 0; y < 16; y++) {
-            const row = (grid[y] || '') + '................';
-            for (let x = 0; x < 16; x++) {
+          const step = SPR / res;
+          for (let y = 0; y < res; y++) {
+            const row = grid[y] || '';
+            for (let x = 0; x < res; x++) {
               const ch = row[x];
-              if (ch === '.' || !pal[ch]) continue;
+              if (!ch || ch === '.' || !pal[ch]) continue;
               g.fillStyle = pal[ch];
               g.fillRect(x * step, y * step, step, step);
             }
@@ -1837,6 +1844,14 @@
           'MMMMMMMMMMMMMMMM','BBBSBBBBBBBBSBBB','DDDSDDDDDDDDSDDD','SSSSSSSSSSSSSSSS'
         ], { H: '#f59e0b', B: '#d97706', D: '#b45309', M: '#d6d3d1', S: '#78716c' });
 
+        setPixelTile(T.SPIKES, [
+          '................','................','................','................',
+          '................','................','..W.....W...W...',
+          '..WH...WH..WH...','.WSH..WSH..WSH..','.SSH..SSH..SSH..',
+          '.SSDO.SSDO.SSDO.','OSSDOOSSDOOSSDOO','ODDDODDDDODDDDDO',
+          'OOOOOOOOOOOOOOOO','DDDDDDDDDDDDDDDD','OOOOOOOOOOOOOOOO'
+        ], { W: '#ffffff', H: '#cbd5e1', S: '#94a3b8', D: '#475569', O: '#0f172a' });
+
         setPixelTile(T.CRATE, [
           'OOOOOOOOOOOOOOOO','OIHHHHHHHHHHHHIO','OHBBBBBBBBBBBBHO','OHBDDDDDDDDDDBHO',
           'OHBDHBBBBBBHDBHO','OHBDBHBBBBHBDBHO','OHBDBBHBBHBBDBHO','OHBDBBBHHBBBDBHO',
@@ -1906,6 +1921,172 @@
           'BBBBBBBBBBBBBBDD','DBBBBBBBBBBBBBBB','BBBBBBHBBBBBBBBB','BBBBBBBBBBDDDBBB',
           'BBBDDDBBBBBBBBBB','BBBBBBBBBBBBHBBB','BBBBBBBBBBBBBBBB','OOOOOOOOOOOOOOOO'
         ], { H: '#47362b', B: '#3a2b22', D: '#2b1f18', O: '#1f1610' });
+
+        // 32x32 Progressive-Size Detailed Locks (SL < BL < HL < WL < DL, thicker shackle on HL/WL/DL)
+        setPixelTile(T.SMALL_LOCK, ["................................", "................................", "................................", "................................", "................................", "................................", "................................", "............OOOOOOOO............", "...........OWWWWWSSSO...........", "..........OSSSOOOOSSSO..........", "..........OSSO....OssO..........", "..........OSSO....OssO..........", "..........OSSO....OssO..........", "..........OSSO....OssO..........", "..........OOOO....OOOO..........", ".........OOOOOOOOOOOOOO.........", "........OOWWHHHHHHHHHHOO........", "........OHWTTOOOOOOHHHDO........", "........OHBRBOMKKMOBRMDO........", "........OHBBBOKkkKOBMMDO........", "........OHBBBOKkkKOBMMDO........", "........OHBBBOMKKMOBMMDO........", "........OHBBBOMkkMOBMMDO........", "........OHBBBOMkkMOBMMDO........", "........OHBRBOMKKMOBRMDO........", "........OHMMMOOOOOOMMMDO........", "........OODDDDDDDDDDDDOO........", ".........OOOOOOOOOOOOOO.........", "................................", "................................", "................................", "................................"], {
+          O: '#0f172a', S: '#f1f5f9', s: '#94a3b8', W: '#ffffff',
+          H: '#93c5fd', T: '#bfdbfe', B: '#3b82f6', M: '#2563eb', D: '#1d4ed8', R: '#dbeafe',
+          K: '#4ade80', k: '#15803d'
+        });
+        setPixelTile(T.BIG_LOCK, ["................................", "................................", "................................", "................................", "................................", "................................", "...........OOOOOOOOOO...........", "..........OWWWWWSSSSSO..........", ".........OSSSOOOOOOSSSO.........", ".........OSSO......OssO.........", ".........OSSO......OssO.........", ".........OSSO......OssO.........", ".........OSSO......OssO.........", ".........OSSO......OssO.........", ".........OOOO......OOOO.........", "........OOOOOOOOOOOOOOOO........", ".......OOWWHHHHHHHHHHHHOO.......", ".......OHWTTTOOOOOOHHHHDO.......", ".......OHBRBBOMKKMOBBRMDO.......", ".......OHBBBBOKkkKOBBMMDO.......", ".......OHBBBBOKkkKOBBMMDO.......", ".......OHBBBBOMKKMOBBMMDO.......", ".......OHBBBBOMkkMOBBMMDO.......", ".......OHBBBBOMkkMOBBMMDO.......", ".......OHBBBBOMKKMOBBMMDO.......", ".......OHBRBBOOOOOOBBRMDO.......", ".......OHMMMMMMMMMMMMMMDO.......", ".......OODDDDDDDDDDDDDDOO.......", "........OOOOOOOOOOOOOOOO........", "................................", "................................", "................................"], {
+          O: '#052e16', S: '#f1f5f9', s: '#94a3b8', W: '#ffffff',
+          H: '#86efac', T: '#bbf7d0', B: '#22c55e', M: '#16a34a', D: '#15803d', R: '#dcfce7',
+          K: '#fde047', k: '#a16207'
+        });
+        setPixelTile(T.HUGE_LOCK, ["................................", "................................", "................................", "................................", "................................", ".........OOOOOOOOOOOOOO.........", "........OWWWWWSSSSSSSSSO........", ".......OSSSSSSSSSSSSSSSSO.......", ".......OSSSSOOOOOOOOSSSSO.......", ".......OSSSO........OsssO.......", ".......OSSSO........OsssO.......", ".......OSSSO........OsssO.......", ".......OSSSO........OsssO.......", ".......OOOOO........OOOOO.......", ".......OOOOOOOOOOOOOOOOOO.......", "......OOWWHHHHHHHHHHHHHHOO......", "......OHWTTTHHHHHHHHHHHHDO......", "......OHBRBBBOOOOOOBBBRMDO......", "......OHBBBBBOMKKMOBBBMMDO......", "......OHBBBBBOKkkKOBBBMMDO......", "......OHBBBBBOKkkKOBBBMMDO......", "......OHBBBBBOMKKMOBBBMMDO......", "......OHBBBBBOMkkMOBBBMMDO......", "......OHBBBBBOMkkMOBBBMMDO......", "......OHBBBBBOMKKMOBBBMMDO......", "......OHBBBBBOOOOOOBBBMMDO......", "......OHBRBBBBBBBBBBBBRMDO......", "......OHMMMMMMMMMMMMMMMMDO......", "......OODDDDDDDDDDDDDDDDOO......", ".......OOOOOOOOOOOOOOOOOO.......", "................................", "................................"], {
+          O: '#2e1065', S: '#fef08a', s: '#ca8a04', W: '#ffffff',
+          H: '#d8b4fe', T: '#f3e8ff', B: '#a855f7', M: '#9333ea', D: '#6b21a8', R: '#fef08a',
+          K: '#4ade80', k: '#15803d'
+        });
+        setPixelTile(T.WORLD_LOCK, ["................................", "................................", "................................", "........OOOOOOOOOOOOOOOO........", ".......OWWWWWSSSSSSSSSSSO.......", "......OSSSSSSSSSSSSSSSSSSO......", "......OSSSSSSSSSSSSSSSSSSO......", "......OSSSSSOOOOOOOOSSSSSO......", "......OSSSSO........OssssO......", "......OSSSSO........OssssO......", "......OSSSSO........OssssO......", "......OSSSSO........OssssO......", "......OOOOOO........OOOOOO......", "......OOOOOOOOOOOOOOOOOOOO......", ".....OOWWHHHHHHKKHHHHHHHHOO.....", ".....OHWTTTHHHWKKWHHHHHHHDO.....", ".....OHBRBBBBBBBBBBBBBBRMDO.....", ".....OHBBBBBBOOOOOOBBBBMMDO.....", ".....OHBBBBBBOMKKMOBBBBMMDO.....", ".....OHBBBBBBOKkkKOBBBBMMDO.....", ".....OHBBBBBBOKkkKOBBBBMMDO.....", ".....OHBBBBBBOMKKMOBBBBMMDO.....", ".....OHBBBBBBOMkkMOBBBBMMDO.....", ".....OHBBBBBBOMkkMOBBBBMMDO.....", ".....OHBBBBBBOMKKMOBBBBMMDO.....", ".....OHBBBBBBOOOOOOBBBBMMDO.....", ".....OHBRBBBBBBBBBBBBBBRMDO.....", ".....OHMMMMMMMMMMMMMMMMMMDO.....", ".....OODDDDDDDDDDDDDDDDDDOO.....", "......OOOOOOOOOOOOOOOOOOOO......", "................................", "................................"], {
+          O: '#422006', S: '#fef9c3', s: '#eab308', W: '#ffffff',
+          H: '#fef08a', T: '#fef9c3', B: '#facc15', M: '#eab308', D: '#a16207', R: '#fef9c3',
+          K: '#4ade80', k: '#15803d'
+        });
+        setPixelTile(T.DIAMOND_LOCK, ["................................", "................................", ".......OOOOOOOOOOOOOOOOOO.......", "......OWWWWWSSSSSSSSSSSSSO......", ".....OSSSSSSSSSSSSSSSSSSSSO.....", ".....OSSSSSSSSSSSSSSSSSSSSO.....", ".....OSSSSSOOOOOOOOOOSSSSSO.....", ".....OSSSSO..........OssssO.....", ".....OSSSSO..........OssssO.....", ".....OSSSSO..........OssssO.....", ".....OSSSSO..........OssssO.....", ".....OSSSSO..........OssssO.....", ".....OOOOOO..........OOOOOO.....", ".....OOOOOOOOOOOOOOOOOOOOOO.....", "....OOWWHHHHHHHKKHHHHHHHHHOO....", "....OHHTTTHHHHWKKWHHHHHHHMDO....", "....OHBHBBBBBBBBBBBBBBBWMMDO....", "....OHBBHBBBBOOOOOOBBBBMMMDO....", "....OHBBBHBBBOMKKMOBBBMBMMDO....", "....OHBBBBHBBOKkkKOBBMBBMMDO....", "....OHBBBBBHBOKkkKOBMBBBMMDO....", "....OHBBBBBBHOMKKMOMBBBBMMDO....", "....OHBBBBBBBOMkkMOBBBBBMMDO....", "....OHBBBBBBBOMkkMOBBBBBMMDO....", "....OHBBBBBBBOMKKMOBBBBBMMDO....", "....OHBBBBBBBOOOOOOBBBBBMMDO....", "....OHBBBBBBBBMBBHBBBBBBMMDO....", "....OHBRWBBBBMBBBBHBBBBBRMDO....", "....OHMMMMMMMMMMMMMHMMMMMMDO....", "....OODDDDDDDDDDDDDDDDDDDDOO....", ".....OOOOOOOOOOOOOOOOOOOOOO.....", "................................"], {
+          O: '#082f49', S: '#f0f9ff', s: '#38bdf8', W: '#ffffff',
+          H: '#e0f2fe', T: '#f0f9ff', B: '#38bdf8', M: '#0284c7', D: '#0369a1', R: '#ffffff',
+          K: '#6ee7b7', k: '#047857'
+        });
+
+        // 16x16 Pixel-Art Snow-Globe Weather Machines
+        setPixelTile(T.WM_NIGHT, [
+          '....OOOOOOOO....',
+          '...OGG111111O...',
+          '..OG11W11YY1gO..',
+          '..OG1111YYY11O..',
+          '.OG11W11YYY111O.',
+          '.O1111111YY1W1O.',
+          '.O1W1111111111O.',
+          '.O111111W11111O.',
+          '.O111111111111O.',
+          '..OHH111111HHO..',
+          '..OgHHHHHHHHgO..',
+          '...OggggggggO...',
+          '..OOOOOOOOOOOO..',
+          '.OBBBBBBBBBBBDO.',
+          '.OBBBBGGGBBBBDO.',
+          '.OOOOOOOOOOOOOO.'
+        ], {
+          O: '#0f172a', G: '#e0f2fe', g: '#93c5fd',
+          '1': '#1e1b4b', W: '#f8fafc', Y: '#fde047', H: '#312e81',
+          B: '#475569', D: '#1e293b'
+        });
+
+        setPixelTile(T.WM_RAIN, [
+          '....OOOOOOOO....',
+          '...OGG111111O...',
+          '..OG1CCCCCCCgO..',
+          '..OGCCCCCCCCCO..',
+          '.OG1CCCCCCCCC1O.',
+          '.O11R11R11R111O.',
+          '.O1R11R11R11R1O.',
+          '.O111R11R11R11O.',
+          '.O1R11R111R11RO.',
+          '..OHH111111HHO..',
+          '..OgHHHHHHHHgO..',
+          '...OggggggggO...',
+          '..OOOOOOOOOOOO..',
+          '.OBBBBBBBBBBBDO.',
+          '.OBBBBRRRBDDDDO.',
+          '.OOOOOOOOOOOOOO.'
+        ], {
+          O: '#0f172a', G: '#e0f2fe', g: '#7dd3fc',
+          '1': '#1e3a5f', C: '#cbd5e1', R: '#38bdf8', H: '#0f172a',
+          B: '#475569', D: '#1e293b'
+        });
+
+        setPixelTile(T.WM_SNOW, [
+          '....OOOOOOOO....',
+          '...OGG111111O...',
+          '..OG11W111W1gO..',
+          '..OG1111W1111O..',
+          '.OG1W111111W11O.',
+          '.O1111W11W1111O.',
+          '.O11W1111111W1O.',
+          '.O11111W11W111O.',
+          '.O1SS111111SSO..',
+          '..OSSSSWWSSSSO..',
+          '..OgSSSSSSSSgO..',
+          '...OggggggggO...',
+          '..OOOOOOOOOOOO..',
+          '.OBBBBBBBBBBBDO.',
+          '.OBBBWWWWBDDDDO.',
+          '.OOOOOOOOOOOOOO.'
+        ], {
+          O: '#0c4a6e', G: '#ffffff', g: '#bae6fd',
+          '1': '#0284c7', W: '#ffffff', S: '#f1f5f9',
+          B: '#334155', D: '#1e293b'
+        });
+
+        setPixelTile(T.WM_SPOOKY, [
+          '....OOOOOOOO....',
+          '...OGG111111O...',
+          '..OG111RRRR1gO..',
+          '..OG11RRRRRR1O..',
+          '.OG11RRRRRRRR1O.',
+          '.O1K1KRRRRRR11O.',
+          '.O1KKK1RRRR111O.',
+          '.O11111111K1K1O.',
+          '.O11111111KKK1O.',
+          '..OHH111111HHO..',
+          '..OgHHHHHHHHgO..',
+          '...OggggggggO...',
+          '..OOOOOOOOOOOO..',
+          '.OBBBBBBBBBBBDO.',
+          '.OBBBBRRRBDDDDO.',
+          '.OOOOOOOOOOOOOO.'
+        ], {
+          O: '#09090b', G: '#fecaca', g: '#a855f7',
+          '1': '#2e1065', R: '#ef4444', K: '#09090b', H: '#18181b',
+          B: '#3f3f46', D: '#27272a'
+        });
+
+        setPixelTile(T.WM_WARP, [
+          '....OOOOOOOO....',
+          '...OGG111111O...',
+          '..OG1W11111WgO..',
+          '..OG111PPPP11O..',
+          '.OG11QQPPPPQQ1O.',
+          '.O1QQQPPPPPPQ1O.',
+          '.O111PPPPQQQ11O.',
+          '.O1W11111111W1O.',
+          '.O1111W1111111O.',
+          '..O1111111W11O..',
+          '..Og11111111gO..',
+          '...OggggggggO...',
+          '..OOOOOOOOOOOO..',
+          '.OBBBBBBBBBBBDO.',
+          '.OBBBBQQQBDDDDO.',
+          '.OOOOOOOOOOOOOO.'
+        ], {
+          O: '#09051a', G: '#e9d5ff', g: '#c084fc',
+          '1': '#12082e', W: '#ffffff', P: '#a855f7', Q: '#22d3ee',
+          B: '#3b0764', D: '#1e1b4b'
+        });
+
+        setPixelTile(T.WM_SUNSET, [
+          '....OOOOOOOO....',
+          '...OGG111111O...',
+          '..OG11111111gO..',
+          '..OG222222222O..',
+          '.OG222YYYY2222O.',
+          '.O333YYYYYY333O.',
+          '.O333YYYYYY333O.',
+          '.O333333333333O.',
+          '.OHHH333333HHHO.',
+          '..OHHHHHHHHHHO..',
+          '..OgHHHHHHHHgO..',
+          '...OggggggggO...',
+          '..OOOOOOOOOOOO..',
+          '.OBBBBBBBBBBBDO.',
+          '.OBBBBYYYBDDDDO.',
+          '.OOOOOOOOOOOOOO.'
+        ], {
+          O: '#431407', G: '#fef08a', g: '#fdba74',
+          '1': '#9a3412', '2': '#ea580c', '3': '#f97316', Y: '#fef08a', H: '#431407',
+          B: '#7c2d12', D: '#431407'
+        });
 
         // Tool Icons
         makeSprite('item_fist', (g) => {
@@ -2008,6 +2189,7 @@
         player: {
           x: 0, y: 0, vx: 0, vy: 0,
           w: 22, h: 30,
+          hp: 5, maxHp: 5, lastDamageAt: 0, regenTimer: 0, invulnUntil: 0,
           facing: 1,
           onGround: false,
           jumpsLeft: 1,
@@ -2144,7 +2326,7 @@
             if (state.equipped.hand === 'rayman_fist') state.equipped.hand = null;
             if (!state.ownedClothes.includes('focused_eyes')) state.ownedClothes.push('focused_eyes');
             if (!state.equipped.face || state.equipped.face === 'zeus_eyes') state.equipped.face = 'focused_eyes';
-            state.inventory = Object.assign({ fist: 1, wrench: 1, wood: 200, walnut_wood: 200, rustic_wood: 200, brick: 200, castle_brick: 200, sandstone_brick: 200 }, d.inventory || {});
+            state.inventory = Object.assign({ fist: 1, wrench: 1, wood: 200, walnut_wood: 200, rustic_wood: 200, brick: 200, castle_brick: 200, sandstone_brick: 200, spikes: 200 }, d.inventory || {});
             if (d.playerName) state.player.name = d.playerName;
             return true;
           }
@@ -2172,6 +2354,35 @@
         updateTopHud();
         saveGame();
         if (NET.connected) NET.send({ type: 'join_world', worldName: clean, name: state.player.name, equipped: state.equipped, skinTone: state.skinTone });
+      }
+
+      function damagePlayer(amount, deathMsg) {
+        const p = state.player;
+        const now = Date.now();
+        if (p.deadUntil && now < p.deadUntil) return false;
+        if (amount < p.maxHp && now < (p.invulnUntil || 0)) return false;
+        p.hp = Math.max(0, (p.hp ?? p.maxHp) - amount);
+        p.lastDamageAt = now;
+        p.regenTimer = 0;
+        p.invulnUntil = now + 650;
+        spawnParticles(p.x + p.w / 2, p.y + p.h / 2, '#ef4444', 10);
+        if (p.hp <= 0) {
+          p.hp = 0;
+          p.deathStart = now;
+          p.deadUntil = now + 750;
+          p.vx = 0; p.vy = 0;
+          SFX.death();
+          spawnParticles(p.x + p.w / 2, p.y + p.h / 2, '#ef4444', 16);
+          spawnParticles(p.x + p.w / 2, p.y + p.h / 2, '#ffffff', 8);
+          spawnFloatingText(p.x + p.w / 2, p.y - 6, '💀 ÖLDÜN!', '#f87171', 11);
+          if (deathMsg) {
+            showToast(deathMsg);
+            addChat(deathMsg, 'sys');
+          }
+        } else {
+          SFX.hurt();
+        }
+        return true;
       }
 
       function respawnPlayer(playSound = true) {
@@ -2601,8 +2812,8 @@
         }
       }
 
-      function spawnFloatingText(wx, wy, text, color) {
-        state.floatingTexts.push({ x: wx, y: wy, text, color: color || '#fff', life: 1.1 });
+      function spawnFloatingText(wx, wy, text, color, size) {
+        state.floatingTexts.push({ x: wx, y: wy, text, color: color || '#fff', size: size || 10.5, life: 1.1 });
       }
 
       function spawnDrop(tx, ty, kind, itemId, amount) {
@@ -2628,6 +2839,53 @@
         return p.x < rx + TILE - 2 && p.x + p.w > rx + 2 && p.y < ry + TILE - 2 && p.y + p.h > ry + 2;
       }
 
+      function getTileLockOwner(w, tx, ty) {
+        if (!w) return null;
+        if (w.lockOwner) return w.lockOwner;
+        if (Array.isArray(w.locks)) {
+          for (const lk of w.locks) {
+            if (lk && lk.owner && Math.abs(tx - lk.x) <= (lk.radius || 0) && Math.abs(ty - lk.y) <= (lk.radius || 0)) {
+              return lk.owner;
+            }
+          }
+        }
+        return null;
+      }
+
+      function getLockBlockOwner(w, tx, ty) {
+        if (!w) return null;
+        const fgTile = w.fg[ty] && w.fg[ty][tx];
+        if (fgTile === T.WORLD_LOCK || fgTile === T.DIAMOND_LOCK) {
+          return w.lockOwner || null;
+        }
+        if (Array.isArray(w.locks)) {
+          const exact = w.locks.find((lk) => lk && lk.x === tx && lk.y === ty);
+          if (exact && exact.owner) return exact.owner;
+        }
+        return getTileLockOwner(w, tx, ty);
+      }
+
+      function canPlayerEditTile(w, tx, ty, playerName) {
+        const owner = getTileLockOwner(w, tx, ty);
+        return !owner || owner === playerName;
+      }
+
+      function isTileOwnedByLockIndex(w, lockIdx, x, y) {
+        if (!w || !Array.isArray(w.locks) || x < 0 || x >= WORLD_W || y < 0 || y >= WORLD_H) return false;
+        const lk = w.locks[lockIdx];
+        if (!lk) return false;
+        const r = lk.radius || 0;
+        if (Math.abs(x - lk.x) > r || Math.abs(y - lk.y) > r) return false;
+        for (let j = 0; j < lockIdx; j++) {
+          const prev = w.locks[j];
+          if (prev && prev.owner && prev.owner !== lk.owner) {
+            const pr = prev.radius || 0;
+            if (Math.abs(x - prev.x) <= pr && Math.abs(y - prev.y) <= pr) return false;
+          }
+        }
+        return true;
+      }
+
       function interactAtTile(tx, ty, forcePunch) {
         if (tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return;
         const p = state.player;
@@ -2645,6 +2903,24 @@
         const w = getWorld();
         const key = `${tx},${ty}`;
         const selId = forcePunch ? 'fist' : state.selectedItem;
+
+        // PvP Knockback when punching near another online player
+        if (selId === 'fist' && NET.connected && remotePlayers.size > 0) {
+          const punchX = (tx + 0.5) * TILE;
+          const punchY = (ty + 0.5) * TILE;
+          const myCx = p.x + p.w / 2;
+          const myCy = p.y + p.h / 2;
+          remotePlayers.forEach((rp) => {
+            const rCx = rp.x + 11;
+            const rCy = rp.y + 15;
+            if (Math.hypot(rCx - punchX, rCy - punchY) < 34 || (Math.hypot(rCx - myCx, rCy - myCy) < 46 && Math.sign(rCx - myCx || p.facing) === p.facing)) {
+              const dirX = (rCx >= myCx) ? 1 : -1;
+              NET.send({ type: 'knockback', targetId: rp.id, dirX });
+              SFX.hit();
+              spawnParticles(rCx, rCy, '#fde047', 8);
+            }
+          });
+        }
         const sel = ITEMS[selId] || ITEMS.fist;
 
         // 1. WRENCH
@@ -2665,7 +2941,8 @@
           if (fgTile !== T.AIR) {
             const it = TILE_TO_ITEM[fgTile];
             if (it && it.type === 'lock') {
-              showToast(`🔒 ${it.name} — Sahibi: ${state.player.name} (${it.worldLock ? 'Tüm Dünya' : it.lockTiles + ' blok alan'})`);
+              const lkOwner = getLockBlockOwner(w, tx, ty) || 'Sahipsiz';
+              showToast(`🔒 ${it.name} — Sahibi: ${lkOwner}`);
             } else if (it && it.type === 'weather') {
               w.weather = (w.weather === it.weatherId) ? 'sunny' : it.weatherId;
               updateTopHud();
@@ -2676,6 +2953,16 @@
               showToast(it ? `${it.name}${it.farmable ? ' (⭐ Farmable)' : ''}` : 'Kırılmaz Ana Kaya (Bedrock)');
             }
           }
+          return;
+        }
+
+        // LOCK PERMISSION CHECK (World Lock + Small / Big / Huge Lock)
+        if (!canPlayerEditTile(w, tx, ty, state.player.name)) {
+          const owner = getTileLockOwner(w, tx, ty);
+          SFX.hurt();
+          spawnParticles(tx * TILE + 16, ty * TILE + 16, '#ef4444', 6);
+          spawnFloatingText(tx * TILE + 16, ty * TILE + 6, `🔒 ${owner}`, '#fde047', 9);
+          showToast(`🔒 Sahibi: ${owner}`);
           return;
         }
 
@@ -2768,7 +3055,7 @@
 
             if (cur.dmg >= maxHp) {
               delete state.damageMap[key];
-              w.fg[ty][tx] = T.AIR; NET.sendTile('fg', tx, ty, T.AIR);
+              w.fg[ty][tx] = T.AIR;
               if (fgTile === T.SIGN) delete w.signs[key];
               SFX.break();
 
@@ -2785,7 +3072,11 @@
                   w.weather = 'sunny';
                   updateTopHud();
                 }
-              } else if (itemDef) {
+                NET.sendTile('fg', tx, ty, T.AIR, { lockOwner: w.lockOwner, lockType: w.lockType, locks: w.locks, weather: w.weather });
+              } else {
+                NET.sendTile('fg', tx, ty, T.AIR);
+              }
+              if (!(itemDef && (itemDef.type === 'lock' || itemDef.type === 'weather')) && itemDef) {
                 // Farmable blocks have high seed & gem drop rates!
                 const seedChance = itemDef.farmable ? 0.52 : 0.42;
                 const roll = Math.random();
@@ -2892,8 +3183,13 @@
             showToast('Bu dünya zaten bir World/Diamond Lock ile kilitli!');
             return;
           }
+          if (sel.worldLock && Array.isArray(w.locks) && w.locks.some((lk) => lk.owner && lk.owner !== state.player.name)) {
+            showToast('Başka bir oyuncunun alan kilidi varken World Lock koyamazsın!');
+            return;
+          }
 
-          w.fg[ty][tx] = sel.tile; NET.sendTile('fg', tx, ty, sel.tile);
+
+          w.fg[ty][tx] = sel.tile;
           addInv(selId, -1);
           spawnParticles(tx * TILE + 16, ty * TILE + 16, sel.color, 8);
 
@@ -2904,18 +3200,22 @@
             updateTopHud();
             showToast(`${sel.isDL ? '💠' : '🔒'} ${state.worldName} dünyası artık senin! İsmin yeşil oldu.`);
             addChat(`${sel.name} yerleştirildi! ${state.worldName} dünyasının sahibi oldun.`, 'rare');
+            NET.sendTile('fg', tx, ty, sel.tile, { lockOwner: w.lockOwner, lockType: w.lockType, locks: w.locks });
           } else if (sel.type === 'lock') {
             w.locks.push({ x: tx, y: ty, id: sel.id, radius: sel.lockRadius, color: sel.color, owner: state.player.name });
             SFX.lock();
             showToast(`🔒 ${sel.name} yerleştirildi (${sel.lockTiles} blok alan korundu).`);
+            NET.sendTile('fg', tx, ty, sel.tile, { lockOwner: w.lockOwner, lockType: w.lockType, locks: w.locks });
           } else if (sel.type === 'weather') {
             w.weather = sel.weatherId;
             SFX.splice();
             updateTopHud();
             showToast(`🌦️ ${WEATHERS[w.weather].name} havası aktif edildi!`);
+            NET.sendTile('fg', tx, ty, sel.tile, { weather: w.weather });
           } else {
             SFX.place();
             if (sel.tile === T.SIGN) w.signs[key] = 'Tabela (Düzenlemek için Anahtar ile tıkla)';
+            NET.sendTile('fg', tx, ty, sel.tile);
           }
           saveGame();
           return;
@@ -2969,19 +3269,50 @@
           });
         }
 
-        // Horizontal movement
+        const nowDeath = Date.now();
+        let isDying = false;
+        if (p.deadUntil) {
+          if (nowDeath < p.deadUntil) {
+            isDying = true;
+          } else {
+            p.deadUntil = 0;
+            p.hp = p.maxHp;
+            p.invulnUntil = nowDeath + 1000;
+            p.respawnAnimUntil = nowDeath + 420;
+            respawnPlayer(true);
+            spawnParticles(p.x + p.w / 2, p.y + p.h / 2, '#38bdf8', 14);
+          }
+        }
+
+        if (!isDying) {
+        const triggerLavaHit = (bVx, bVy) => {
+          p.vx = bVx;
+          p.vy = bVy;
+          p.onGround = false;
+          p.lavaBounceUntil = Date.now() + 220;
+          if (damagePlayer(1, '💀 Lavda yandın! Başlangıca döndün.')) {
+            spawnParticles(p.x + p.w / 2, p.y + p.h / 2, '#f97316', 10);
+            spawnFloatingText(p.x + p.w / 2, p.y - 6, '-1 Can!', '#ff6b6b');
+          }
+        };
+
+        // Horizontal movement (keep brief bounce impulse after touching lava)
         const moveSpeed = 215 * st.speedMult;
-        if (state.keys.left && !state.keys.right) {
-          p.vx = -moveSpeed;
-          p.facing = -1;
-          p.walkPhase += dt * 13;
-        } else if (state.keys.right && !state.keys.left) {
-          p.vx = moveSpeed;
-          p.facing = 1;
-          p.walkPhase += dt * 13;
+        if (Date.now() >= (p.lavaBounceUntil || 0)) {
+          if (state.keys.left && !state.keys.right) {
+            p.vx = -moveSpeed;
+            p.facing = -1;
+            p.walkPhase += dt * 13;
+          } else if (state.keys.right && !state.keys.left) {
+            p.vx = moveSpeed;
+            p.facing = 1;
+            p.walkPhase += dt * 13;
+          } else {
+            p.vx *= 0.72;
+            if (Math.abs(p.vx) < 4) p.vx = 0;
+          }
         } else {
-          p.vx *= 0.72;
-          if (Math.abs(p.vx) < 4) p.vx = 0;
+          p.vx *= 0.94;
         }
 
         // Gravity + Wing Glide when holding W / Jump in mid-air
@@ -3001,14 +3332,26 @@
           const rt = Math.floor((p.x + p.w) / TILE);
           for (let ty = minY; ty <= maxY; ty++) {
             if (ty >= 0 && ty < WORLD_H && rt < WORLD_W && isSolid(w.fg[ty][rt])) {
-              p.x = rt * TILE - p.w - 0.01; p.vx = 0; break;
+              p.x = rt * TILE - p.w - 0.05;
+              if (w.fg[ty][rt] === T.LAVA) {
+                triggerLavaHit(-290, Math.min(p.vy, -190));
+              } else {
+                p.vx = 0;
+              }
+              break;
             }
           }
         } else if (p.vx < 0) {
           const lt = Math.floor(p.x / TILE);
           for (let ty = minY; ty <= maxY; ty++) {
             if (ty >= 0 && ty < WORLD_H && lt >= 0 && isSolid(w.fg[ty][lt])) {
-              p.x = (lt + 1) * TILE + 0.01; p.vx = 0; break;
+              p.x = (lt + 1) * TILE + 0.05;
+              if (w.fg[ty][lt] === T.LAVA) {
+                triggerLavaHit(290, Math.min(p.vy, -190));
+              } else {
+                p.vx = 0;
+              }
+              break;
             }
           }
         }
@@ -3036,10 +3379,7 @@
                   SFX.bounce();
                   spawnParticles(p.x + p.w / 2, p.y + p.h, '#f472b6', 9);
                 } else if (tId === T.LAVA) {
-                  p.vy = -340;
-                  SFX.hurt();
-                  spawnParticles(p.x + p.w / 2, p.y + p.h, '#f97316', 10);
-                  spawnFloatingText(p.x + p.w / 2, p.y - 6, 'Sıcak!', '#ff6b6b');
+                  triggerLavaHit(p.vx * -0.5, -340);
                 } else {
                   p.vy = 0;
                   p.onGround = true;
@@ -3053,9 +3393,48 @@
           const tt = Math.floor(p.y / TILE);
           for (let tx = minX; tx <= maxX; tx++) {
             if (tt >= 0 && tt < WORLD_H && tx >= 0 && tx < WORLD_W && isSolid(w.fg[tt][tx])) {
-              p.y = (tt + 1) * TILE + 0.01; p.vy = 0; break;
+              p.y = (tt + 1) * TILE + 0.05;
+              if (w.fg[tt][tx] === T.LAVA) {
+                triggerLavaHit(p.vx * -0.5, 260);
+              } else {
+                p.vy = 0;
+              }
+              break;
             }
           }
+        }
+
+        // Check Spikes (instant death) & Lava overlap
+        const hMinX = Math.floor((p.x + 3) / TILE), hMaxX = Math.floor((p.x + p.w - 3) / TILE);
+        const hMinY = Math.floor((p.y + 4) / TILE), hMaxY = Math.floor((p.y + p.h - 2) / TILE);
+        let hitSpike = false;
+        for (let ty = hMinY; ty <= hMaxY && !hitSpike; ty++) {
+          for (let tx = hMinX; tx <= hMaxX; tx++) {
+            if (ty >= 0 && ty < WORLD_H && tx >= 0 && tx < WORLD_W) {
+              const tOver = w.fg[ty][tx];
+              if (tOver === T.SPIKES) {
+                hitSpike = true;
+                damagePlayer(p.maxHp, '💀 Dikene bastın! Başlangıca döndün.');
+                break;
+              } else if (tOver === T.LAVA) {
+                p.vy = -320;
+                if (damagePlayer(1, '💀 Lavda yandın! Başlangıca döndün.')) {
+                  spawnFloatingText(p.x + p.w / 2, p.y - 6, '-1 Can!', '#ff6b6b');
+                }
+              }
+            }
+          }
+        }
+
+        // 2-second out-of-combat health regeneration
+        if (p.hp < p.maxHp && Date.now() - (p.lastDamageAt || 0) >= 2000) {
+          p.regenTimer = (p.regenTimer || 0) + dt;
+          if (p.regenTimer >= 0.4) {
+            p.regenTimer = 0;
+            p.hp = Math.min(p.maxHp, p.hp + 1);
+            spawnParticles(p.x + p.w / 2, p.y + 8, '#4ade80', 4);
+          }
+        }
         }
 
         // Boots step sparkle
@@ -3376,67 +3755,63 @@
         }
       }
 
+      const _pixelTreeSprites = {};
+      function getPixelTreeSprite(stage, isFarmable) {
+        const key = `32_${stage}_${isFarmable ? 'f' : 'n'}`;
+        if (_pixelTreeSprites[key]) return _pixelTreeSprites[key];
+        const pal = isFarmable ? {
+          O: '#052e16', E: '#14532d', D: '#15803d', G: '#16a34a', H: '#4ade80', S: '#bbf7d0',
+          K: '#2a1608', T: '#5c381c', t: '#7c4d28', L: '#9c663b'
+        } : {
+          O: '#0b2e13', E: '#14532d', D: '#1b6633', G: '#2ea04b', H: '#65d67c', S: '#bbf7d0',
+          K: '#2a1608', T: '#5c381c', t: '#7c4d28', L: '#9c663b'
+        };
+        const grids = [["................................", "................................", "................................", "................................", "................................", "................................", "................................", "................................", "................................", "................................", "................................", "................................", "................................", "................................", "..........OOO......OOO..........", ".........OHGGO....ODDDO.........", "........OSSHGGO..OGGGDDO........", ".......OHHHHHGGOODGGGDDDO.......", ".......OGHHHGGGOODGGGDDDO.......", ".......OGGHGGGGOODDDDDDDO.......", "........OGGGGGO..ODDDDDO........", ".........OGGGOKTtKODDDO.........", "..........OOO.KTtK.OOO..........", "..............KTtK..............", "..............KTtK..............", "..............KTtK..............", "..............KTtK..............", "..............KTtK..............", "..............KTtK..............", "..............KTtK..............", ".............KTTttK.............", "............KKKKKKKK............"], ["................................", "................................", "................................", "...............OOO..............", ".............HHHGDOO............", "...........OHHHHHGGDOO..........", "...........HHSSHHHGGDO..........", "..........OHHHHHHHGGDDO.........", "..........GHHHHHHHGGGDO.........", "........OOHGHHHHHGGGGDDO........", ".......ODHHHGHHHGGGGGDDDO.......", "......ODHHHHHGGGGGGGDDDDDO......", "......ODGHHHGGGGGGGGDDDDDO......", ".....ODDGGHGGGGGGGGDDDDDDDO.....", ".....ODDDGGGGGGGGDDDDDDDDDO.....", ".....ODDDDGGGDDDDDDDDDDDDDO.....", "......ODDDDDDDDDDDDDDDDDDO......", "......ODDDDDDDDDDDDDDDDDDO......", ".......ODDDDDDDOODDDDDDDO.......", "........OODDDOOLtOODDDOO........", "..........OOO.KLtK.OOO..........", "..............KLtK..............", "..............KLtK..............", "..............KLtK..............", "..............KLtK..............", "..............KLtK..............", "..............KLtK..............", ".............KTLtTK.............", ".............KTLtTK.............", ".............KTLtTK.............", ".............KTLtTK.............", "...........KKKKKKKKKK..........."], [".............OOOOOOO............", "..........OOODGGGGDOOO..........", "........OODDDGSSHGGDEEOO........", "......OODGHHGHHHHHGGDDDEOO......", "......ODGHSSHHHHHHGGGGDDEO......", ".....ODGHHHHHHHHHHGGGGDDDEO.....", ".....ODGHHHHHHHHHGGGGGGDDEO.....", "....OEDGGHHHHGGGGGGGGGGDDEEO....", "....ODGGGGHHGGGGGGGGGGDDDDEO....", "...ODGHSHHGGHSHHGGGGGGDDDDDEO...", "..OODGHHHHGGHHHHGGGGDDDDDDDEOO..", "..ODDGHHHHGGHHHHGGGDDDDDDDDEEO..", "..ODDGGHHGGGGHHGGGGDDDDDDDDDEO..", "..ODDGGGGGGGGGGGGGGDDDDDDDDEEO..", "..OEDDGGGGGGGGGGGGGDDDDDDDDEEO..", "..OEDDDDDDDDGGGGGGDDDDDDDDDEEO..", "..OOEDDDDDDDDDDDDDDDDDDDDDEEOO..", "...OEEEDDDEEDDDDDDDDEEDEEEEEO...", "....OOEEEEEOEDDDDDDEEEEEEEOO....", ".....OOOOOOOOEEEEEEEOOOOOOO.....", "............OOEEEEEOO...........", ".............KOOOOO.............", ".............KTLtTK.............", ".............KTKtTK.............", ".............KTLKTK.............", ".............KTLtTK.............", "............KTTLtTTK............", "............KTTLtTTK............", "............KTTLtTTK............", "...........KTTTLtTTTK...........", "...........KTTTLtTTTK...........", "..........KKKKKKKKKKKK.........."]];
+        const grid = grids[stage] || grids[2];
+        const c = document.createElement('canvas');
+        c.width = 32; c.height = 32;
+        const g = c.getContext('2d');
+        g.imageSmoothingEnabled = false;
+        for (let y = 0; y < 32; y++) {
+          const row = grid[y];
+          for (let x = 0; x < 32; x++) {
+            const ch = row[x];
+            if (!ch || ch === '.' || !pal[ch]) continue;
+            g.fillStyle = pal[ch];
+            g.fillRect(x, y, 1, 1);
+          }
+        }
+        _pixelTreeSprites[key] = c;
+        return c;
+      }
+
       function drawTree(tx, ty, tree, now) {
         const sx = tx * TILE - state.camera.x;
         const sy = ty * TILE - state.camera.y;
         const pct = Math.min(1, (now - tree.plantedAt) / tree.duration);
         const item = ITEMS[tree.grows];
-        const color = item ? item.color : '#52d681';
-        const sway = Math.sin(now * 0.0022 + tx * 0.8) * (1.2 * pct);
+        const stage = pct >= 1 ? 2 : pct >= 0.4 ? 1 : 0;
+        const sway = stage === 2 ? Math.round(Math.sin(now * 0.0022 + tx * 0.8) * 1.1) : 0;
 
-        // Roots & Textured Trunk
-        const trunkH = 9 + pct * 15;
-        ctx.fillStyle = '#5c381c';
-        ctx.beginPath();
-        ctx.moveTo(sx + 11, sy + TILE);
-        ctx.lineTo(sx + 13 + sway * 0.4, sy + TILE - trunkH);
-        ctx.lineTo(sx + 19 + sway * 0.4, sy + TILE - trunkH);
-        ctx.lineTo(sx + 21, sy + TILE);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = '#7c4d28';
-        ctx.fillRect(sx + 14.5 + sway * 0.3, sy + TILE - trunkH + 2, 2.5, trunkH - 3);
-
-        // Multi-layered lush foliage
-        const r = 5 + pct * 9;
-        const cx = sx + 16 + sway;
-        const cy = sy + TILE - trunkH;
-
-        // Back shadow leaves
-        ctx.fillStyle = item && item.farmable ? '#14532d' : '#1b6633';
-        ctx.beginPath();
-        ctx.arc(cx - r * 0.45, cy + 2, r * 0.72, 0, Math.PI * 2);
-        ctx.arc(cx + r * 0.45, cy + 2, r * 0.72, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Main canopy
-        ctx.fillStyle = item && item.farmable ? '#16a34a' : '#2ea04b';
-        ctx.beginPath();
-        ctx.arc(cx, cy - 1, r, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Top sunlit highlight
-        ctx.fillStyle = item && item.farmable ? '#4ade80' : '#65d67c';
-        ctx.beginPath();
-        ctx.arc(cx - r * 0.22, cy - r * 0.32, r * 0.56, 0, Math.PI * 2);
-        ctx.fill();
+        const spr = getPixelTreeSprite(stage, Boolean(item && item.farmable));
+        ctx.drawImage(spr, sx + sway, sy, TILE, TILE);
 
         if (pct >= 1) {
-          // Glowing ripe fruits!
-          const pulse = 0.82 + Math.sin(now * 0.007 + tx) * 0.18;
+          // Draw the actual grown item sprite as the tree's fruits!
+          const fruitCanvas = getItemIconCanvas(tree.grows);
+          const pulse = 0.88 + Math.sin(now * 0.007 + tx) * 0.12;
+          ctx.save();
+          ctx.imageSmoothingEnabled = false;
           ctx.globalAlpha = pulse;
           const fruitPos = [
-            [cx - 6, cy - 4],
-            [cx + 4, cy - 2],
-            [cx - 1, cy + 3]
+            [sx + 5 + sway, sy + 5],
+            [sx + 18 + sway, sy + 7],
+            [sx + 11 + sway, sy + 13]
           ];
           fruitPos.forEach(([fx, fy]) => {
-            ctx.fillStyle = color;
-            ctx.beginPath(); ctx.roundRect(fx - 3, fy - 3, 6, 6, 1.5); ctx.fill();
-            ctx.strokeStyle = item && item.farmable ? '#fef08a' : 'rgba(0,0,0,0.45)';
-            ctx.lineWidth = 1; ctx.stroke();
+            ctx.drawImage(fruitCanvas, fx, fy, 8, 8);
           });
-          ctx.globalAlpha = 1;
+          ctx.restore();
         } else {
           ctx.fillStyle = 'rgba(0,0,0,0.65)';
           ctx.beginPath(); ctx.roundRect(sx + 3, sy - 7, 26, 4.5, 2); ctx.fill();
@@ -4445,6 +4820,8 @@
               rp.punchAnim = msg.punchAnim;
               rp.walkPhase = msg.walkPhase;
               rp.vx = msg.vx || 0;
+              if (typeof msg.hp === 'number') rp.hp = msg.hp;
+              if (typeof msg.maxHp === 'number') rp.maxHp = msg.maxHp;
             }
           } else if (msg.type === 'player_cosmetics') {
             const rp = remotePlayers.get(msg.playerId);
@@ -4460,8 +4837,18 @@
               else w.fg[msg.ty][msg.tx] = msg.tileId;
               if (typeof msg.signText === 'string') w.signs[`${msg.tx},${msg.ty}`] = msg.signText;
               else if (msg.tileId === 0 && msg.layer !== 'bg') delete w.signs[`${msg.tx},${msg.ty}`];
-              if (msg.weather) w.weather = msg.weather;
+              if (msg.weather) { w.weather = msg.weather; updateTopHud(); }
+              if ('lockOwner' in msg) { w.lockOwner = msg.lockOwner; updateTopHud(); }
+              if ('lockType' in msg) { w.lockType = msg.lockType; updateTopHud(); }
+              if (Array.isArray(msg.locks)) w.locks = msg.locks;
             }
+          } else if (msg.type === 'knockback') {
+            const p = state.player;
+            p.vx = (msg.dirX || 1) * (msg.vx || 290);
+            p.vy = msg.vy || -210;
+            p.onGround = false;
+            SFX.hurt();
+            spawnParticles(p.x + p.w / 2, p.y + p.h / 2, '#fde047', 10);
           } else if (msg.type === 'chat') {
             if (msg.playerId !== this.playerId) {
               addChat(`${msg.name}: ${msg.text}`, 'normal');
@@ -4487,7 +4874,9 @@
             onGround: p.onGround,
             punchAnim: Math.round(p.punchAnim * 100) / 100,
             walkPhase: Math.round(p.walkPhase * 100) / 100,
-            vx: Math.round(p.vx)
+            vx: Math.round(p.vx),
+            hp: p.hp,
+            maxHp: p.maxHp
           });
         },
         sendTile(layer, tx, ty, tileId, extra) {
@@ -4526,16 +4915,81 @@
             ctx.fillText(rp.chatMsg.slice(0, 26), nx, ny - 10.5);
           }
           ctx.restore();
+          drawHealthBar(ctx, sx + 11, sy - 29, rp.hp ?? 5, rp.maxHp ?? 5);
         });
+      }
+
+      function drawHealthBar(g, cx, y, hp, maxHp) {
+        const segW = 4, gap = 1;
+        const totalW = maxHp * segW + (maxHp - 1) * gap;
+        const x0 = Math.round(cx - totalW / 2);
+        g.save();
+        g.fillStyle = 'rgba(0, 0, 0, 0.78)';
+        g.fillRect(x0 - 1, y - 1, totalW + 2, 6);
+        for (let i = 0; i < maxHp; i++) {
+          if (i < hp) {
+            g.fillStyle = hp <= 1 ? '#ef4444' : (hp <= 2 ? '#f59e0b' : '#22c55e');
+          } else {
+            g.fillStyle = '#334155';
+          }
+          g.fillRect(x0 + i * (segW + gap), y, segW, 4);
+        }
+        g.restore();
       }
 
       function drawPlayer() {
         const p = state.player;
         const w = getWorld();
+        const nowAnim = Date.now();
         const sx = Math.round(p.x - state.camera.x);
         const sy = Math.round(p.y - state.camera.y);
 
-        drawCharacterSprite(ctx, sx, sy, p.facing, p.walkPhase, p.punchAnim, false, p.punchAngle, p.punchDist);
+        if (p.deadUntil && nowAnim < p.deadUntil) {
+          const dtRatio = Math.max(0, Math.min(1, (nowAnim - (p.deathStart || nowAnim)) / 750));
+          const cx = sx + p.w / 2;
+          const cy = sy + p.h / 2 - Math.sin(dtRatio * Math.PI) * 10;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, 1 - dtRatio * 1.05);
+          ctx.translate(cx, cy);
+          ctx.rotate((p.facing || 1) * dtRatio * 1.45);
+          const sc = 1 - dtRatio * 0.35;
+          ctx.scale(sc, sc);
+          drawCharacterSprite(ctx, -p.w / 2, -p.h / 2, p.facing, p.walkPhase, 0, false, 0, 0);
+          ctx.fillStyle = `rgba(239, 68, 68, ${0.42 * (1 - dtRatio)})`;
+          ctx.fillRect(-p.w / 2 - 2, -p.h / 2 - 4, p.w + 4, p.h + 6);
+          ctx.restore();
+
+          // Rising soul/ghost effect
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, (1 - dtRatio) * 0.9);
+          const ghostY = sy - dtRatio * 34;
+          const rg = ctx.createRadialGradient(cx, ghostY, 2, cx, ghostY, 16);
+          rg.addColorStop(0, 'rgba(186, 230, 253, 0.55)');
+          rg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = rg;
+          ctx.beginPath(); ctx.arc(cx, ghostY, 16, 0, Math.PI * 2); ctx.fill();
+          ctx.font = '15px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('👻', cx, ghostY + 5);
+          ctx.restore();
+        } else if (p.respawnAnimUntil && nowAnim < p.respawnAnimUntil) {
+          const rt = 1 - (p.respawnAnimUntil - nowAnim) / 420;
+          const sc = 0.6 + 0.4 * Math.sin(rt * Math.PI * 0.5);
+          const cx = sx + p.w / 2;
+          const cy = sy + p.h / 2;
+          ctx.save();
+          const rg = ctx.createRadialGradient(cx, cy, 2, cx, cy, 24);
+          rg.addColorStop(0, `rgba(56, 189, 248, ${0.5 * (1 - rt)})`);
+          rg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = rg;
+          ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.fill();
+          ctx.translate(cx, cy);
+          ctx.scale(sc, sc);
+          drawCharacterSprite(ctx, -p.w / 2, -p.h / 2, p.facing, p.walkPhase, p.punchAnim, false, p.punchAngle, p.punchDist);
+          ctx.restore();
+        } else {
+          drawCharacterSprite(ctx, sx, sy, p.facing, p.walkPhase, p.punchAnim, false, p.punchAngle, p.punchDist);
+        }
 
         // Nameplate (Compact, higher above crown, glowing RGB!)
         const nowName = performance.now();
@@ -4557,6 +5011,8 @@
         ctx.fillStyle = rgbGrad;
         ctx.fillText(p.name, nameX, nameY);
         ctx.restore();
+
+        drawHealthBar(ctx, sx + p.w / 2, sy - 29, p.hp, p.maxHp);
 
         // Chat bubble
         if (state.chatBubbles.length > 0) {
@@ -4606,17 +5062,22 @@
           }
         }
 
-        // 2. Area Lock Auras (SL, BL, HL)
+        // 2. Area Lock Auras (per-tile owned tint so later locks wrap around earlier ones)
         if (w.locks && w.locks.length > 0) {
-          w.locks.forEach((lk) => {
-            const rx = (lk.x - lk.radius) * TILE - state.camera.x;
-            const ry = (lk.y - lk.radius) * TILE - state.camera.y;
-            const sz = (lk.radius * 2 + 1) * TILE;
-            ctx.fillStyle = lk.color + '18';
-            ctx.fillRect(rx, ry, sz, sz);
-            ctx.strokeStyle = lk.color + '77';
-            ctx.lineWidth = 1.5;
-            ctx.strokeRect(rx + 1, ry + 1, sz - 2, sz - 2);
+          w.locks.forEach((lk, idx) => {
+            const col = lk.color || '#60a5fa';
+            ctx.fillStyle = col + '22';
+            const minX = Math.max(startX, lk.x - lk.radius);
+            const maxX = Math.min(endX, lk.x + lk.radius);
+            const minY = Math.max(startY, lk.y - lk.radius);
+            const maxY = Math.min(endY, lk.y + lk.radius);
+            for (let y = minY; y <= maxY; y++) {
+              for (let x = minX; x <= maxX; x++) {
+                if (isTileOwnedByLockIndex(w, idx, x, y)) {
+                  ctx.fillRect(x * TILE - state.camera.x, y * TILE - state.camera.y, TILE, TILE);
+                }
+              }
+            }
           });
         }
 
@@ -4732,6 +5193,60 @@
         });
         ctx.globalAlpha = 1;
 
+        // 7.5 Area Lock Borders (SL, BL, HL - wraps around earlier players' locks and sits ON TOP of blocks)
+        if (w.locks && w.locks.length > 0) {
+          w.locks.forEach((lk, idx) => {
+            const col = lk.color || '#60a5fa';
+            const minX = Math.max(0, lk.x - lk.radius);
+            const maxX = Math.min(WORLD_W - 1, lk.x + lk.radius);
+            const minY = Math.max(0, lk.y - lk.radius);
+            const maxY = Math.min(WORLD_H - 1, lk.y + lk.radius);
+            const perimeter = new Path2D();
+            let badgeAnchor = null;
+            for (let y = minY; y <= maxY; y++) {
+              for (let x = minX; x <= maxX; x++) {
+                if (!isTileOwnedByLockIndex(w, idx, x, y)) continue;
+                const sx = x * TILE - state.camera.x;
+                const sy = y * TILE - state.camera.y;
+                if (!badgeAnchor) badgeAnchor = { sx, sy };
+                if (!isTileOwnedByLockIndex(w, idx, x, y - 1)) {
+                  perimeter.moveTo(sx, sy); perimeter.lineTo(sx + TILE, sy);
+                }
+                if (!isTileOwnedByLockIndex(w, idx, x, y + 1)) {
+                  perimeter.moveTo(sx, sy + TILE); perimeter.lineTo(sx + TILE, sy + TILE);
+                }
+                if (!isTileOwnedByLockIndex(w, idx, x - 1, y)) {
+                  perimeter.moveTo(sx, sy); perimeter.lineTo(sx, sy + TILE);
+                }
+                if (!isTileOwnedByLockIndex(w, idx, x + 1, y)) {
+                  perimeter.moveTo(sx + TILE, sy); perimeter.lineTo(sx + TILE, sy + TILE);
+                }
+              }
+            }
+            if (!badgeAnchor) return;
+            ctx.save();
+            ctx.lineCap = 'square';
+            // Outer dark contrast border so it pops on any block or sky
+            ctx.strokeStyle = 'rgba(8, 13, 24, 0.88)';
+            ctx.lineWidth = 5;
+            ctx.stroke(perimeter);
+            // Main glowing colored border
+            ctx.shadowColor = col;
+            ctx.shadowBlur = 10;
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 2.6;
+            ctx.stroke(perimeter);
+            ctx.shadowBlur = 0;
+            // Subtle white dashed highlight along the exact perimeter
+            ctx.setLineDash([6, 5]);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)';
+            ctx.lineWidth = 1.2;
+            ctx.stroke(perimeter);
+            ctx.setLineDash([]);
+            ctx.restore();
+          });
+        }
+
         // 8. Hover Box & Sign Tooltip
         const mtx = state.mouse.worldTileX, mty = state.mouse.worldTileY;
         if (mtx >= 0 && mtx < WORLD_W && mty >= 0 && mty < WORLD_H) {
@@ -4742,6 +5257,39 @@
           ctx.strokeStyle = inReach ? 'rgba(255, 224, 102, 0.92)' : 'rgba(255, 107, 107, 0.35)';
           ctx.lineWidth = 2;
           ctx.strokeRect(mtx * TILE - state.camera.x + 1, mty * TILE - state.camera.y + 1, TILE - 2, TILE - 2);
+
+          // Lock range preview when holding SL, BL, or HL (wraps around existing other-player locks)
+          const selItem = ITEMS[state.selectedItem];
+          if (selItem && selItem.type === 'lock' && selItem.lockRadius && inReach && canPlayerEditTile(w, mtx, mty, state.player.name)) {
+            const pr = selItem.lockRadius;
+            const minX = Math.max(0, mtx - pr), maxX = Math.min(WORLD_W - 1, mtx + pr);
+            const minY = Math.max(0, mty - pr), maxY = Math.min(WORLD_H - 1, mty + pr);
+            const isPrevOwned = (px, py) => {
+              if (px < minX || px > maxX || py < minY || py > maxY) return false;
+              const own = getTileLockOwner(w, px, py);
+              return !own || own === state.player.name;
+            };
+            const pPath = new Path2D();
+            ctx.save();
+            ctx.fillStyle = selItem.color + '20';
+            for (let py = minY; py <= maxY; py++) {
+              for (let px = minX; px <= maxX; px++) {
+                if (!isPrevOwned(px, py)) continue;
+                const sx = px * TILE - state.camera.x;
+                const sy = py * TILE - state.camera.y;
+                ctx.fillRect(sx, sy, TILE, TILE);
+                if (!isPrevOwned(px, py - 1)) { pPath.moveTo(sx, sy); pPath.lineTo(sx + TILE, sy); }
+                if (!isPrevOwned(px, py + 1)) { pPath.moveTo(sx, sy + TILE); pPath.lineTo(sx + TILE, sy + TILE); }
+                if (!isPrevOwned(px - 1, py)) { pPath.moveTo(sx, sy); pPath.lineTo(sx, sy + TILE); }
+                if (!isPrevOwned(px + 1, py)) { pPath.moveTo(sx + TILE, sy); pPath.lineTo(sx + TILE, sy + TILE); }
+              }
+            }
+            ctx.setLineDash([7, 5]);
+            ctx.strokeStyle = selItem.color;
+            ctx.lineWidth = 2.5;
+            ctx.stroke(pPath);
+            ctx.restore();
+          }
 
           // Show sign text on hover
           const sk = `${mtx},${mty}`;
@@ -4760,11 +5308,11 @@
         }
 
         // 9. Floating Texts
-        ctx.font = 'bold 12px Inter, sans-serif';
         ctx.textAlign = 'center';
         state.floatingTexts.forEach((ft) => {
+          ctx.font = `bold ${ft.size || 10.5}px Inter, sans-serif`;
           ctx.globalAlpha = Math.min(1, ft.life * 1.4);
-          ctx.fillStyle = 'rgba(0,0,0,0.75)';
+          ctx.fillStyle = 'rgba(0,0,0,0.8)';
           ctx.fillText(ft.text, ft.x - state.camera.x + 1, ft.y - state.camera.y + 1);
           ctx.fillStyle = ft.color;
           ctx.fillText(ft.text, ft.x - state.camera.x, ft.y - state.camera.y);
