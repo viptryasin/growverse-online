@@ -1,0 +1,514 @@
+'use strict';
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const PORT = Number(process.env.PORT || 3000);
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const DATA_DIR = path.join(__dirname, 'data');
+const WORLDS_FILE = path.join(DATA_DIR, 'worlds.json');
+
+const WORLD_W = 110;
+const WORLD_H = 64;
+const SURFACE_Y = 26;
+
+const T = {
+  AIR: 0, DIRT: 1, ROCK: 2, LAVA: 3, BEDROCK: 4,
+  DOOR: 5, GRASS: 6, SIGN: 9, BG_CAVE: 101
+};
+
+if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+
+// ============================================================
+// 1. PERSISTENT WORLD STORE (data/worlds.json)
+// ============================================================
+let worlds = {};
+let dirty = false;
+
+function hashStr(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function makeRng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+function createWorld(rawName) {
+  const name = String(rawName || 'START').toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 14) || 'START';
+  const rand = makeRng(hashStr(name));
+  const fg = Array.from({ length: WORLD_H }, () => new Array(WORLD_W).fill(T.AIR));
+  const bg = Array.from({ length: WORLD_H }, () => new Array(WORLD_W).fill(0));
+  const spawnX = Math.floor(WORLD_W / 2);
+  const spawnY = SURFACE_Y - 1;
+
+  for (let y = 0; y < WORLD_H; y++) {
+    for (let x = 0; x < WORLD_W; x++) {
+      if (y >= WORLD_H - 3) {
+        fg[y][x] = T.BEDROCK;
+        bg[y][x] = T.BG_CAVE;
+      } else if (y >= SURFACE_Y) {
+        bg[y][x] = T.BG_CAVE;
+        if (y === SURFACE_Y) {
+          fg[y][x] = rand() < 0.42 ? T.GRASS : T.DIRT;
+        } else if (y > WORLD_H - 7 && rand() < 0.16) {
+          fg[y][x] = T.LAVA;
+        } else if (y > SURFACE_Y + 3 && rand() < 0.18) {
+          fg[y][x] = T.ROCK;
+        } else {
+          fg[y][x] = T.DIRT;
+        }
+      }
+    }
+  }
+
+  fg[spawnY][spawnX] = T.DOOR;
+  fg[SURFACE_Y][spawnX] = T.BEDROCK;
+  const signX = spawnX + 3;
+  fg[spawnY][signX] = T.SIGN;
+
+  return {
+    name,
+    fg,
+    bg,
+    trees: {},
+    signs: { [`${signX},${spawnY}`]: `${name} Online Dünyasına Hoş Geldin!` },
+    locks: [],
+    lockOwner: null,
+    lockType: null,
+    weather: 'sunny',
+    spawnX,
+    spawnY
+  };
+}
+
+function getOrCreateWorld(name) {
+  const clean = String(name || 'START').toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 14) || 'START';
+  if (!worlds[clean]) {
+    worlds[clean] = createWorld(clean);
+    dirty = true;
+  }
+  return worlds[clean];
+}
+
+function loadWorlds() {
+  try {
+    if (fs.existsSync(WORLDS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(WORLDS_FILE, 'utf8'));
+      if (parsed && typeof parsed === 'object') {
+        for (const [k, w] of Object.entries(parsed)) {
+          if (w && Array.isArray(w.fg) && w.fg.length === WORLD_H && Array.isArray(w.fg[0]) && w.fg[0].length === WORLD_W && Array.isArray(w.locks)) {
+            worlds[k] = w;
+          }
+        }
+      }
+    }
+  } catch (err) {
+    console.error('Dünya dosyası okunamadı, sıfırdan oluşturuluyor:', err.message);
+  }
+  getOrCreateWorld('START');
+}
+
+function saveWorldsNow() {
+  if (!dirty) return;
+  dirty = false;
+  try {
+    fs.writeFileSync(WORLDS_FILE, JSON.stringify(worlds), 'utf8');
+  } catch (err) {
+    console.error('Dünya kaydetme hatası:', err.message);
+  }
+}
+
+loadWorlds();
+setInterval(saveWorldsNow, 5000);
+process.on('SIGINT', () => { saveWorldsNow(); process.exit(0); });
+process.on('SIGTERM', () => { saveWorldsNow(); process.exit(0); });
+
+// ============================================================
+// 2. ZERO-DEPENDENCY RFC 6455 WEBSOCKET HELPERS
+// ============================================================
+function encodeWsFrame(str) {
+  const payload = Buffer.from(str, 'utf8');
+  const len = payload.length;
+  let header;
+  if (len < 126) {
+    header = Buffer.alloc(2);
+    header[0] = 0x81;
+    header[1] = len;
+  } else if (len < 65536) {
+    header = Buffer.alloc(4);
+    header[0] = 0x81;
+    header[1] = 126;
+    header.writeUInt16BE(len, 2);
+  } else {
+    header = Buffer.alloc(10);
+    header[0] = 0x81;
+    header[1] = 127;
+    header.writeBigUInt64BE(BigInt(len), 2);
+  }
+  return Buffer.concat([header, payload]);
+}
+
+function encodePongFrame(payload) {
+  const len = Math.min(125, payload.length);
+  const header = Buffer.from([0x8A, len]);
+  return Buffer.concat([header, payload.subarray(0, len)]);
+}
+
+function decodeWsFrames(buffer, onMessage, onPing, onClose) {
+  let offset = 0;
+  while (offset + 2 <= buffer.length) {
+    const b0 = buffer[offset];
+    const b1 = buffer[offset + 1];
+    const opcode = b0 & 0x0f;
+    const masked = (b1 & 0x80) !== 0;
+    let payloadLen = b1 & 0x7f;
+    let cursor = offset + 2;
+
+    if (payloadLen === 126) {
+      if (cursor + 2 > buffer.length) break;
+      payloadLen = buffer.readUInt16BE(cursor);
+      cursor += 2;
+    } else if (payloadLen === 127) {
+      if (cursor + 8 > buffer.length) break;
+      payloadLen = Number(buffer.readBigUInt64BE(cursor));
+      cursor += 8;
+    }
+
+    const maskLen = masked ? 4 : 0;
+    if (cursor + maskLen + payloadLen > buffer.length) break;
+
+    let maskKey = null;
+    if (masked) {
+      maskKey = buffer.subarray(cursor, cursor + 4);
+      cursor += 4;
+    }
+
+    const payload = Buffer.allocUnsafe(payloadLen);
+    for (let i = 0; i < payloadLen; i++) {
+      payload[i] = masked ? (buffer[cursor + i] ^ maskKey[i & 3]) : buffer[cursor + i];
+    }
+    offset = cursor + payloadLen;
+
+    if (opcode === 0x8) {
+      onClose();
+      return Buffer.alloc(0);
+    } else if (opcode === 0x9) {
+      onPing(payload);
+    } else if (opcode === 0x1 || opcode === 0x0) {
+      onMessage(payload.toString('utf8'));
+    }
+  }
+  return buffer.subarray(offset);
+}
+
+// ============================================================
+// 3. HTTP STATIC SERVER + WEBSOCKET MULTIPLAYER HUB
+// ============================================================
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml'
+};
+
+const server = http.createServer((req, res) => {
+  const urlPath = (req.url || '/').split('?')[0];
+  if (urlPath === '/health') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ ok: true, players: clients.size, worlds: Object.keys(worlds).length }));
+    return;
+  }
+
+  let filePath = path.join(PUBLIC_DIR, urlPath === '/' ? 'index.html' : urlPath);
+  if (!filePath.startsWith(PUBLIC_DIR) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    filePath = path.join(PUBLIC_DIR, 'index.html');
+  }
+  const ext = path.extname(filePath);
+  res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+  fs.createReadStream(filePath).pipe(res);
+});
+
+const clients = new Map(); // playerId -> clientObj
+let nextPlayerId = 1;
+
+function sendTo(client, obj) {
+  if (!client || client.closed || client.socket.destroyed) return;
+  try {
+    client.socket.write(encodeWsFrame(JSON.stringify(obj)));
+  } catch (_) {}
+}
+
+function broadcastToWorld(worldName, obj, excludeId = null) {
+  const frame = encodeWsFrame(JSON.stringify(obj));
+  for (const c of clients.values()) {
+    if (c.worldName === worldName && c.id !== excludeId && !c.closed && !c.socket.destroyed) {
+      try { c.socket.write(frame); } catch (_) {}
+    }
+  }
+}
+
+function getWorldPlayers(worldName, excludeId = null) {
+  const list = [];
+  for (const c of clients.values()) {
+    if (c.worldName === worldName && c.id !== excludeId) {
+      list.push({
+        id: c.id,
+        name: c.name,
+        x: c.x,
+        y: c.y,
+        facing: c.facing,
+        onGround: c.onGround,
+        punchAnim: c.punchAnim,
+        walkPhase: c.walkPhase,
+        equipped: c.equipped,
+        skinTone: c.skinTone
+      });
+    }
+  }
+  return list;
+}
+
+function getWorldSummary() {
+  const counts = {};
+  for (const c of clients.values()) {
+    counts[c.worldName] = (counts[c.worldName] || 0) + 1;
+  }
+  return Object.keys(worlds).map((wName) => ({
+    name: wName,
+    players: counts[wName] || 0
+  }));
+}
+
+server.on('upgrade', (req, socket) => {
+  const key = req.headers['sec-websocket-key'];
+  if (!key) { socket.destroy(); return; }
+
+  const accept = crypto
+    .createHash('sha1')
+    .update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11')
+    .digest('base64');
+
+  socket.write([
+    'HTTP/1.1 101 Switching Protocols',
+    'Upgrade: websocket',
+    'Connection: Upgrade',
+    `Sec-WebSocket-Accept: ${accept}`,
+    '', ''
+  ].join('\r\n'));
+
+  const id = 'p' + (nextPlayerId++);
+  const client = {
+    id,
+    socket,
+    closed: false,
+    worldName: 'START',
+    name: 'Oyuncu_' + id,
+    x: Math.floor(WORLD_W / 2) * 32,
+    y: (SURFACE_Y - 1) * 32,
+    facing: 1,
+    onGround: true,
+    punchAnim: 0,
+    walkPhase: 0,
+    equipped: {},
+    skinTone: 'classic'
+  };
+  clients.set(id, client);
+
+  let rxBuf = Buffer.alloc(0);
+
+  const cleanup = () => {
+    if (client.closed) return;
+    client.closed = true;
+    clients.delete(id);
+    broadcastToWorld(client.worldName, { type: 'player_left', playerId: id }, id);
+  };
+
+  socket.on('data', (chunk) => {
+    rxBuf = Buffer.concat([rxBuf, chunk]);
+    rxBuf = decodeWsFrames(
+      rxBuf,
+      (text) => {
+        let msg;
+        try { msg = JSON.parse(text); } catch (_) { return; }
+        handleMessage(client, msg);
+      },
+      (pingPayload) => {
+        try { socket.write(encodePongFrame(pingPayload)); } catch (_) {}
+      },
+      () => {
+        cleanup();
+        socket.end();
+      }
+    );
+  });
+
+  socket.on('close', cleanup);
+  socket.on('error', cleanup);
+});
+
+function handleMessage(client, msg) {
+  if (!msg || typeof msg.type !== 'string') return;
+
+  if (msg.type === 'join_world') {
+    const prevWorld = client.worldName;
+    const targetWorld = String(msg.worldName || 'START').toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 14) || 'START';
+    if (msg.name) client.name = String(msg.name).slice(0, 18);
+    if (msg.equipped && typeof msg.equipped === 'object') client.equipped = msg.equipped;
+    if (msg.skinTone) client.skinTone = String(msg.skinTone);
+
+    if (prevWorld && prevWorld !== targetWorld) {
+      broadcastToWorld(prevWorld, { type: 'player_left', playerId: client.id }, client.id);
+    }
+    client.worldName = targetWorld;
+    const w = getOrCreateWorld(targetWorld);
+    client.x = w.spawnX * 32;
+    client.y = w.spawnY * 32;
+
+    sendTo(client, {
+      type: 'welcome',
+      playerId: client.id,
+      worldName: targetWorld,
+      world: w,
+      players: getWorldPlayers(targetWorld, client.id),
+      worldList: getWorldSummary()
+    });
+
+    broadcastToWorld(targetWorld, {
+      type: 'player_joined',
+      player: {
+        id: client.id,
+        name: client.name,
+        x: client.x,
+        y: client.y,
+        facing: client.facing,
+        onGround: client.onGround,
+        punchAnim: client.punchAnim,
+        walkPhase: client.walkPhase,
+        equipped: client.equipped,
+        skinTone: client.skinTone
+      }
+    }, client.id);
+    return;
+  }
+
+  if (msg.type === 'move') {
+    if (typeof msg.x === 'number') client.x = msg.x;
+    if (typeof msg.y === 'number') client.y = msg.y;
+    if (msg.facing === 1 || msg.facing === -1) client.facing = msg.facing;
+    if (typeof msg.onGround === 'boolean') client.onGround = msg.onGround;
+    if (typeof msg.punchAnim === 'number') client.punchAnim = msg.punchAnim;
+    if (typeof msg.walkPhase === 'number') client.walkPhase = msg.walkPhase;
+    if (typeof msg.vx === 'number') client.vx = msg.vx;
+
+    broadcastToWorld(client.worldName, {
+      type: 'player_moved',
+      playerId: client.id,
+      x: client.x,
+      y: client.y,
+      facing: client.facing,
+      onGround: client.onGround,
+      punchAnim: client.punchAnim,
+      walkPhase: client.walkPhase,
+      vx: client.vx || 0
+    }, client.id);
+    return;
+  }
+
+  if (msg.type === 'cosmetics') {
+    if (msg.equipped && typeof msg.equipped === 'object') client.equipped = msg.equipped;
+    if (msg.skinTone) client.skinTone = String(msg.skinTone);
+    if (msg.name) client.name = String(msg.name).slice(0, 18);
+    broadcastToWorld(client.worldName, {
+      type: 'player_cosmetics',
+      playerId: client.id,
+      name: client.name,
+      equipped: client.equipped,
+      skinTone: client.skinTone
+    }, client.id);
+    return;
+  }
+
+  if (msg.type === 'tile_update') {
+    const w = getOrCreateWorld(client.worldName);
+    const tx = msg.tx | 0;
+    const ty = msg.ty | 0;
+    if (tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return;
+
+    // Protect entrance door & bedrock underneath
+    if (tx === w.spawnX && ty === w.spawnY) return;
+    if (tx === w.spawnX && ty === w.spawnY + 1) return;
+
+    if (msg.layer === 'bg') {
+      w.bg[ty][tx] = msg.tileId | 0;
+    } else {
+      w.fg[ty][tx] = msg.tileId | 0;
+    }
+
+    if (typeof msg.signText === 'string') {
+      w.signs[`${tx},${ty}`] = msg.signText.slice(0, 120);
+    } else if ((msg.tileId | 0) === 0 && msg.layer !== 'bg') {
+      delete w.signs[`${tx},${ty}`];
+    }
+
+    if (msg.weather) w.weather = String(msg.weather);
+    if ('lockOwner' in msg) w.lockOwner = msg.lockOwner;
+    if ('lockType' in msg) w.lockType = msg.lockType;
+    if (Array.isArray(msg.locks)) {
+      w.locks = msg.locks;
+    }
+
+    dirty = true;
+    broadcastToWorld(client.worldName, {
+      type: 'tile_updated',
+      worldName: client.worldName,
+      layer: msg.layer === 'bg' ? 'bg' : 'fg',
+      tx, ty,
+      tileId: msg.tileId | 0,
+      signText: msg.signText,
+      weather: msg.weather,
+      lockOwner: msg.lockOwner,
+      lockType: msg.lockType,
+      lockKey: msg.lockKey,
+      lockVal: msg.lockVal,
+      by: client.id
+    }, client.id);
+    return;
+  }
+
+  if (msg.type === 'chat') {
+    const text = String(msg.text || '').trim().slice(0, 100);
+    if (!text) return;
+    broadcastToWorld(client.worldName, {
+      type: 'chat',
+      playerId: client.id,
+      name: client.name,
+      text
+    });
+  }
+}
+
+setInterval(() => {
+  const ping = Buffer.from([0x89, 0x00]);
+  for (const c of clients.values()) {
+    if (!c.closed && !c.socket.destroyed) {
+      try { c.socket.write(ping); } catch (_) {}
+    }
+  }
+}, 25000);
+
+server.listen(PORT, () => {
+  console.log(`🌍 GrowVerse Online sunucusu çalışıyor: http://localhost:${PORT}`);
+});

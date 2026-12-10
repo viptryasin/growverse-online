@@ -1,0 +1,12 @@
+{
+  "name": "growverse-online",
+  "version": "1.0.0",
+  "description": "GrowVerse Online — Gerçek zamanlı Node.js + WebSocket çok oyunculu 2D sandbox oyunu",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
