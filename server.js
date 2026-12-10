@@ -273,6 +273,8 @@ function getWorldPlayers(worldName, excludeId = null) {
         onGround: c.onGround,
         punchAnim: c.punchAnim,
         walkPhase: c.walkPhase,
+        hp: c.hp,
+        maxHp: c.maxHp,
         equipped: c.equipped,
         skinTone: c.skinTone
       });
@@ -322,6 +324,8 @@ server.on('upgrade', (req, socket) => {
     onGround: true,
     punchAnim: 0,
     walkPhase: 0,
+    hp: 5,
+    maxHp: 5,
     equipped: {},
     skinTone: 'classic'
   };
@@ -358,6 +362,24 @@ server.on('upgrade', (req, socket) => {
   socket.on('close', cleanup);
   socket.on('error', cleanup);
 });
+
+function getTileLockOwnerServer(w, tx, ty) {
+  if (w.lockOwner) return w.lockOwner;
+  if (Array.isArray(w.locks)) {
+    for (const lk of w.locks) {
+      if (lk && lk.owner) {
+        const r = Number(lk.radius || 0);
+        if (Math.abs(tx - lk.x) <= r && Math.abs(ty - lk.y) <= r) return lk.owner;
+      }
+    }
+  }
+  return null;
+}
+
+function canEditTileServer(w, tx, ty, playerName) {
+  const owner = getTileLockOwnerServer(w, tx, ty);
+  return !owner || owner === playerName;
+}
 
 function handleMessage(client, msg) {
   if (!msg || typeof msg.type !== 'string') return;
@@ -397,6 +419,8 @@ function handleMessage(client, msg) {
         onGround: client.onGround,
         punchAnim: client.punchAnim,
         walkPhase: client.walkPhase,
+        hp: client.hp,
+        maxHp: client.maxHp,
         equipped: client.equipped,
         skinTone: client.skinTone
       }
@@ -412,6 +436,8 @@ function handleMessage(client, msg) {
     if (typeof msg.punchAnim === 'number') client.punchAnim = msg.punchAnim;
     if (typeof msg.walkPhase === 'number') client.walkPhase = msg.walkPhase;
     if (typeof msg.vx === 'number') client.vx = msg.vx;
+    if (typeof msg.hp === 'number') client.hp = msg.hp;
+    if (typeof msg.maxHp === 'number') client.maxHp = msg.maxHp;
 
     broadcastToWorld(client.worldName, {
       type: 'player_moved',
@@ -422,7 +448,9 @@ function handleMessage(client, msg) {
       onGround: client.onGround,
       punchAnim: client.punchAnim,
       walkPhase: client.walkPhase,
-      vx: client.vx || 0
+      vx: client.vx || 0,
+      hp: client.hp,
+      maxHp: client.maxHp
     }, client.id);
     return;
   }
@@ -446,6 +474,9 @@ function handleMessage(client, msg) {
     const tx = msg.tx | 0;
     const ty = msg.ty | 0;
     if (tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return;
+
+    // Enforce World Lock / Small / Big / Huge Lock permissions
+    if (!canEditTileServer(w, tx, ty, client.name)) return;
 
     // Protect entrance door & bedrock underneath
     if (tx === w.spawnX && ty === w.spawnY) return;
@@ -485,6 +516,21 @@ function handleMessage(client, msg) {
       lockVal: msg.lockVal,
       by: client.id
     }, client.id);
+    return;
+  }
+
+  if (msg.type === 'knockback' && msg.targetId) {
+    const target = clients.get(String(msg.targetId));
+    if (target && target.worldName === client.worldName && target.id !== client.id) {
+      sendTo(target, {
+        type: 'knockback',
+        fromId: client.id,
+        fromName: client.name,
+        dirX: msg.dirX === -1 ? -1 : 1,
+        vx: 290,
+        vy: -210
+      });
+    }
     return;
   }
 
