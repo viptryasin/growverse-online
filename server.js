@@ -7,9 +7,10 @@ const crypto = require('crypto');
 
 const PORT = Number(process.env.PORT || 3000);
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const DATA_DIR = path.join(__dirname, 'data');
+const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');
 const WORLDS_FILE = path.join(DATA_DIR, 'worlds.json');
 const ACCOUNTS_FILE = path.join(DATA_DIR, 'accounts.json');
+const ACCOUNTS_BACKUP_FILE = path.join(DATA_DIR, 'accounts.backup.json');
 
 const WORLD_W = 110;
 const WORLD_H = 64;
@@ -34,22 +35,51 @@ function hashPassword(pw, salt) {
 }
 
 function loadAccounts() {
-  try {
-    if (fs.existsSync(ACCOUNTS_FILE)) {
-      const parsed = JSON.parse(fs.readFileSync(ACCOUNTS_FILE, 'utf8'));
-      if (parsed && typeof parsed === 'object') accounts = parsed;
+  for (const filePath of [ACCOUNTS_FILE, ACCOUNTS_BACKUP_FILE]) {
+    try {
+      if (fs.existsSync(filePath)) {
+        const raw = fs.readFileSync(filePath, 'utf8').trim();
+        if (!raw) continue;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          accounts = parsed;
+          return;
+        }
+      }
+    } catch (err) {
+      console.error('Hesap dosyası okunamadı (' + path.basename(filePath) + '):', err.message);
     }
-  } catch (err) {
-    console.error('Hesap dosyası okunamadı:', err.message);
   }
 }
 
 function saveAccountsNow() {
   try {
-    fs.writeFileSync(ACCOUNTS_FILE, JSON.stringify(accounts, null, 2));
+    const payload = JSON.stringify(accounts, null, 2);
+    const tmpFile = ACCOUNTS_FILE + '.tmp';
+    fs.writeFileSync(tmpFile, payload, 'utf8');
+    fs.renameSync(tmpFile, ACCOUNTS_FILE);
+    fs.writeFileSync(ACCOUNTS_BACKUP_FILE, payload, 'utf8');
   } catch (err) {
     console.error('Hesap kaydetme hatası:', err.message);
   }
+}
+
+function toUsernameKey(raw) {
+  return normalizeUsername(raw).toLocaleLowerCase('tr-TR');
+}
+
+function findAccountByUsername(raw) {
+  const norm = normalizeUsername(raw);
+  if (!norm) return null;
+  const trKey = norm.toLocaleLowerCase('tr-TR');
+  const enKey = norm.toLowerCase();
+  if (accounts[trKey]) return accounts[trKey];
+  if (accounts[enKey]) return accounts[enKey];
+  return Object.values(accounts).find((a) => {
+    if (!a || !a.username) return false;
+    const u = normalizeUsername(a.username);
+    return u.toLocaleLowerCase('tr-TR') === trKey || u.toLowerCase() === enKey;
+  }) || null;
 }
 
 function findAccountByUid(uid) {
@@ -469,13 +499,13 @@ function handleMessage(client, msg) {
       sendTo(client, { type: 'auth_error', message: 'Parola en az 4 karakter olmalıdır.' });
       return;
     }
-    const key = uname.toLowerCase();
-    if (accounts[key]) {
+    const key = toUsernameKey(uname);
+    if (findAccountByUsername(uname)) {
       sendTo(client, { type: 'auth_error', message: 'Bu kullanıcı adı zaten alınmış! Başka bir ad seç.' });
       return;
     }
     const salt = crypto.randomBytes(8).toString('hex');
-    const uid = msg.uid ? String(msg.uid).slice(0, 48) : ('u_' + crypto.randomBytes(6).toString('hex'));
+    const uid = 'u_' + crypto.randomBytes(8).toString('hex');
     accounts[key] = {
       username: uname,
       usernameLower: key,
@@ -495,8 +525,7 @@ function handleMessage(client, msg) {
   if (msg.type === 'login') {
     const uname = normalizeUsername(msg.username);
     const pw = String(msg.password || '');
-    const key = uname.toLowerCase();
-    const acc = accounts[key];
+    const acc = findAccountByUsername(uname);
     if (!acc || hashPassword(pw, acc.salt) !== acc.passwordHash) {
       sendTo(client, { type: 'auth_error', message: 'Kullanıcı adı veya parola hatalı!' });
       return;
@@ -514,15 +543,18 @@ function handleMessage(client, msg) {
       sendTo(client, { type: 'rename_error', message: 'Yeni ad 3-16 karakter (harf, rakam, _, .) olmalıdır.' });
       return;
     }
-    const newKey = newName.toLowerCase();
-    if (accounts[newKey]) {
+    const uid = client.uid || (msg.uid ? String(msg.uid).slice(0, 48) : '');
+    const newKey = toUsernameKey(newName);
+    const existingAcc = findAccountByUsername(newName);
+    if (existingAcc && existingAcc.uid !== uid) {
       sendTo(client, { type: 'rename_error', message: 'Bu kullanıcı adı başka bir oyuncuya ait veya zaten kullanılıyor!' });
       return;
     }
-    const uid = client.uid || (msg.uid ? String(msg.uid).slice(0, 48) : '');
-    let acc = findAccountByUid(uid) || accounts[String(client.name || '').toLowerCase()];
+    let acc = findAccountByUid(uid) || findAccountByUsername(client.name);
     if (acc) {
-      delete accounts[acc.usernameLower];
+      if (acc.usernameLower && accounts[acc.usernameLower] === acc) {
+        delete accounts[acc.usernameLower];
+      }
       acc.username = newName;
       acc.usernameLower = newKey;
       accounts[newKey] = acc;
@@ -570,7 +602,13 @@ function handleMessage(client, msg) {
     const regAcc = findAccountByUid(client.uid);
     if (regAcc) {
       client.name = regAcc.username;
+      client.authed = true;
     } else if (msg.name) {
+      const takenAcc = findAccountByUsername(msg.name);
+      if (takenAcc && takenAcc.uid !== client.uid) {
+        sendTo(client, { type: 'auth_error', message: 'Bu kullanıcı adı kayıtlı bir hesaba ait! Lütfen giriş yap veya başka bir ad seç.' });
+        return;
+      }
       client.name = String(msg.name).slice(0, 18);
     }
     if (msg.equipped && typeof msg.equipped === 'object') client.equipped = msg.equipped;
