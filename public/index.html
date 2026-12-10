@@ -497,6 +497,102 @@
 
     .modal-backdrop.open { display: flex; }
 
+    #auth-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 950;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(6, 13, 24, 0.72);
+      backdrop-filter: blur(8px);
+      padding: 16px;
+    }
+    #auth-overlay.open { display: flex; }
+    .auth-card {
+      width: min(390px, 100%);
+      background: linear-gradient(165deg, rgba(16, 37, 60, 0.96), rgba(9, 21, 36, 0.98));
+      border: 2px solid #38bdf8;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.65);
+      color: #f8fafc;
+    }
+    .auth-title {
+      font-size: 20px;
+      font-weight: 800;
+      text-align: center;
+      color: #fde047;
+      margin-bottom: 4px;
+    }
+    .auth-sub {
+      font-size: 12px;
+      color: #94a3b8;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .auth-tab {
+      padding: 8px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: rgba(15, 31, 51, 0.7);
+      color: #cbd5e1;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .auth-tab.active {
+      background: #0284c7;
+      border-color: #7dd3fc;
+      color: #fff;
+    }
+    .auth-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 11px;
+    }
+    .auth-field label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    .auth-field input {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid #334155;
+      background: rgba(8, 18, 32, 0.9);
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+    }
+    .auth-field input:focus { border-color: #38bdf8; }
+    .auth-err {
+      min-height: 18px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fca5a5;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .auth-submit {
+      width: 100%;
+      padding: 11px;
+      border-radius: 11px;
+      border: none;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .auth-submit:hover { filter: brightness(1.08); }
+
     .modal-card {
       background: #10253b;
       border: 2px solid var(--ui-border);
@@ -761,7 +857,27 @@
     </div>
 
     <!-- Toast -->
-    <div id="toast"></div>
+    <div id="auth-overlay">
+    <div class="auth-card">
+      <div class="auth-title">🌱 GrowVerse Online</div>
+      <div class="auth-sub">Dünyalara katılmak için hesabınla giriş yap veya kayıt ol</div>
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="auth-tab-register">Kayıt Ol</button>
+        <button type="button" class="auth-tab" id="auth-tab-login">Giriş Yap</button>
+      </div>
+      <div class="auth-field">
+        <label for="auth-username">Kullanıcı Adı</label>
+        <input id="auth-username" type="text" maxlength="16" placeholder="Örn: GrowKral" autocomplete="username" />
+      </div>
+      <div class="auth-field">
+        <label for="auth-password">Parola</label>
+        <input id="auth-password" type="password" maxlength="32" placeholder="En az 4 karakter" autocomplete="current-password" />
+      </div>
+      <div class="auth-err" id="auth-error"></div>
+      <button type="button" class="auth-submit" id="auth-submit">Kayıt Ol ve Oyna</button>
+    </div>
+  </div>
+  <div id="toast"></div>
 
     <!-- Mobile Portrait Rotate Overlay -->
     <div id="rotate-overlay" class="rotate-overlay">
@@ -950,7 +1066,7 @@
         PINBALL: 31, GOLD_BLOCK: 32, LASER_GRID: 33, CHANDELIER: 34,
         SORCERER: 35, DIAMOND_BLOCK: 36, SPIKES: 37,
         // Locks
-        SMALL_LOCK: 40, BIG_LOCK: 41, HUGE_LOCK: 42, WORLD_LOCK: 43, DIAMOND_LOCK: 44,
+        SMALL_LOCK: 40, BIG_LOCK: 41, HUGE_LOCK: 42, WORLD_LOCK: 43, DIAMOND_LOCK: 44, GEM_LOCK: 45, EMERALD_LOCK: 46,
         // Weather Machines
         WM_NIGHT: 50, WM_RAIN: 51, WM_SNOW: 52, WM_SPOOKY: 53, WM_WARP: 54, WM_SUNSET: 55,
         // Custom Wood & Brick variants
@@ -1037,6 +1153,8 @@
         huge_lock:    { id: 'huge_lock', name: 'Huge Lock (HL)', type: 'lock', tile: T.HUGE_LOCK, hp: 7, gems: [0, 0], color: '#c084fc', lockRadius: 7, lockTiles: 200 },
         world_lock:   { id: 'world_lock', name: 'World Lock (WL)', type: 'lock', tile: T.WORLD_LOCK, hp: 8, gems: [0, 0], color: '#ffd166', worldLock: true },
         diamond_lock: { id: 'diamond_lock', name: 'Diamond Lock (DL)', type: 'lock', tile: T.DIAMOND_LOCK, hp: 10, gems: [0, 0], color: '#38bdf8', worldLock: true, isDL: true },
+        gem_lock:     { id: 'gem_lock', name: 'Gem Lock (GL)', type: 'lock', tile: T.GEM_LOCK, hp: 12, gems: [0, 0], color: '#0ea5e9', worldLock: true, isGL: true },
+        emerald_lock: { id: 'emerald_lock', name: 'Emerald Lock (EL)', type: 'lock', tile: T.EMERALD_LOCK, hp: 12, gems: [0, 0], color: '#22c55e', worldLock: true, isEL: true },
 
         // Weather Machines
         wm_night:  { id: 'wm_night', name: 'Hava Makinesi: Gece', type: 'weather', tile: T.WM_NIGHT, hp: 5, gems: [0, 0], color: '#312e81', weatherId: 'night' },
@@ -1162,6 +1280,7 @@
         cyclops_visor: { id: 'cyclops_visor', name: 'Lazer Gözlük', slot: 'face', price: 200, desc: 'Kırmızı parlayan siber vizör.', color: '#ef4444' },
         focused_eyes:  { id: 'focused_eyes', name: 'Focused Eyes', slot: 'face', price: 950, desc: 'Gözlerinden piksel ⚡ şimşek fırlatan efsanevi odaklanmış gözler!', color: '#7dd3fc' },
         zeus_eyes:     { id: 'zeus_eyes', name: 'Zeus Şimşek Gözler', slot: 'face', price: 420, desc: 'Elektrik mavisi şimşek saçan gözler!', color: '#38bdf8' },
+        fiery_eyes:    { id: 'fiery_eyes', name: 'Alev Gözler', slot: 'face', price: 450, desc: 'Alevli piksel gözler! Gözlerinden alev fırlatarak blokları yakıp kırar!', color: '#ef4444' },
         kitsune_mask:  { id: 'kitsune_mask', name: 'Kitsune Maskesi', slot: 'face', price: 350, desc: 'Kırmızı desenli mistik tilki maskesi.', color: '#f8fafc' },
 
         // SHIRT
@@ -1190,6 +1309,9 @@
         growboard:     { id: 'growboard', name: 'Neon Growboard', slot: 'feet', price: 620, desc: 'Uçan kaykay! +%38 hız + neon iz!', speedBonus: 1.38, jumpBonus: 1.14, color: '#22d3ee', isBoard: true },
         rocket_boots:  { id: 'rocket_boots', name: 'Roket Botlar', slot: 'feet', price: 340, desc: '+%28 hız + %18 yüksek zıplama + ateş izi!', speedBonus: 1.28, jumpBonus: 1.18, color: '#f97316' },
         gold_boots:    { id: 'gold_boots', name: 'Altın Çizmeler', slot: 'feet', price: 300, desc: '+%25 hız + altın adım parıltısı!', speedBonus: 1.25, jumpBonus: 1.08, color: '#facc15' },
+        frost_pulse_boots:   { id: 'frost_pulse_boots', name: 'Buzul Işını Botları', slot: 'feet', price: 680, desc: 'Mavi-beyaz piksel bot! Zıplarken altından beyaz-mavi ışınlar çıkar, yürürken arkasında mavi kareler bırakır!', speedBonus: 1.42, jumpBonus: 1.20, color: '#0284c7', accent: '#ffffff', stripe: '#7dd3fc', frostBeam: true },
+        crimson_runner:      { id: 'crimson_runner', name: 'Kızıl Yıldırım Spor', slot: 'feet', price: 420, desc: 'Kırmızı-altın piksel spor ayakkabı! +%36 hız ve +%15 zıplama.', speedBonus: 1.36, jumpBonus: 1.15, color: '#dc2626', accent: '#fef08a', stripe: '#facc15' },
+        emerald_wings_boots: { id: 'emerald_wings_boots', name: 'Zümrüt Kanatlı Botlar', slot: 'feet', price: 480, desc: 'Zümrüt yeşili kanat detaylı piksel bot! +%38 hız ve +%18 zıplama.', speedBonus: 1.38, jumpBonus: 1.18, color: '#059669', accent: '#a7f3d0', stripe: '#6ee7b7' },
 
         // HAND (Break Power, Reach & Gem Bonus!)
         pickaxe:          { id: 'pickaxe', name: 'Çelik Kazma (Pickaxe)', slot: 'hand', price: 120, desc: '2x blok kırma hasarı!', breakDmg: 2, color: '#94a3b8' },
@@ -1235,7 +1357,9 @@
             { id: 'hl', title: 'Huge Lock (HL)', price: 320, desc: '200 blokluk dev alanı mor koruma altına alır.', buy: () => addInv('huge_lock', 1) },
             { id: 'wl', title: 'World Lock (WL)', price: 250, desc: 'Tüm dünyayı sana bağlar ve ismini yeşil yapar! 100 WL = 1 DL.', buy: () => addInv('world_lock', 1) },
             { id: 'wl5', title: '5x World Lock Paketi', price: 1150, desc: 'Toplu alımda indirimli 5 adet World Lock!', buy: () => addInv('world_lock', 5) },
-            { id: 'dl', title: 'Diamond Lock (DL)', price: 12000, desc: 'Elmas kilit prestiji! Dünyayı mavi elmas mührüyle kilitler.', buy: () => addInv('diamond_lock', 1) }
+            { id: 'dl', title: 'Diamond Lock (DL)', price: 12000, desc: 'Elmas kilit prestiji! Dünyayı mavi elmas mührüyle kilitler.', buy: () => addInv('diamond_lock', 1) },
+            { id: 'el', title: 'Emerald Lock (EL)', price: 25000, desc: 'Zümrüt kilit! Tüm dünyayı zümrüt yeşili mührüyle korur.', buy: () => addInv('emerald_lock', 1) },
+            { id: 'gl', title: 'Gem Lock (GL)', price: 1200000, desc: '100 Diamond Lock değerinde! Tüm dünyayı mavi mühürle korur.', buy: () => addInv('gem_lock', 1) }
           ];
         }
         if (tabId === 'wings') {
@@ -1328,6 +1452,7 @@
         splice: () => { playTone(520, 0.09, 'sine', 0.085, 780); setTimeout(() => playTone(780, 0.13, 'triangle', 0.085, 1220), 70); },
         buy: () => { playTone(600, 0.075, 'sine', 0.085, 920); setTimeout(() => playTone(920, 0.11, 'sine', 0.085, 1280), 65); },
         lock: () => { playTone(440, 0.08, 'square', 0.07, 660); setTimeout(() => playTone(660, 0.14, 'triangle', 0.085, 990), 75); },
+        hit: () => playTone(195, 0.085, 'square', 0.09, 90),
         hurt: () => playTone(175, 0.15, 'sawtooth', 0.1, 62),
         death: () => {
           playTone(300, 0.12, 'sawtooth', 0.09, 180);
@@ -1901,53 +2026,11 @@
           '.......CC.......','................','................','................'
         ], { O: '#451a03', G: '#facc15', D: '#ca8a04', W: '#fef08a', F: '#f97316', C: '#bae6fd' });
 
-        setPixelTile(T.WORLD_LOCK, [
-          '....OOOOOOOO....','...OHHHHHHHHO...','..OHHHOOOOHHHO..','..OHHO....OHHO..',
-          '..OGGO....OGGO..','.OOOOOOOOOOOOOO.','.OHHHHHHHHHHHHO.','.OHGGGGGGGGGGDO.',
-          '.OGGGGKKKKGGGDO.','.OGGGKKKKKKGGDO.','.OGGGGKKKKGGGDO.','.OGGGGGKKGGGGDO.',
-          '.OGGGGGKKGGGGDO.','.ODDDDDDDDDDDDO.','.OGGEEGGGGEEGD..','.OOOOOOOOOOOOOO.'
-        ], { O: '#451a03', H: '#fef08a', G: '#facc15', D: '#ca8a04', K: '#1c1917', E: '#4ade80' });
+        setPixelTile(T.WORLD_LOCK, ["......00000000000000000000......", ".....0112222222222222222220.....", "....011222222222222222222220....", "....011222222222222222222220....", "...01122211111111111111122220...", "...01122100000000000000112220...", "...000000..............012220...", ".......................012220...", "..0000000000000000000000122200..", ".011111111111111111111111111110.", ".011222222222222222222222222210.", "01122233333321111112333333332210", "01122333333214444441233333333210", "01121222222140000004122222233210", "01121222222100411004122222233210", "01121222222104122104122222233210", "01121222222104122104122222233210", "01121222222100411404122222233210", "01121222222100044004122222233210", "01121233333210000441233333333210", "01121222222221104112222222233210", "01121222222222104122222222233210", "01121222222222104412222222233210", "01121222222222104111222222233210", "01121222222222100441222222233210", "01121222222222100041222222223210", "01121222222222100041222222212210", "01122111111111111111111111122210", ".011222222222222222222222222210.", ".011111111111111111111111111110.", "..0111111111111111111111111110..", "...00000000000000000000000000..."], {"0": "#eb9c12", "1": "#ffcc00", "2": "#ffff00", "3": "#ffffff", "4": "#a87309"});
+        setPixelTile(T.DIAMOND_LOCK, ["......01111111111111111112......", ".....0345677777777777777789.....", "....1A3B6CDDDDDDDDDDDDDDE550.F..", "....1A4B56GGGGGGGGGGGGGGHE80FIF.", "..J234BBHKAAAAAAAAAAAA3A75CH.F..", ".JL234BBA90000000000000MK5CH....", "..J999999..............9K5EH....", ".......................9K58H....", "..12A4..9111111111111111KNG6....", ".9AO334K33333333333333333344KA9.", ".9M45B88888BBGBBBBBGB888888B5AP.", "1MMBB5DDDDDE6AKKKK45CDDDDDDDGB40", "0MMBBCCCCCE83QQQQQQK6CCCCEDDCBO1", "0MMBBBBBBBBMQPPPPPQQ4BBBGEDDCBO1", "0MMBBBBBB6DOPPQ44PPQ4BBGERSDCBO1", "0MMBBBBB6CDAPQ3N5MPQ4BNDDCNDCBO1", "0MMBBBBBEEBKPQ4BBOPQ4GDDE65DCBO1", "0MMBBB8DENBKPQQKAQPQ4EDE5B5DCBO1", "0MMBBBEEBBB4PPQQQPPQKEEBBB5DCBO1", "0MMBBDCBBBBHAPPPPPQ4EDBBBB5DCBO1", "0MMNERBBBBB7R4OPQ43ERBBBBNDDCBO1", "0MMNEBBBBBBR65OPQ4EE5BBBGEDDCBO1", "0MMBBBBBB7EBB6OPQQABBBGBEDDDCBO1", "0MMBBBBB6SGBBCOPQ34MNB8CDD5DCBO1", "0MMBBBBBENBBDCOPQQQ47BEDE65ECBO1", "0MMBBBBSBBNDDCOPPPQ46DDDBBBBEBO1", "0MMBB6EBBBEDDGOPPPQ4EDCGBBBBBBO1", "2OA8BE5BBCSS6B444444EE5BBBBBG842", ".9A48HBBBBBBBBBBBBBBBBBBBBB7B40.", ".2AMAAAAAAAAAAAAAAAAAAAAAAAMAA1.", "..0MMMMMMMMMMMMMMMMMMMMMMMMMA1..", "...00000000000000000000000092..."], {"0": "#4db3bf", "1": "#4db4be", "2": "#4cb4bd", "3": "#71d3df", "4": "#6ed2db", "5": "#c9eff3", "6": "#cbeff1", "7": "#c9f0f0", "8": "#c5f1f2", "9": "#4db4bc", "A": "#6fd2df", "B": "#c9f0f2", "C": "#f6f7f6", "D": "#f7f7f7", "E": "#f6f6f6", "F": "rgba(197,241,242,0.63)", "G": "#caeff2", "H": "#c9f2f3", "I": "#ffffff", "J": "rgba(110,214,222,0.63)", "K": "#6ed6de", "L": "rgba(255,255,255,0.88)", "M": "#70d1de", "N": "#c9f0f4", "O": "#6ed1df", "P": "#4baeb6", "Q": "#3b8389", "R": "#f7f7f5", "S": "#edf5f5"});
 
-        setPixelTile(T.DIAMOND_LOCK, [
-          '....OOOOOOOO....','...OWWWWWWWWO...','..OWWHOOOOHWWO..','..OWHO....OHWO..',
-          '..OBBO....OBBO..','.OOOOOOOOOOOOOO.','.OWWWWWWWWWWWHO.','.OWBBBBBBBBBBDO.',
-          '.OBBBBKKKKBBBDO.','.OBBBKKKKKKBBDO.','.OBBBBKKKKBBBDO.','.OBBBBBKKBBBBDO.',
-          '.OBBBBBKKBBBBDO.','.ODDDDDDDDDDDDO.','.OBHHBBBBBBHHDO.','.OOOOOOOOOOOOOO.'
-        ], { O: '#082f49', W: '#ffffff', H: '#bae6fd', B: '#38bdf8', D: '#0284c7', K: '#0f172a' });
-
-        setPixelTile(T.BG_CAVE, [
-          'BBBBBBBBBDBBBBBB','BBHBBBBBBDBBBBBH','BBBBBBBBBBBBBBBB','DDDBBBBBBBBBDDDD',
-          'BBBBBDDBBBBBBBBB','BBBBBBBBBBHBBBBB','BBHBBBBBBBBBBBBB','BBBBBBBBDDDBBBBB',
-          'BBBBBBBBBBBBBBDD','DBBBBBBBBBBBBBBB','BBBBBBHBBBBBBBBB','BBBBBBBBBBDDDBBB',
-          'BBBDDDBBBBBBBBBB','BBBBBBBBBBBBHBBB','BBBBBBBBBBBBBBBB','OOOOOOOOOOOOOOOO'
-        ], { H: '#47362b', B: '#3a2b22', D: '#2b1f18', O: '#1f1610' });
-
-        // 32x32 Progressive-Size Detailed Locks (SL < BL < HL < WL < DL, thicker shackle on HL/WL/DL)
-        setPixelTile(T.SMALL_LOCK, ["................................", "................................", "................................", "................................", "................................", "................................", "................................", "............OOOOOOOO............", "...........OWWWWWSSSO...........", "..........OSSSOOOOSSSO..........", "..........OSSO....OssO..........", "..........OSSO....OssO..........", "..........OSSO....OssO..........", "..........OSSO....OssO..........", "..........OOOO....OOOO..........", ".........OOOOOOOOOOOOOO.........", "........OOWWHHHHHHHHHHOO........", "........OHWTTOOOOOOHHHDO........", "........OHBRBOMKKMOBRMDO........", "........OHBBBOKkkKOBMMDO........", "........OHBBBOKkkKOBMMDO........", "........OHBBBOMKKMOBMMDO........", "........OHBBBOMkkMOBMMDO........", "........OHBBBOMkkMOBMMDO........", "........OHBRBOMKKMOBRMDO........", "........OHMMMOOOOOOMMMDO........", "........OODDDDDDDDDDDDOO........", ".........OOOOOOOOOOOOOO.........", "................................", "................................", "................................", "................................"], {
-          O: '#0f172a', S: '#f1f5f9', s: '#94a3b8', W: '#ffffff',
-          H: '#93c5fd', T: '#bfdbfe', B: '#3b82f6', M: '#2563eb', D: '#1d4ed8', R: '#dbeafe',
-          K: '#4ade80', k: '#15803d'
-        });
-        setPixelTile(T.BIG_LOCK, ["................................", "................................", "................................", "................................", "................................", "................................", "...........OOOOOOOOOO...........", "..........OWWWWWSSSSSO..........", ".........OSSSOOOOOOSSSO.........", ".........OSSO......OssO.........", ".........OSSO......OssO.........", ".........OSSO......OssO.........", ".........OSSO......OssO.........", ".........OSSO......OssO.........", ".........OOOO......OOOO.........", "........OOOOOOOOOOOOOOOO........", ".......OOWWHHHHHHHHHHHHOO.......", ".......OHWTTTOOOOOOHHHHDO.......", ".......OHBRBBOMKKMOBBRMDO.......", ".......OHBBBBOKkkKOBBMMDO.......", ".......OHBBBBOKkkKOBBMMDO.......", ".......OHBBBBOMKKMOBBMMDO.......", ".......OHBBBBOMkkMOBBMMDO.......", ".......OHBBBBOMkkMOBBMMDO.......", ".......OHBBBBOMKKMOBBMMDO.......", ".......OHBRBBOOOOOOBBRMDO.......", ".......OHMMMMMMMMMMMMMMDO.......", ".......OODDDDDDDDDDDDDDOO.......", "........OOOOOOOOOOOOOOOO........", "................................", "................................", "................................"], {
-          O: '#052e16', S: '#f1f5f9', s: '#94a3b8', W: '#ffffff',
-          H: '#86efac', T: '#bbf7d0', B: '#22c55e', M: '#16a34a', D: '#15803d', R: '#dcfce7',
-          K: '#fde047', k: '#a16207'
-        });
-        setPixelTile(T.HUGE_LOCK, ["................................", "................................", "................................", "................................", "................................", ".........OOOOOOOOOOOOOO.........", "........OWWWWWSSSSSSSSSO........", ".......OSSSSSSSSSSSSSSSSO.......", ".......OSSSSOOOOOOOOSSSSO.......", ".......OSSSO........OsssO.......", ".......OSSSO........OsssO.......", ".......OSSSO........OsssO.......", ".......OSSSO........OsssO.......", ".......OOOOO........OOOOO.......", ".......OOOOOOOOOOOOOOOOOO.......", "......OOWWHHHHHHHHHHHHHHOO......", "......OHWTTTHHHHHHHHHHHHDO......", "......OHBRBBBOOOOOOBBBRMDO......", "......OHBBBBBOMKKMOBBBMMDO......", "......OHBBBBBOKkkKOBBBMMDO......", "......OHBBBBBOKkkKOBBBMMDO......", "......OHBBBBBOMKKMOBBBMMDO......", "......OHBBBBBOMkkMOBBBMMDO......", "......OHBBBBBOMkkMOBBBMMDO......", "......OHBBBBBOMKKMOBBBMMDO......", "......OHBBBBBOOOOOOBBBMMDO......", "......OHBRBBBBBBBBBBBBRMDO......", "......OHMMMMMMMMMMMMMMMMDO......", "......OODDDDDDDDDDDDDDDDOO......", ".......OOOOOOOOOOOOOOOOOO.......", "................................", "................................"], {
-          O: '#2e1065', S: '#fef08a', s: '#ca8a04', W: '#ffffff',
-          H: '#d8b4fe', T: '#f3e8ff', B: '#a855f7', M: '#9333ea', D: '#6b21a8', R: '#fef08a',
-          K: '#4ade80', k: '#15803d'
-        });
-        setPixelTile(T.WORLD_LOCK, ["................................", "................................", "................................", "........OOOOOOOOOOOOOOOO........", ".......OWWWWWSSSSSSSSSSSO.......", "......OSSSSSSSSSSSSSSSSSSO......", "......OSSSSSSSSSSSSSSSSSSO......", "......OSSSSSOOOOOOOOSSSSSO......", "......OSSSSO........OssssO......", "......OSSSSO........OssssO......", "......OSSSSO........OssssO......", "......OSSSSO........OssssO......", "......OOOOOO........OOOOOO......", "......OOOOOOOOOOOOOOOOOOOO......", ".....OOWWHHHHHHKKHHHHHHHHOO.....", ".....OHWTTTHHHWKKWHHHHHHHDO.....", ".....OHBRBBBBBBBBBBBBBBRMDO.....", ".....OHBBBBBBOOOOOOBBBBMMDO.....", ".....OHBBBBBBOMKKMOBBBBMMDO.....", ".....OHBBBBBBOKkkKOBBBBMMDO.....", ".....OHBBBBBBOKkkKOBBBBMMDO.....", ".....OHBBBBBBOMKKMOBBBBMMDO.....", ".....OHBBBBBBOMkkMOBBBBMMDO.....", ".....OHBBBBBBOMkkMOBBBBMMDO.....", ".....OHBBBBBBOMKKMOBBBBMMDO.....", ".....OHBBBBBBOOOOOOBBBBMMDO.....", ".....OHBRBBBBBBBBBBBBBBRMDO.....", ".....OHMMMMMMMMMMMMMMMMMMDO.....", ".....OODDDDDDDDDDDDDDDDDDOO.....", "......OOOOOOOOOOOOOOOOOOOO......", "................................", "................................"], {
-          O: '#422006', S: '#fef9c3', s: '#eab308', W: '#ffffff',
-          H: '#fef08a', T: '#fef9c3', B: '#facc15', M: '#eab308', D: '#a16207', R: '#fef9c3',
-          K: '#4ade80', k: '#15803d'
-        });
-        setPixelTile(T.DIAMOND_LOCK, ["................................", "................................", ".......OOOOOOOOOOOOOOOOOO.......", "......OWWWWWSSSSSSSSSSSSSO......", ".....OSSSSSSSSSSSSSSSSSSSSO.....", ".....OSSSSSSSSSSSSSSSSSSSSO.....", ".....OSSSSSOOOOOOOOOOSSSSSO.....", ".....OSSSSO..........OssssO.....", ".....OSSSSO..........OssssO.....", ".....OSSSSO..........OssssO.....", ".....OSSSSO..........OssssO.....", ".....OSSSSO..........OssssO.....", ".....OOOOOO..........OOOOOO.....", ".....OOOOOOOOOOOOOOOOOOOOOO.....", "....OOWWHHHHHHHKKHHHHHHHHHOO....", "....OHHTTTHHHHWKKWHHHHHHHMDO....", "....OHBHBBBBBBBBBBBBBBBWMMDO....", "....OHBBHBBBBOOOOOOBBBBMMMDO....", "....OHBBBHBBBOMKKMOBBBMBMMDO....", "....OHBBBBHBBOKkkKOBBMBBMMDO....", "....OHBBBBBHBOKkkKOBMBBBMMDO....", "....OHBBBBBBHOMKKMOMBBBBMMDO....", "....OHBBBBBBBOMkkMOBBBBBMMDO....", "....OHBBBBBBBOMkkMOBBBBBMMDO....", "....OHBBBBBBBOMKKMOBBBBBMMDO....", "....OHBBBBBBBOOOOOOBBBBBMMDO....", "....OHBBBBBBBBMBBHBBBBBBMMDO....", "....OHBRWBBBBMBBBBHBBBBBRMDO....", "....OHMMMMMMMMMMMMMHMMMMMMDO....", "....OODDDDDDDDDDDDDDDDDDDDOO....", ".....OOOOOOOOOOOOOOOOOOOOOO.....", "................................"], {
-          O: '#082f49', S: '#f0f9ff', s: '#38bdf8', W: '#ffffff',
-          H: '#e0f2fe', T: '#f0f9ff', B: '#38bdf8', M: '#0284c7', D: '#0369a1', R: '#ffffff',
-          K: '#6ee7b7', k: '#047857'
-        });
+        setPixelTile(T.GEM_LOCK, ["................................", ".....0123242422224222522660.....", "....71888888888888888888896A....", "....71BCCDDDDDDDDDDDDDECC95F....", "...06BCCG44444444444435DCC91A...", "...H2BCG6000000000000001GC96H...", "...H5BE5A..............F1C96H...", "...H5CI6J..............F1C96H...", "...HJHHAFH0AJJJJJJJJJJJJJHHAH...", "..7999999KEGGGGGGGGGGD5555555F..", ".79LLLLL99999MLLLL999999KKKKK1J.", "JKLLLLLL9GEDE9MMMMMEDDG233323M5.", "JKLLLLLL9DDE9NNNNNN9EDG323333M3.", "JKLLLLL9GGGMNBNNNJNNKGGG1333333.", "A1111111111MBNN13FJNK3233111393.", "AEEEEEEG311MBA1GG1NN9232OOOOOOO.", "ADEEEEEE111MBA2ED1NN9233OOOOOOO.", "HJDEEEEEG11MBAA11HNN923OOOOOOOF.", "..7EEEEEE51KBB077NBB835OPPPPP0..", "...0EEEEEE169BBBBB9931OOPPPPJ...", "....0DEEEE13189B0M3112OOPPOH....", ".....FDEEEE3319B08313PPPPPA.....", "......7EEEG311MB00912OPPP0......", ".......HGGGG119BFM36PPPOH.......", "........0GGG11MBNA96PPP7........", ".........7GGG19BAAJ9PP0.........", "..........7GG1LBBBJMOF..........", "...........7GE3KMMKOA...........", "............HE1324OF............", ".............0E63PA.............", "..............F63F..............", "................................"], {"0": "#1e2e7c", "1": "#04a1fd", "2": "#00a3fd", "3": "#02a3fd", "4": "#00a2fc", "5": "#01a7fb", "6": "#03a4fa", "7": "#1b317c", "8": "#fffef9", "9": "#fdfefe", "A": "#1d2f7d", "B": "#568dce", "C": "#e9fafc", "D": "#02fefc", "E": "#05fefc", "F": "#202c7e", "G": "#05fdfe", "H": "#1b2e81", "I": "#34f7fc", "J": "#1d2d81", "K": "#fffdfb", "L": "#ffffff", "M": "#fefefe", "N": "#314d9e", "O": "#1466fb", "P": "#1664fd"});
+        setPixelTile(T.EMERALD_LOCK, ["......00000000000000000000......", ".....0112222222222222222220.....", "....011223444444444444444220....", "....011222222222222222222420....", "...01122211111111111111122420...", "...01122100000000000000112420...", "...000000..............012320...", ".......................012320...", "..0000000000000000000000122200..", ".011111111111111111111111111110.", ".011222222222222222222222222210.", "01122345455421111112455555542210", "01123444444216666661244555554210", "01122222222167777766122224584210", "01122222224177699776122245454210", "01122222244176922976122454244210", "01122222442176922976124542244210", "011222AA4221766996761454AA254210", "011222BA2221776667761545BA244210", "0112AA42AA221777776144AA22AA4210", "0112BA22BA224117611442BA22BA4210", "011232AA2224221761442222AA554210", "011222BA2242221766122222BA454210", "01122222242224176111222454244210", "01122222422245176661224542234210", "01122224222454177761245422223210", "01122232224542177761454222222210", "01122322233422111111342222222210", ".011222222222222222222222222210.", ".011111111111111111111111111110.", "..0111111111111111111111111110..", "...00000000000000000000000000..."], {"0": "#1b5e20", "1": "#64dd17", "2": "#76ff03", "3": "#ccff90", "4": "#b2ff59", "5": "#ffffff", "6": "#2e7d32", "7": "#43a047", "8": "#efefef", "9": "#4caf50", "A": "#33691e", "B": "#558b2f"});
 
         // 16x16 Pixel-Art Snow-Globe Weather Machines
         setPixelTile(T.WM_NIGHT, [
@@ -2138,6 +2221,8 @@
           const it = ITEMS[id];
           if (it.type === 'tool') return;
           if (id === 'diamond_lock') inv[id] = 50;
+          if (id === 'gem_lock') inv[id] = 5;
+          if (id === 'emerald_lock') inv[id] = 10;
           else if (id === 'world_lock') inv[id] = 200;
           else inv[id] = 200;
         });
@@ -2145,6 +2230,18 @@
       }
 
       const state = {
+        playerUid: (() => {
+          try {
+            let u = localStorage.getItem('growverse_uid');
+            if (!u) {
+              u = 'u_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+              localStorage.setItem('growverse_uid', u);
+            }
+            return u;
+          } catch (_) {
+            return 'u_' + Math.random().toString(36).slice(2, 10);
+          }
+        })(),
         worldName: 'START',
         worlds: {}, // worldName -> { fg, bg, trees, signs, locks, lockOwner, lockType, weather, spawnX, spawnY }
         gems: 999999,
@@ -2157,7 +2254,7 @@
           face: 'focused_eyes',
           shirt: 'crusader_armor',
           pants: 'gold_greaves',
-          feet: 'golden_ar',
+          feet: 'frost_pulse_boots',
           hand: null
         },
         inventory: buildMaxInventory(),
@@ -2316,7 +2413,7 @@
             state.worlds = d.worlds;
             state.worldName = d.worldName;
             state.gems = typeof d.gems === 'number' ? d.gems : 300;
-            state.ownedClothes = Array.isArray(d.ownedClothes) ? d.ownedClothes : ['blue_tee', 'denim_jeans'];
+            state.ownedClothes = Array.isArray(d.ownedClothes) ? Array.from(new Set([...d.ownedClothes, ...Object.keys(CLOTHING)])) : Object.keys(CLOTHING);
             if (d.skinTone) state.skinTone = d.skinTone;
             state.equipped = Object.assign(state.equipped, d.equipped || {});
             if (!state.ownedClothes.includes('imperial_velvet_crown')) state.ownedClothes.push('imperial_velvet_crown');
@@ -2353,7 +2450,7 @@
         respawnPlayer(false);
         updateTopHud();
         saveGame();
-        if (NET.connected) NET.send({ type: 'join_world', worldName: clean, name: state.player.name, equipped: state.equipped, skinTone: state.skinTone });
+        if (NET.connected) NET.send({ type: 'join_world', worldName: clean, name: state.player.name, uid: state.playerUid, equipped: state.equipped, skinTone: state.skinTone });
       }
 
       function damagePlayer(amount, deathMsg) {
@@ -2415,7 +2512,15 @@
       function convertWLAndDL() {
         const wls = state.inventory.world_lock || 0;
         const dls = state.inventory.diamond_lock || 0;
-        if (wls >= 100) {
+        const gls = state.inventory.gem_lock || 0;
+        if (dls >= 100) {
+          addInv('diamond_lock', -100);
+          addInv('gem_lock', 1);
+          SFX.lock();
+          showToast('💎 100 Diamond Lock → 1 Gem Lock dönüştürüldü!');
+          addChat('100 DL birleştirilip 1 Gem Lock (GL) elde edildi!', 'rare');
+          saveGame();
+        } else if (wls >= 100) {
           addInv('world_lock', -100);
           addInv('diamond_lock', 1);
           SFX.lock();
@@ -2429,8 +2534,15 @@
           showToast('🔒 1 Diamond Lock → 100 World Lock bozduruldu!');
           addChat('1 DL bozdurulup 100 World Lock elde edildi.', 'sys');
           saveGame();
+        } else if (gls >= 1) {
+          addInv('gem_lock', -1);
+          addInv('diamond_lock', 100);
+          SFX.lock();
+          showToast('💠 1 Gem Lock → 100 Diamond Lock bozduruldu!');
+          addChat('1 GL bozdurulup 100 Diamond Lock elde edildi.', 'sys');
+          saveGame();
         } else {
-          showToast('Dönüştürmek için 100 WL veya 1 DL gerekiyor.');
+          showToast('Dönüştürmek için 100 WL, 1 DL, 100 DL veya 1 GL gerekiyor.');
         }
       }
 
@@ -2468,7 +2580,7 @@
         const lockEl = document.getElementById('lock-status');
         if (w && w.lockOwner) {
           lockEl.style.display = 'inline-flex';
-          const ico = w.lockType === 'diamond_lock' ? '💠' : '🔒';
+          const ico = w.lockType === 'emerald_lock' ? '💚' : (w.lockType === 'diamond_lock' || w.lockType === 'gem_lock') ? '💠' : '🔒';
           document.getElementById('lock-owner-text').textContent = `${ico} ${w.lockOwner} Sahibi`;
         } else {
           lockEl.style.display = 'none';
@@ -2585,6 +2697,31 @@
         const grid = document.getElementById('shop-grid');
         tabs.innerHTML = '';
         grid.innerHTML = '';
+
+        // Name Change Card (50,000 Gems, unique username)
+        const renameCard = document.createElement('div');
+        renameCard.className = 'shop-item';
+        renameCard.style.cssText = 'grid-column: 1 / -1; border-color: #facc15; background: rgba(250, 204, 21, 0.08);';
+        renameCard.innerHTML = `
+          <div class="shop-item-top">
+            <span class="shop-item-title">🏷️ İsim Değiştirme (Kullanıcı Adı)</span>
+            <span class="gem-text" style="font-weight:800;font-size:12px;">💎 50.000</span>
+          </div>
+          <div class="shop-item-desc">Mevcut adın: <strong>${state.player.name}</strong> • Benzersiz bir kullanıcı adına geç (başkasında olmayan).</div>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+            <input id="shop-rename-input" type="text" maxlength="16" placeholder="Yeni kullanıcı adı..." style="flex:1;min-width:140px;padding:7px 10px;border-radius:8px;border:1px solid #475569;background:#0b1a2d;color:#fff;font-size:13px;" />
+            <button id="shop-rename-btn" class="buy-btn" style="width:auto;padding:7px 14px;" ${state.gems < 50000 ? 'disabled' : ''}>Değiştir (50.000 💎)</button>
+          </div>
+        `;
+        grid.appendChild(renameCard);
+        setTimeout(() => {
+          const rBtn = document.getElementById('shop-rename-btn');
+          const rInp = document.getElementById('shop-rename-input');
+          if (rBtn && rInp) {
+            rBtn.addEventListener('click', () => handleShopRename(rInp.value));
+            rInp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') handleShopRename(rInp.value); });
+          }
+        }, 0);
 
         SHOP_TABS.forEach((tb) => {
           const b = document.createElement('button');
@@ -2855,7 +2992,7 @@
       function getLockBlockOwner(w, tx, ty) {
         if (!w) return null;
         const fgTile = w.fg[ty] && w.fg[ty][tx];
-        if (fgTile === T.WORLD_LOCK || fgTile === T.DIAMOND_LOCK) {
+        if (fgTile === T.WORLD_LOCK || fgTile === T.DIAMOND_LOCK || fgTile === T.GEM_LOCK || fgTile === T.EMERALD_LOCK) {
           return w.lockOwner || null;
         }
         if (Array.isArray(w.locks)) {
@@ -2865,9 +3002,19 @@
         return getTileLockOwner(w, tx, ty);
       }
 
-      function canPlayerEditTile(w, tx, ty, playerName) {
-        const owner = getTileLockOwner(w, tx, ty);
-        return !owner || owner === playerName;
+      function canPlayerEditTile(w, tx, ty, playerName, playerUid) {
+        if (!w) return true;
+        const uid = playerUid || state.playerUid;
+        if (w.lockOwnerId) return w.lockOwnerId === uid;
+        if (w.lockOwner) return w.lockOwner === playerName;
+        if (Array.isArray(w.locks)) {
+          for (const lk of w.locks) {
+            if (lk && (lk.ownerId || lk.owner) && Math.abs(tx - lk.x) <= (lk.radius || 0) && Math.abs(ty - lk.y) <= (lk.radius || 0)) {
+              return lk.ownerId ? (lk.ownerId === uid) : (lk.owner === playerName);
+            }
+          }
+        }
+        return true;
       }
 
       function isTileOwnedByLockIndex(w, lockIdx, x, y) {
@@ -2878,7 +3025,8 @@
         if (Math.abs(x - lk.x) > r || Math.abs(y - lk.y) > r) return false;
         for (let j = 0; j < lockIdx; j++) {
           const prev = w.locks[j];
-          if (prev && prev.owner && prev.owner !== lk.owner) {
+          const diffOwner = (prev && lk) ? ((prev.ownerId && lk.ownerId) ? (prev.ownerId !== lk.ownerId) : (prev.owner !== lk.owner)) : false;
+          if (prev && (prev.ownerId || prev.owner) && diffOwner) {
             const pr = prev.radius || 0;
             if (Math.abs(x - prev.x) <= pr && Math.abs(y - prev.y) <= pr) return false;
           }
@@ -2899,6 +3047,23 @@
         const distPx = Math.hypot((tx + 0.5 - pcx) * TILE, (ty + 0.5 - pcy) * TILE);
         p.punchDist = Math.max(30, Math.min(62, distPx));
         p.punchAnim = 0.18;
+        if (state.equipped.face === 'fiery_eyes') {
+          const hitX = (tx + 0.5) * TILE, hitY = (ty + 0.5) * TILE;
+          const fCols = ['#dc2626', '#f97316', '#fb923c', '#facc15', '#fefce8'];
+          for (let fi = 0; fi < 10; fi++) {
+            state.particles.push({
+              x: hitX + (Math.random() - 0.5) * 14,
+              y: hitY + (Math.random() - 0.5) * 14,
+              vx: (Math.random() - 0.5) * 42,
+              vy: -20 - Math.random() * 44,
+              color: fCols[Math.floor(Math.random() * fCols.length)],
+              size: 4 + Math.random() * 4.5,
+              life: 0.28 + Math.random() * 0.22,
+              glow: true,
+              noGravity: true
+            });
+          }
+        }
 
         const w = getWorld();
         const key = `${tx},${ty}`;
@@ -3063,6 +3228,7 @@
                 addInv(itemDef.id, 1);
                 if (itemDef.worldLock) {
                   w.lockOwner = null;
+                  w.lockOwnerId = null;
                   w.lockType = null;
                   updateTopHud();
                   showToast(`${itemDef.name} kaldırıldı.`);
@@ -3072,7 +3238,7 @@
                   w.weather = 'sunny';
                   updateTopHud();
                 }
-                NET.sendTile('fg', tx, ty, T.AIR, { lockOwner: w.lockOwner, lockType: w.lockType, locks: w.locks, weather: w.weather });
+                NET.sendTile('fg', tx, ty, T.AIR, { lockOwner: w.lockOwner, lockOwnerId: w.lockOwnerId, lockType: w.lockType, locks: w.locks, weather: w.weather });
               } else {
                 NET.sendTile('fg', tx, ty, T.AIR);
               }
@@ -3183,7 +3349,7 @@
             showToast('Bu dünya zaten bir World/Diamond Lock ile kilitli!');
             return;
           }
-          if (sel.worldLock && Array.isArray(w.locks) && w.locks.some((lk) => lk.owner && lk.owner !== state.player.name)) {
+          if (sel.worldLock && Array.isArray(w.locks) && w.locks.some((lk) => (lk.ownerId ? lk.ownerId !== state.playerUid : (lk.owner && lk.owner !== state.player.name)))) {
             showToast('Başka bir oyuncunun alan kilidi varken World Lock koyamazsın!');
             return;
           }
@@ -3195,17 +3361,18 @@
 
           if (sel.worldLock) {
             w.lockOwner = state.player.name;
+            w.lockOwnerId = state.playerUid;
             w.lockType = sel.id;
             SFX.lock();
             updateTopHud();
             showToast(`${sel.isDL ? '💠' : '🔒'} ${state.worldName} dünyası artık senin! İsmin yeşil oldu.`);
             addChat(`${sel.name} yerleştirildi! ${state.worldName} dünyasının sahibi oldun.`, 'rare');
-            NET.sendTile('fg', tx, ty, sel.tile, { lockOwner: w.lockOwner, lockType: w.lockType, locks: w.locks });
+            NET.sendTile('fg', tx, ty, sel.tile, { lockOwner: w.lockOwner, lockOwnerId: w.lockOwnerId, lockType: w.lockType, locks: w.locks });
           } else if (sel.type === 'lock') {
-            w.locks.push({ x: tx, y: ty, id: sel.id, radius: sel.lockRadius, color: sel.color, owner: state.player.name });
+            w.locks.push({ x: tx, y: ty, id: sel.id, radius: sel.lockRadius, color: sel.color, owner: state.player.name, ownerId: state.playerUid });
             SFX.lock();
             showToast(`🔒 ${sel.name} yerleştirildi (${sel.lockTiles} blok alan korundu).`);
-            NET.sendTile('fg', tx, ty, sel.tile, { lockOwner: w.lockOwner, lockType: w.lockType, locks: w.locks });
+            NET.sendTile('fg', tx, ty, sel.tile, { lockOwner: w.lockOwner, lockOwnerId: w.lockOwnerId, lockType: w.lockType, locks: w.locks });
           } else if (sel.type === 'weather') {
             w.weather = sel.weatherId;
             SFX.splice();
@@ -3437,10 +3604,59 @@
         }
         }
 
-        // Boots step sparkle
-        if (p.onGround && Math.abs(p.vx) > 60 && state.equipped.feet && Math.random() < 0.25) {
-          const fCol = CLOTHING[state.equipped.feet].color;
-          spawnParticles(p.x + p.w / 2, p.y + p.h - 2, fCol, 1);
+        // Fiery Eyes rising ember spark effect
+        if (state.equipped.face === 'fiery_eyes' && Math.random() < 0.22) {
+          const emberCols = ['#ef4444', '#f97316', '#facc15'];
+          state.particles.push({
+            x: p.x + (p.facing > 0 ? 9 : 4) + Math.random() * 9,
+            y: p.y + 4 + Math.random() * 3,
+            vx: (Math.random() - 0.5) * 14,
+            vy: -18 - Math.random() * 18,
+            color: emberCols[Math.floor(Math.random() * emberCols.length)],
+            size: 2,
+            life: 0.28 + Math.random() * 0.16,
+            glow: true,
+            noGravity: true
+          });
+        }
+
+        // Boots step sparkle & subtle frost crystal block trail
+        if (state.equipped.feet && CLOTHING[state.equipped.feet]) {
+          const fItem = CLOTHING[state.equipped.feet];
+          if (fItem.frostBeam) {
+            if (p.onGround && Math.abs(p.vx) > 35) {
+              if (Math.random() < 0.20) {
+                state.particles.push({
+                  x: p.x + p.w / 2 - p.facing * (8 + Math.random() * 4),
+                  y: p.y + p.h - 3.5 - Math.random() * 1.5,
+                  vx: -p.facing * (14 + Math.random() * 18),
+                  vy: -2 - Math.random() * 4,
+                  sprite: getFrostMiniBlockSprite(),
+                  color: '#a5f3fc',
+                  size: 7,
+                  life: 0.42 + Math.random() * 0.16,
+                  noGravity: true
+                });
+              }
+              if (Math.random() < 0.24) {
+                const icySpark = ['#ecfeff', '#67e8f9', '#22d3ee'][Math.floor(Math.random() * 3)];
+                state.particles.push({
+                  x: p.x + p.w / 2 - p.facing * (6 + Math.random() * 7),
+                  y: p.y + p.h - 3 - Math.random() * 6,
+                  vx: -p.facing * (10 + Math.random() * 16),
+                  vy: -16 - Math.random() * 18,
+                  color: icySpark,
+                  size: 2.2,
+                  life: 0.28 + Math.random() * 0.14,
+                  glow: true,
+                  noGravity: true
+                });
+              }
+            }
+
+          } else if (p.onGround && Math.abs(p.vx) > 60 && Math.random() < 0.25) {
+            spawnParticles(p.x + p.w / 2, p.y + p.h - 2, fItem.color, 1);
+          }
         }
 
         // Flying / Moving Wing Light Beam Trail (crimson & black rays following the player!)
@@ -3459,19 +3675,7 @@
                 life: 0.34
               });
             }
-            if (Math.random() < 0.55) {
-              const crimsonPalette = ['#ef4444', '#b91c1c', '#7f1d1d', '#18181b'];
-              state.particles.push({
-                x: pcxWing + (Math.random() - 0.5) * 26,
-                y: pcyWing + (Math.random() - 0.5) * 12,
-                vx: -p.vx * 0.2 + (Math.random() - 0.5) * 35,
-                vy: 12 + Math.random() * 30,
-                size: 2.5 + Math.random() * 3,
-                color: crimsonPalette[Math.floor(Math.random() * crimsonPalette.length)],
-                glow: true,
-                life: 0.38 + Math.random() * 0.25
-              });
-            }
+
           } else if (!p.onGround && Math.random() < 0.4) {
             const wObj = CLOTHING[state.equipped.back];
             state.particles.push({
@@ -3540,7 +3744,7 @@
         // Particles & Texts
         for (let i = state.particles.length - 1; i >= 0; i--) {
           const pt = state.particles[i];
-          pt.life -= dt; pt.vy += 520 * dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+          pt.life -= dt; if (!pt.noGravity) pt.vy += 520 * dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt;
           if (pt.life <= 0) state.particles.splice(i, 1);
         }
         for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
@@ -3588,10 +3792,29 @@
           p.vy = (isDouble ? -435 : -460) * st.jumpMult;
           p.onGround = false;
           p.jumpsLeft--;
+          const fObjJump = state.equipped.feet ? CLOTHING[state.equipped.feet] : null;
+          if (fObjJump && fObjJump.frostBeam) {
+            for (const fx of [p.x + 6, p.x + p.w - 6]) {
+              state.trailBeams.push({
+                x1: fx,
+                y1: p.y + p.h,
+                x2: fx,
+                y2: p.y + p.h + 72,
+                outerColor: '#a5f3fc',
+                innerColor: '#ffffff',
+                life: 0.36,
+                maxLife: 0.36
+              });
+            }
+            spawnParticles(p.x + p.w / 2, p.y + p.h, '#67e8f9', 4);
+            spawnParticles(p.x + p.w / 2, p.y + p.h, '#ecfeff', 2);
+          }
           if (isDouble) {
             SFX.doubleJump();
             const wObj = state.equipped.back ? CLOTHING[state.equipped.back] : null;
-            spawnParticles(p.x + p.w / 2, p.y + p.h, (wObj && wObj.trail) || '#ffffff', 10);
+            if (!wObj || wObj.id !== 'obsidian_phoenix') {
+              spawnParticles(p.x + p.w / 2, p.y + p.h, (wObj && wObj.trail) || '#ffffff', 10);
+            }
           } else {
             SFX.jump();
           }
@@ -3753,6 +3976,42 @@
           ctx.fillStyle = 'rgba(251, 146, 60, 0.75)';
           state.weatherParticles.forEach((wp) => { ctx.fillRect(wp.x, wp.y, 3, 3); });
         }
+      }
+
+      let _frostMiniBlockSprite = null;
+      function getFrostMiniBlockSprite() {
+        if (_frostMiniBlockSprite) return _frostMiniBlockSprite;
+        const pal = {
+          C: '#22d3ee', L: '#67e8f9', W: '#ecfeff', I: '#cffafe', M: '#a5f3fc',
+          T: '#38899f', D: '#155e75'
+        };
+        const grid = [
+          '.CWWWWWWL.',
+          'CLWWWWWILC',
+          'CWWWWWIIIT',
+          'CWWWWIIIMT',
+          'CWWWIIIMMT',
+          'CWWIIIMMMT',
+          'CLIIIMMMMT',
+          'CCMMMMMMTT',
+          'CTTTTTTTTD',
+          '.CDDDDDDD.'
+        ];
+        const c = document.createElement('canvas');
+        c.width = 10; c.height = 10;
+        const g = c.getContext('2d');
+        g.imageSmoothingEnabled = false;
+        for (let y = 0; y < 10; y++) {
+          for (let x = 0; x < 10; x++) {
+            const ch = grid[y][x];
+            if (ch !== '.' && pal[ch]) {
+              g.fillStyle = pal[ch];
+              g.fillRect(x, y, 1, 1);
+            }
+          }
+        }
+        _frostMiniBlockSprite = c;
+        return c;
       }
 
       const _pixelTreeSprites = {};
@@ -4112,6 +4371,107 @@
         return c;
       }
 
+      // Exact 1:1 Frost Shoe (11x4) Sprite
+      function buildPixelSprite(w, h, rows, pal, flipX) {
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const g = c.getContext('2d');
+        for (let y = 0; y < h; y++) {
+          const row = rows[y];
+          for (let x = 0; x < w; x++) {
+            const ch = row[x];
+            if (ch !== '.' && pal[ch]) {
+              g.fillStyle = pal[ch];
+              g.fillRect(flipX ? (w - 1 - x) : x, y, 1, 1);
+            }
+          }
+        }
+        return c;
+      }
+      const FROST_SHOE_PAL = {"0": "#a1cdd6", "1": "#7fcfdf", "2": "#3b5f6c", "3": "#eceff7", "4": "#71cfe1", "5": "#a9e6f3", "6": "#a0dfef", "7": "#a6dbee", "8": "#355559", "9": "#6fc5dc", "A": "#dff3f7", "B": "#d5f1f7", "C": "#62bbcf", "D": "#9adcf4", "E": "#4ba7c0", "F": "#6fc9e1", "G": "#2a5b6d", "H": "#93daeb", "I": "#94d5e4", "J": "#92d6df", "K": "#7bc9da"};
+      const FROST_SHOE_ROWS = [".....01....", "23453678...", "29ABCDEDEFG", "G99F6HIJH6K"];
+      const FROST_SHOE_R = buildPixelSprite(11, 4, FROST_SHOE_ROWS, FROST_SHOE_PAL, false);
+      const FROST_SHOE_L = buildPixelSprite(11, 4, FROST_SHOE_ROWS, FROST_SHOE_PAL, true);
+      const FIERY_EYES_PAL = {"R": "#dc0a0a", "O": "#ff8c00", "Y": "#ffd000", "W": "#fefce8"};
+      const FIERY_EYE1_R = buildPixelSprite(10, 13, ["..R.......", "..........", "..R...R...", "..RR..R...", "..RRR.R...", ".ROOOROR..", "ROYYYOYOR.", "OYWWWYWYOR", "OYWWWWWWYO", "OYWWWWWWYO", "OYWWWWWWYO", ".OYYYYYYO.", "..OOOOOO.."], FIERY_EYES_PAL, false);
+      const FIERY_EYE2_R = buildPixelSprite(10, 13, ["..........", "......R...", "......R...", ".....RRR..", "...R.RRR..", "..ROROOR..", ".ROYOYYOYO", "ROYWYWWWYO", "OYWWWWWWYO", "OYWWWWWWYO", "OYWWWWWWYO", ".OYYYYYYO.", "..OOOOOO.."], FIERY_EYES_PAL, false);
+      const FIERY_EYE1_L = buildPixelSprite(10, 13, ["..........", "......R...", "......R...", ".....RRR..", "...R.RRR..", "..ROROOR..", ".ROYOYYOYO", "ROYWYWWWYO", "OYWWWWWWYO", "OYWWWWWWYO", "OYWWWWWWYO", ".OYYYYYYO.", "..OOOOOO.."], FIERY_EYES_PAL, true);
+      const FIERY_EYE2_L = buildPixelSprite(10, 13, ["..R.......", "..........", "..R...R...", "..RR..R...", "..RRR.R...", ".ROOOROR..", "ROYYYOYOR.", "OYWWWYWYOR", "OYWWWWWWYO", "OYWWWWWWYO", "OYWWWWWWYO", ".OYYYYYYO.", "..OOOOOO.."], FIERY_EYES_PAL, true);
+
+      function drawFieryEyesFlameJet(g, ox, oy, angle, len, now, punchT) {
+        g.save();
+        g.translate(ox, oy);
+        g.rotate(angle);
+        const tNow = now * 0.018;
+
+        // Warm fiery glow aura
+        g.shadowColor = 'rgba(249, 115, 22, 0.92)';
+        g.shadowBlur = 14;
+
+        // Billowing overlapping cloud puffs expanding from eyes to target block
+        const puffs = Math.max(8, Math.floor(len / 4.2));
+        for (let i = 0; i <= puffs; i++) {
+          const t = i / puffs;
+          const x = t * len;
+          const swirlY = Math.sin(tNow * 1.9 - i * 0.85) * (1.8 + t * 3.8);
+          const swirlX = Math.cos(tNow * 1.4 - i * 0.7) * 1.4;
+          const rOuter = (2.8 + t * 6.8 + Math.sin(tNow * 2.3 + i) * 1.1) * (0.7 + 0.3 * punchT);
+
+          // Outer smoky-crimson cloud layer
+          g.fillStyle = (i % 2 === 0)
+            ? `rgba(185, 28, 28, ${(0.48 + 0.22 * (1 - t * 0.4)) * punchT})`
+            : `rgba(220, 38, 38, ${(0.56 + 0.22 * (1 - t * 0.4)) * punchT})`;
+          g.beginPath();
+          g.arc(x + swirlX, swirlY, rOuter, 0, Math.PI * 2);
+          g.fill();
+
+          // Secondary offset cloud lobe for organic puffy flame silhouette
+          g.fillStyle = `rgba(239, 68, 68, ${0.52 * punchT})`;
+          g.beginPath();
+          g.arc(x - swirlX * 0.8, swirlY + (i % 2 === 0 ? -rOuter * 0.38 : rOuter * 0.38), rOuter * 0.72, 0, Math.PI * 2);
+          g.fill();
+
+          // Vibrant orange billowing fire cloud
+          g.fillStyle = `rgba(249, 115, 22, ${0.78 * punchT})`;
+          g.beginPath();
+          g.arc(x + swirlX * 0.5, swirlY * 0.65, rOuter * 0.70, 0, Math.PI * 2);
+          g.fill();
+
+          // Golden-yellow hot inner flame cloud
+          g.fillStyle = `rgba(250, 204, 21, ${0.88 * punchT})`;
+          g.beginPath();
+          g.arc(x, swirlY * 0.35, rOuter * 0.42, 0, Math.PI * 2);
+          g.fill();
+
+          // White-hot core near eye stream
+          if (t < 0.72) {
+            g.fillStyle = `rgba(254, 252, 232, ${0.9 * punchT})`;
+            g.beginPath();
+            g.arc(x, swirlY * 0.15, Math.max(1.1, rOuter * 0.20), 0, Math.PI * 2);
+            g.fill();
+          }
+        }
+
+        // Roaring cloudy fireball burst at impact point
+        const bx = len;
+        const pulseR = 8.5 + Math.sin(tNow * 2.7) * 1.8;
+        const burstOffsets = [
+          { dx: -2, dy: -3, r: pulseR * 0.85, c: `rgba(185, 28, 28, ${0.65 * punchT})` },
+          { dx: 2,  dy: 3,  r: pulseR * 0.82, c: `rgba(220, 38, 38, ${0.7 * punchT})` },
+          { dx: 0,  dy: 0,  r: pulseR,        c: `rgba(249, 115, 22, ${0.86 * punchT})` },
+          { dx: -1, dy: 1,  r: pulseR * 0.62, c: `rgba(250, 204, 21, ${0.94 * punchT})` },
+          { dx: 0,  dy: 0,  r: pulseR * 0.32, c: `rgba(254, 252, 232, ${0.98 * punchT})` }
+        ];
+        for (const b of burstOffsets) {
+          g.fillStyle = b.c;
+          g.beginPath();
+          g.arc(bx + b.dx, b.dy, b.r, 0, Math.PI * 2);
+          g.fill();
+        }
+
+        g.restore();
+      }
+
       function drawCharacterSprite(g, sx, sy, facing, walkPhase, punchAnim, isPreview, punchAngle, punchDist, actor) {
         const now = Date.now();
         const eq = (actor && actor.equipped) ? actor.equipped : state.equipped;
@@ -4155,23 +4515,22 @@
             const isAir = !isPreview && !actorOnGround;
             const isGliding = isAir && state.keys.jump;
             // Calm & steady on the ground (no constant flapping); wide gliding spread when holding W in air!
-            const glideWave = isGliding ? Math.sin(now * 0.012) : 0;
             const openFactor = isGliding
-              ? 1.44 + 0.14 * glideWave
+              ? 1.28
               : isAir
-                ? 1.06
-                : 0.85;
+                ? 1.04
+                : 0.88;
             const bottomFlare = isGliding
-              ? 0.58 + 0.10 * glideWave
+              ? 0.20
               : isAir
-                ? 0.24
+                ? 0.08
                 : 0;
             const glideTilt = isGliding
-              ? -0.18 + 0.04 * glideWave
+              ? -0.14
               : isAir
-                ? -0.06
+                ? -0.05
                 : 0;
-            const auraPulse = isGliding ? (0.46 + 0.10 * glideWave) : 0.26;
+            const auraPulse = isGliding ? 0.48 : 0.26;
             const aura = g.createRadialGradient(sx + pw / 2, cy + 14, 3, sx + pw / 2, cy + 14, isAir ? 42 : 32);
             aura.addColorStop(0, `rgba(190, 22, 26, ${auraPulse})`);
             aura.addColorStop(0.55, `rgba(59, 17, 18, ${auraPulse * 0.65})`);
@@ -4242,30 +4601,32 @@
         const px = Math.round(sx);
         const py = Math.round(sy);
         const pcy = Math.round(cy);
-        const lSwing = Math.round(legSwing * 0.65);
+        const xSwing = (!isPreview && actorOnGround && Math.abs(actorVx) > 10) ? Math.round(Math.sin(walkPhase) * 0.9) : 0;
+        const liftL = (!isPreview && actorOnGround && Math.abs(actorVx) > 10) ? Math.max(0, Math.round(Math.sin(walkPhase) * 1.2)) : 0;
+        const liftR = (!isPreview && actorOnGround && Math.abs(actorVx) > 10) ? Math.max(0, Math.round(-Math.sin(walkPhase) * 1.2)) : 0;
         const pantsCol = (eq.pants && CLOTHING[eq.pants]) ? CLOTHING[eq.pants].color : '#dc2626';
 
-        // Legs (skin + pants with pixel shading)
-        const legL_x = px + 4;
-        const legR_x = px + 13;
+        // Legs (anchored to torso so they never detach while walking!)
+        const legL_x = px + 4 + xSwing;
+        const legR_x = px + 13 - xSwing;
         const legY = py + 22;
 
-        // Pants top & leg segments
+        // Pants top & leg segments (connected from pcy + 20 down to legY + 3)
         g.fillStyle = pantsCol;
         g.fillRect(px + 4, pcy + 20, 14, 3);
         g.fillStyle = 'rgba(0,0,0,0.22)';
         g.fillRect(px + 4, pcy + 22, 14, 1);
         g.fillStyle = pantsCol;
-        g.fillRect(legL_x, legY + lSwing, 5, 3);
-        g.fillRect(legR_x, legY - lSwing, 5, 3);
+        g.fillRect(legL_x, legY - 1, 5, 4 - liftL);
+        g.fillRect(legR_x, legY - 1, 5, 4 - liftR);
 
-        // Bare calves below shorts
+        // Bare calves below shorts (always touching pants bottom)
         g.fillStyle = skin.base;
-        g.fillRect(legL_x, legY + 3 + lSwing, 4, 3);
-        g.fillRect(legR_x + 1, legY + 3 - lSwing, 4, 3);
+        g.fillRect(legL_x, legY + 2 - liftL, 4, 4);
+        g.fillRect(legR_x + 1, legY + 2 - liftR, 4, 4);
         g.fillStyle = skin.shade;
-        g.fillRect(legL_x, legY + 3 + lSwing, 1, 3);
-        g.fillRect(legR_x + 1, legY + 3 - lSwing, 1, 3);
+        g.fillRect(legL_x, legY + 2 - liftL, 1, 4);
+        g.fillRect(legR_x + 1, legY + 2 - liftR, 1, 4);
 
         // L-shaped pixel feet / shoes / Growboard
         if (eq.feet && CLOTHING[eq.feet]) {
@@ -4278,36 +4639,72 @@
             g.fillRect(px - 1, py + 28 + hover, pw + 2, 1);
             g.fillStyle = '#38bdf8';
             g.fillRect(px + 3, py + 29 + hover, pw - 6, 1);
+          } else if (fObj.id === 'frost_pulse_boots') {
+            const shoeSpr = facing > 0 ? FROST_SHOE_R : FROST_SHOE_L;
+            const shoeW = 7, shoeH = 4;
+            const s1x = facing > 0 ? legL_x : (legL_x + 4 - shoeW);
+            const s2x = facing > 0 ? (legR_x + 1) : (legR_x + 5 - shoeW);
+            const sy1 = legY + 4 - liftL;
+            const sy2 = legY + 4 - liftR;
+            g.save();
+            g.shadowColor = 'rgba(56, 189, 248, 0.78)';
+            g.shadowBlur = 5;
+            g.drawImage(shoeSpr, s1x, sy1, shoeW, shoeH);
+            g.drawImage(shoeSpr, s2x, sy2, shoeW, shoeH);
+            g.restore();
+            // Subtle animated icy sparkle glint on shoes
+            const spPhase = Math.floor((now * 0.008) % 4);
+            if (spPhase === 0 || spPhase === 2) {
+              g.fillStyle = 'rgba(240, 254, 255, 0.92)';
+              const gx = spPhase === 0 ? s1x + 1 : s2x + 5;
+              const gy = spPhase === 0 ? sy1 + 1 : sy2 + 1;
+              g.fillRect(gx, gy, 1, 1);
+            }
           } else {
             const f1x = facing > 0 ? legL_x : legL_x - 2;
             const f2x = facing > 0 ? legR_x : legR_x - 1;
-            g.fillStyle = fObj.color;
-            g.fillRect(f1x, legY + 5 + lSwing, 7, 3);
-            g.fillRect(f2x, legY + 5 - lSwing, 7, 3);
-            g.fillStyle = '#ffffff';
-            g.fillRect(f1x + 1, legY + 6 + lSwing, 5, 1);
-            g.fillRect(f2x + 1, legY + 6 - lSwing, 5, 1);
-            g.fillStyle = 'rgba(0,0,0,0.35)';
-            g.fillRect(f1x, legY + 8 + lSwing, 7, 1);
-            g.fillRect(f2x, legY + 8 - lSwing, 7, 1);
+            const drawPixelShoe = (fx, fy) => {
+              g.fillStyle = '#0f172a';
+              g.fillRect(fx - 1, fy + 3, 8, 2);
+              g.fillStyle = fObj.color;
+              g.fillRect(fx, fy, 7, 3);
+              g.fillStyle = fObj.accent || '#ffffff';
+              g.fillRect(fx + (facing > 0 ? 0 : 2), fy, 4, 1);
+              g.fillStyle = fObj.stripe || '#ffffff';
+              g.fillRect(fx + 2, fy + 1, 3, 1);
+              g.fillStyle = '#ffffff';
+              g.fillRect(fx + (facing > 0 ? 5 : 0), fy + 1, 2, 2);
+              g.fillRect(fx, fy + 3, 7, 1);
+            };
+            drawPixelShoe(f1x, legY + 5 - liftL);
+            drawPixelShoe(f2x, legY + 5 - liftR);
           }
         } else {
           const f1x = facing > 0 ? legL_x : legL_x - 2;
           const f2x = facing > 0 ? legR_x : legR_x - 1;
           g.fillStyle = skin.base;
-          g.fillRect(f1x, legY + 5 + lSwing, 6, 2);
-          g.fillRect(f2x, legY + 5 - lSwing, 6, 2);
+          g.fillRect(f1x, legY + 5 - liftL, 6, 2);
+          g.fillRect(f2x, legY + 5 - liftR, 6, 2);
           g.fillStyle = skin.shade;
-          g.fillRect(f1x, legY + 7 + lSwing, 6, 1);
-          g.fillRect(f2x, legY + 7 - lSwing, 6, 1);
+          g.fillRect(f1x, legY + 7 - liftL, 6, 1);
+          g.fillRect(f2x, legY + 7 - liftR, 6, 1);
         }
 
         // 3. PIXEL TORSO / SHIRT / ARMOR + SHADED ARMS & 3-FINGER HANDS
         // Back arm (raises to temple with Focused Eyes, otherwise swings backward when punching)
         const isFocusedPunch = (eq.face === 'focused_eyes' && punchAnim > 0);
+        const isFieryPunch = (eq.face === 'fiery_eyes' && punchAnim > 0);
         const backArmX = facing > 0 ? px + 17 : px + 1;
         g.save();
-        if (isFocusedPunch) {
+        if (isFieryPunch) {
+          const pAngB = (typeof punchAngle === 'number') ? punchAngle : (facing > 0 ? 0 : Math.PI);
+          g.translate(px + (facing > 0 ? 15 : 7), pcy + 14);
+          g.rotate(pAngB);
+          g.fillStyle = skin.shade; g.fillRect(0, -1.5, 6, 3);
+          g.fillStyle = skin.base; g.fillRect(1, -1, 5, 2);
+          g.fillStyle = skin.deep; g.fillRect(6, -1.5, 3, 3);
+          g.fillStyle = '#fb923c'; g.fillRect(8, -1, 1, 2);
+        } else if (isFocusedPunch) {
           g.fillStyle = skin.shade; g.fillRect(px + (facing > 0 ? 18 : 0), pcy + 7, 3, 7);
           g.fillStyle = skin.base; g.fillRect(px + (facing > 0 ? 18 : 1), pcy + 6, 2, 6);
           g.fillStyle = skin.deep; g.fillRect(px + (facing > 0 ? 19 : 0), pcy + 5, 3, 2);
@@ -4518,6 +4915,22 @@
           g.fillStyle = '#e0f2fe';
           g.fillRect(eyeX + pupilOff, pcy + 5, 2, 2);
           g.fillRect(eyeX + 5 + pupilOff, pcy + 5, 2, 2);
+        } else if (eq.face === 'fiery_eyes') {
+          const e1 = facing > 0 ? FIERY_EYE1_R : FIERY_EYE1_L;
+          const e2 = facing > 0 ? FIERY_EYE2_R : FIERY_EYE2_L;
+          const fy = pcy + 0.5;
+          const pulse = 8 + Math.sin(now * 0.015) * 2.5;
+          g.save();
+          g.imageSmoothingEnabled = false;
+          g.shadowColor = 'rgba(249, 115, 22, 0.95)';
+          g.shadowBlur = pulse;
+          g.drawImage(e1, eyeX - 2.5, fy, 6.5, 9);
+          g.drawImage(e2, eyeX + 5, fy, 6.5, 9);
+          g.restore();
+          // Animated flickering ember above flame tips
+          const flk = Math.floor((now * 0.012) % 3);
+          g.fillStyle = flk === 0 ? '#ef4444' : (flk === 1 ? '#f97316' : '#facc15');
+          g.fillRect(eyeX + (facing > 0 ? 0 : 8), fy - 1 - (flk % 2), 1, 1);
         } else if (eq.face === 'kitsune_mask') {
           g.fillStyle = '#f8fafc';
           g.fillRect(px + 2, pcy + 1, 18, 11);
@@ -4648,6 +5061,20 @@
           const eyeOriginY = cy + 6;
           const targetLen = (typeof punchDist === 'number' ? punchDist : 56) * (0.45 + 0.55 * punchT);
           drawFocusedEyesLightningBolt(g, eyeOriginX, eyeOriginY, pAng, targetLen, 1, now, punchT);
+        } else if (punchT > 0.08 && eq.face === 'fiery_eyes') {
+          // Fiery Eyes: BOTH hands point together toward the target while roaring flames shoot from eyes!
+          g.save();
+          g.translate(px + (facing > 0 ? 5 : 17), pcy + 15);
+          g.rotate(pAng);
+          g.fillStyle = skin.base; g.fillRect(0, -1.5, 7, 3);
+          g.fillStyle = skin.light; g.fillRect(1, -1, 5, 1);
+          g.fillStyle = skin.deep; g.fillRect(7, -1.5, 3, 3);
+          g.fillStyle = '#facc15'; g.fillRect(9, -1, 1, 2);
+          g.restore();
+          const eyeOriginX = sx + pw / 2 + facing * 6;
+          const eyeOriginY = cy + 6;
+          const targetLen = (typeof punchDist === 'number' ? punchDist : 56) * (0.45 + 0.55 * punchT);
+          drawFieryEyesFlameJet(g, eyeOriginX, eyeOriginY, pAng, targetLen, now, punchT);
         } else if (punchT > 0.08) {
           // Tasarım #2: Arm stretches smoothly up to the 2nd block (58-62px) with crisp un-squished fist!
           const armSpr = getMuscularPunchSprite(skin);
@@ -4748,10 +5175,15 @@
             this.ws = ws;
             ws.onopen = () => {
               this.connected = true;
+              const savedAuth = getSavedAuth();
+              if (savedAuth && savedAuth.username && savedAuth.password) {
+                this.send({ type: 'login', username: savedAuth.username, password: savedAuth.password });
+              }
               this.send({
                 type: 'join_world',
                 worldName: state.worldName,
                 name: state.player.name,
+                uid: state.playerUid,
                 equipped: state.equipped,
                 skinTone: state.skinTone
               });
@@ -4838,6 +5270,7 @@
               if (typeof msg.signText === 'string') w.signs[`${msg.tx},${msg.ty}`] = msg.signText;
               else if (msg.tileId === 0 && msg.layer !== 'bg') delete w.signs[`${msg.tx},${msg.ty}`];
               if (msg.weather) { w.weather = msg.weather; updateTopHud(); }
+              if ('lockOwnerId' in msg) { w.lockOwnerId = msg.lockOwnerId; }
               if ('lockOwner' in msg) { w.lockOwner = msg.lockOwner; updateTopHud(); }
               if ('lockType' in msg) { w.lockType = msg.lockType; updateTopHud(); }
               if (Array.isArray(msg.locks)) w.locks = msg.locks;
@@ -4849,6 +5282,31 @@
             p.onGround = false;
             SFX.hurt();
             spawnParticles(p.x + p.w / 2, p.y + p.h / 2, '#fde047', 10);
+          } else if (msg.type === 'auth_ok') {
+            state.player.name = msg.username;
+            if (msg.uid) {
+              state.playerUid = msg.uid;
+              try { localStorage.setItem('growverse_uid', msg.uid); } catch (_) {}
+            }
+            if (pendingAuthCreds) {
+              saveAuth(msg.username, pendingAuthCreds.password, state.playerUid);
+              pendingAuthCreds = null;
+            }
+            closeAuthOverlay();
+            updateTopHud();
+            saveGame();
+            NET.send({ type: 'join_world', worldName: state.worldName, name: state.player.name, uid: state.playerUid, equipped: state.equipped, skinTone: state.skinTone });
+            showToast(`✅ Hoş geldin, ${msg.username}!`);
+          } else if (msg.type === 'auth_error') {
+            pendingAuthCreds = null;
+            const errEl = document.getElementById('auth-error');
+            if (errEl) errEl.textContent = msg.message || 'Giriş/kayıt başarısız!';
+            openAuthOverlay();
+          } else if (msg.type === 'rename_ok') {
+            applyCompletedRename(msg.username);
+          } else if (msg.type === 'rename_error') {
+            pendingRenameName = null;
+            showToast('❌ ' + (msg.message || 'İsim değiştirilemedi!'));
           } else if (msg.type === 'chat') {
             if (msg.playerId !== this.playerId) {
               addChat(`${msg.name}: ${msg.text}`, 'normal');
@@ -4878,6 +5336,11 @@
             hp: p.hp,
             maxHp: p.maxHp
           });
+        },
+        sendAuth(type, payload) {
+          if (!this.connected) return false;
+          this.send(Object.assign({ type }, payload));
+          return true;
         },
         sendTile(layer, tx, ty, tileId, extra) {
           if (!this.connected) return;
@@ -5103,10 +5566,10 @@
               }
 
               // Soft radial glow for luminous blocks (Torch, Lava, Chandelier, Laser Grid, Sorcerer, Locks)
-              if (fgId === T.TORCH || fgId === T.LAVA || fgId === T.CHANDELIER || fgId === T.LASER_GRID || fgId === T.SORCERER || fgId === T.WORLD_LOCK || fgId === T.DIAMOND_LOCK) {
+              if (fgId === T.TORCH || fgId === T.LAVA || fgId === T.CHANDELIER || fgId === T.LASER_GRID || fgId === T.SORCERER || fgId === T.WORLD_LOCK || fgId === T.DIAMOND_LOCK || fgId === T.GEM_LOCK || fgId === T.EMERALD_LOCK) {
                 const glowCol = fgId === T.TORCH || fgId === T.LAVA ? '251, 146, 60' :
                                 fgId === T.CHANDELIER || fgId === T.WORLD_LOCK ? '250, 204, 21' :
-                                fgId === T.LASER_GRID ? '52, 211, 153' :
+                                fgId === T.LASER_GRID || fgId === T.EMERALD_LOCK ? '52, 211, 153' :
                                 fgId === T.SORCERER ? '192, 132, 252' : '56, 189, 248';
                 const pulse = 0.14 + 0.06 * Math.sin(now * 0.005 + x + y);
                 const rg = ctx.createRadialGradient(sx + 16, sy + 16, 4, sx + 16, sy + 16, 36);
@@ -5155,21 +5618,30 @@
           }
         });
 
-        // 5.5 Wing Light Beams (Crimson & Black following rays)
+        // 5.5 Wing & Shoe Light Beams
         state.trailBeams.forEach((b) => {
-          const alpha = Math.max(0, Math.min(1, b.life / 0.34));
+          const alpha = Math.max(0, Math.min(1, b.life / (b.maxLife || 0.34)));
           const x1 = b.x1 - state.camera.x, y1 = b.y1 - state.camera.y;
           const x2 = b.x2 - state.camera.x, y2 = b.y2 - state.camera.y;
           ctx.save();
-          ctx.lineCap = 'round';
-          // Outer soft red/black aura beam
-          ctx.strokeStyle = b.isBlack ? `rgba(15, 15, 20, ${alpha * 0.72})` : `rgba(220, 38, 38, ${alpha * 0.55})`;
-          ctx.lineWidth = 6 * alpha;
-          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-          // Inner bright crimson/dark core ray
-          ctx.strokeStyle = b.isBlack ? `rgba(39, 10, 15, ${alpha * 0.9})` : `rgba(248, 113, 113, ${alpha * 0.92})`;
-          ctx.lineWidth = 2.2 * alpha;
-          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          if (b.outerColor && b.innerColor) {
+            ctx.lineCap = 'square';
+            ctx.globalAlpha = alpha;
+            ctx.strokeStyle = b.outerColor;
+            ctx.lineWidth = 8.5 * alpha;
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+            ctx.strokeStyle = b.innerColor;
+            ctx.lineWidth = 4.2 * alpha;
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          } else {
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = b.isBlack ? `rgba(15, 15, 20, ${alpha * 0.72})` : `rgba(220, 38, 38, ${alpha * 0.55})`;
+            ctx.lineWidth = 6 * alpha;
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+            ctx.strokeStyle = b.isBlack ? `rgba(39, 10, 15, ${alpha * 0.9})` : `rgba(248, 113, 113, ${alpha * 0.92})`;
+            ctx.lineWidth = 2.2 * alpha;
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          }
           ctx.restore();
         });
 
@@ -5188,8 +5660,13 @@
             ctx.beginPath(); ctx.arc(px + pt.size / 2, py + pt.size / 2, pt.size * 2.4, 0, Math.PI * 2); ctx.fill();
             ctx.globalAlpha = Math.min(1, Math.max(0, pt.life * 2));
           }
-          ctx.fillStyle = pt.color;
-          ctx.fillRect(px, py, pt.size, pt.size);
+          if (pt.sprite) {
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(pt.sprite, px, py, pt.size, pt.size);
+          } else {
+            ctx.fillStyle = pt.color;
+            ctx.fillRect(px, py, pt.size, pt.size);
+          }
         });
         ctx.globalAlpha = 1;
 
@@ -5266,8 +5743,7 @@
             const minY = Math.max(0, mty - pr), maxY = Math.min(WORLD_H - 1, mty + pr);
             const isPrevOwned = (px, py) => {
               if (px < minX || px > maxX || py < minY || py > maxY) return false;
-              const own = getTileLockOwner(w, px, py);
-              return !own || own === state.player.name;
+              return canPlayerEditTile(w, px, py, state.player.name, state.playerUid);
             };
             const pPath = new Path2D();
             ctx.save();
@@ -5379,6 +5855,7 @@
         window.addEventListener('resize', resizeCanvas);
 
         window.addEventListener('keydown', (e) => {
+          if (document.getElementById('auth-overlay')?.classList.contains('open')) return;
           if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) {
             if (e.key === 'Escape') document.activeElement.blur();
             return;
@@ -5539,15 +6016,9 @@
         document.getElementById('btn-world').addEventListener('click', () => openModal('modal-world'));
         document.getElementById('btn-help').addEventListener('click', () => openModal('modal-help'));
         document.getElementById('btn-online').addEventListener('click', () => {
-          const newName = prompt('Oyuncu Adın (GrowID):', state.player.name);
-          if (newName && newName.trim()) {
-            state.player.name = newName.trim().slice(0, 18);
-            saveGame();
-            NET.send({ type: 'cosmetics', name: state.player.name, equipped: state.equipped, skinTone: state.skinTone });
-          }
-          if (!NET.connected) {
-            const wsUrl = prompt('Online sunucu WebSocket adresi (boş bırakırsan Solo Mod kalır):', NET.getDefaultUrl() || 'ws://localhost:3000');
-            if (wsUrl && wsUrl.trim()) NET.connect(wsUrl.trim());
+          if (confirm(`Hesap: ${state.player.name}\nÇıkış yapıp başka bir hesapla giriş yapmak ister misin?`)) {
+            try { localStorage.removeItem('growverse_auth'); } catch (_) {}
+            openAuthOverlay();
           }
         });
         function setZoom(val) {
@@ -5624,7 +6095,160 @@
         rafId = requestAnimationFrame(loop);
       }
 
+      let authMode = 'register';
+      let pendingAuthCreds = null;
+      let pendingRenameName = null;
+
+      function getSavedAuth() {
+        try {
+          const raw = localStorage.getItem('growverse_auth');
+          return raw ? JSON.parse(raw) : null;
+        } catch (_) { return null; }
+      }
+      function saveAuth(username, password, uid) {
+        try {
+          localStorage.setItem('growverse_auth', JSON.stringify({ username, password, uid }));
+        } catch (_) {}
+      }
+      function getLocalAccounts() {
+        try {
+          const raw = localStorage.getItem('growverse_local_accounts');
+          return raw ? JSON.parse(raw) : {};
+        } catch (_) { return {}; }
+      }
+      function saveLocalAccounts(accs) {
+        try { localStorage.setItem('growverse_local_accounts', JSON.stringify(accs)); } catch (_) {}
+      }
+      function openAuthOverlay() {
+        const ov = document.getElementById('auth-overlay');
+        if (ov) ov.classList.add('open');
+      }
+      function closeAuthOverlay() {
+        const ov = document.getElementById('auth-overlay');
+        if (ov) ov.classList.remove('open');
+        const errEl = document.getElementById('auth-error');
+        if (errEl) errEl.textContent = '';
+      }
+      function setAuthMode(mode) {
+        authMode = mode;
+        document.getElementById('auth-tab-register').classList.toggle('active', mode === 'register');
+        document.getElementById('auth-tab-login').classList.toggle('active', mode === 'login');
+        document.getElementById('auth-submit').textContent = mode === 'register' ? 'Kayıt Ol ve Oyna' : 'Giriş Yap ve Oyna';
+        document.getElementById('auth-error').textContent = '';
+      }
+      function submitAuthForm() {
+        const uname = (document.getElementById('auth-username').value || '').trim().replace(/\s+/g, '');
+        const pw = String(document.getElementById('auth-password').value || '');
+        const errEl = document.getElementById('auth-error');
+        if (!/^[a-zA-Z0-9_çğıöşüÇĞİÖŞÜ.-]{3,16}$/.test(uname)) {
+          errEl.textContent = 'Kullanıcı adı 3-16 karakter (harf, rakam, _, .) olmalıdır.';
+          return;
+        }
+        if (pw.length < 4) {
+          errEl.textContent = 'Parola en az 4 karakter olmalıdır.';
+          return;
+        }
+        errEl.textContent = '';
+        if (NET.connected) {
+          pendingAuthCreds = { username: uname, password: pw };
+          NET.sendAuth(authMode, { username: uname, password: pw, uid: state.playerUid });
+        } else {
+          const accs = getLocalAccounts();
+          const key = uname.toLowerCase();
+          if (authMode === 'register') {
+            if (accs[key]) {
+              errEl.textContent = 'Bu kullanıcı adı zaten alınmış! Başka bir ad seç.';
+              return;
+            }
+            accs[key] = { username: uname, password: pw, uid: state.playerUid };
+            saveLocalAccounts(accs);
+          } else {
+            if (!accs[key] || accs[key].password !== pw) {
+              errEl.textContent = 'Kullanıcı adı veya parola hatalı!';
+              return;
+            }
+            state.playerUid = accs[key].uid || state.playerUid;
+          }
+          state.player.name = accs[key].username;
+          saveAuth(accs[key].username, pw, state.playerUid);
+          saveGame();
+          updateTopHud();
+          closeAuthOverlay();
+          showToast(`✅ Hoş geldin, ${state.player.name}!`);
+        }
+      }
+
+      function applyCompletedRename(newName) {
+        if (state.gems < 50000) return;
+        state.gems -= 50000;
+        const oldName = state.player.name;
+        state.player.name = newName;
+        const saved = getSavedAuth();
+        if (saved) saveAuth(newName, saved.password, state.playerUid);
+        Object.values(state.worlds).forEach((w) => {
+          if (w.lockOwnerId === state.playerUid) w.lockOwner = newName;
+          if (Array.isArray(w.locks)) {
+            w.locks.forEach((lk) => { if (lk && lk.ownerId === state.playerUid) lk.owner = newName; });
+          }
+        });
+        pendingRenameName = null;
+        SFX.buy();
+        updateTopHud();
+        saveGame();
+        renderShop();
+        showToast(`🏷️ Yeni kullanıcı adın: ${newName}! (-50.000 💎)`);
+        addChat(`İsim değiştirildi: ${oldName} → ${newName} (-50.000 💎)`, 'rare');
+      }
+
+      function handleShopRename(rawName) {
+        const newName = String(rawName || '').trim().replace(/\s+/g, '');
+        if (!/^[a-zA-Z0-9_çğıöşüÇĞİÖŞÜ.-]{3,16}$/.test(newName)) {
+          showToast('❌ Kullanıcı adı 3-16 karakter (harf, rakam, _, .) olmalıdır.');
+          return;
+        }
+        if (newName.toLowerCase() === state.player.name.toLowerCase()) {
+          showToast('❌ Zaten bu kullanıcı adını kullanıyorsun!');
+          return;
+        }
+        if (state.gems < 50000) {
+          showToast('❌ Yetersiz Gem! İsim değiştirmek için 50.000 💎 gerekli.');
+          return;
+        }
+        if (NET.connected) {
+          pendingRenameName = newName;
+          NET.send({ type: 'rename', newUsername: newName, uid: state.playerUid });
+        } else {
+          const accs = getLocalAccounts();
+          const newKey = newName.toLowerCase();
+          if (accs[newKey]) {
+            showToast('❌ Bu kullanıcı adı başka bir oyuncuya ait!');
+            return;
+          }
+          const oldKey = state.player.name.toLowerCase();
+          if (accs[oldKey]) {
+            const oldAcc = accs[oldKey];
+            delete accs[oldKey];
+            oldAcc.username = newName;
+            accs[newKey] = oldAcc;
+            saveLocalAccounts(accs);
+          }
+          applyCompletedRename(newName);
+        }
+      }
+
       window.onload = function () {
+        document.getElementById('auth-tab-register').addEventListener('click', () => setAuthMode('register'));
+        document.getElementById('auth-tab-login').addEventListener('click', () => setAuthMode('login'));
+        document.getElementById('auth-submit').addEventListener('click', submitAuthForm);
+        document.getElementById('auth-username').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitAuthForm(); });
+        document.getElementById('auth-password').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitAuthForm(); });
+        const savedAuth = getSavedAuth();
+        if (savedAuth && savedAuth.username) {
+          state.player.name = savedAuth.username;
+          if (savedAuth.uid) state.playerUid = savedAuth.uid;
+        } else {
+          openAuthOverlay();
+        }
         buildSprites();
         resizeCanvas();
         setupListeners();
