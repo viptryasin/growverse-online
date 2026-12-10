@@ -281,7 +281,9 @@ const server = http.createServer((req, res) => {
 });
 
 const clients = new Map(); // playerId -> clientObj
+const worldDrops = new Map();
 let nextPlayerId = 1;
+let nextDropId = 1;
 
 function sendTo(client, obj) {
   if (!client || client.closed || client.socket.destroyed) return;
@@ -305,12 +307,15 @@ function getWorldPlayers(worldName, excludeId = null) {
     if (c.worldName === worldName && c.id !== excludeId) {
       list.push({
         id: c.id,
+        uid: c.uid || c.id,
         name: c.name,
         x: c.x,
         y: c.y,
         facing: c.facing,
         onGround: c.onGround,
         punchAnim: c.punchAnim,
+        punchAngle: c.punchAngle || 0,
+        punchDist: c.punchDist || 56,
         walkPhase: c.walkPhase,
         hp: c.hp,
         maxHp: c.maxHp,
@@ -362,6 +367,8 @@ server.on('upgrade', (req, socket) => {
     facing: 1,
     onGround: true,
     punchAnim: 0,
+    punchAngle: 0,
+    punchDist: 56,
     walkPhase: 0,
     hp: 5,
     maxHp: 5,
@@ -402,7 +409,14 @@ server.on('upgrade', (req, socket) => {
   socket.on('error', cleanup);
 });
 
-function canEditTileServer(w, tx, ty, client) {
+const LOCK_TILE_IDS = new Set([40, 41, 42, 43, 44, 45, 46]);
+
+function isAdminInList(admins, client) {
+  if (!Array.isArray(admins)) return false;
+  return admins.some((a) => a && ((a.uid && client.uid && a.uid === client.uid) || (a.name && a.name === client.name)));
+}
+
+function isLockOwnerServer(w, tx, ty, client) {
   if (w.lockOwnerId) return w.lockOwnerId === client.uid;
   if (w.lockOwner) return w.lockOwner === client.name;
   if (Array.isArray(w.locks)) {
@@ -411,6 +425,29 @@ function canEditTileServer(w, tx, ty, client) {
         const r = Number(lk.radius || 0);
         if (Math.abs(tx - lk.x) <= r && Math.abs(ty - lk.y) <= r) {
           return lk.ownerId ? (lk.ownerId === client.uid) : (lk.owner === client.name);
+        }
+      }
+    }
+  }
+  return true;
+}
+
+function canEditTileServer(w, tx, ty, client, isLockTileTarget) {
+  if (w.lockOwnerId || w.lockOwner) {
+    const isOwner = w.lockOwnerId ? (w.lockOwnerId === client.uid) : (w.lockOwner === client.name);
+    if (isOwner) return true;
+    if (isLockTileTarget) return false;
+    return isAdminInList(w.lockAdmins, client);
+  }
+  if (Array.isArray(w.locks)) {
+    for (const lk of w.locks) {
+      if (lk && (lk.ownerId || lk.owner)) {
+        const r = Number(lk.radius || 0);
+        if (Math.abs(tx - lk.x) <= r && Math.abs(ty - lk.y) <= r) {
+          const isOwner = lk.ownerId ? (lk.ownerId === client.uid) : (lk.owner === client.name);
+          if (isOwner) return true;
+          if (isLockTileTarget) return false;
+          return isAdminInList(lk.admins, client);
         }
       }
     }
@@ -553,6 +590,7 @@ function handleMessage(client, msg) {
       worldName: targetWorld,
       world: w,
       players: getWorldPlayers(targetWorld, client.id),
+      drops: Array.from((worldDrops.get(targetWorld) || new Map()).values()),
       worldList: getWorldSummary()
     });
 
@@ -560,12 +598,15 @@ function handleMessage(client, msg) {
       type: 'player_joined',
       player: {
         id: client.id,
+        uid: client.uid || client.id,
         name: client.name,
         x: client.x,
         y: client.y,
         facing: client.facing,
         onGround: client.onGround,
         punchAnim: client.punchAnim,
+        punchAngle: client.punchAngle || 0,
+        punchDist: client.punchDist || 56,
         walkPhase: client.walkPhase,
         hp: client.hp,
         maxHp: client.maxHp,
@@ -582,6 +623,8 @@ function handleMessage(client, msg) {
     if (msg.facing === 1 || msg.facing === -1) client.facing = msg.facing;
     if (typeof msg.onGround === 'boolean') client.onGround = msg.onGround;
     if (typeof msg.punchAnim === 'number') client.punchAnim = msg.punchAnim;
+    if (typeof msg.punchAngle === 'number') client.punchAngle = msg.punchAngle;
+    if (typeof msg.punchDist === 'number') client.punchDist = msg.punchDist;
     if (typeof msg.walkPhase === 'number') client.walkPhase = msg.walkPhase;
     if (typeof msg.vx === 'number') client.vx = msg.vx;
     if (typeof msg.hp === 'number') client.hp = msg.hp;
@@ -595,6 +638,8 @@ function handleMessage(client, msg) {
       facing: client.facing,
       onGround: client.onGround,
       punchAnim: client.punchAnim,
+      punchAngle: client.punchAngle || 0,
+      punchDist: client.punchDist || 56,
       walkPhase: client.walkPhase,
       vx: client.vx || 0,
       hp: client.hp,
@@ -623,8 +668,11 @@ function handleMessage(client, msg) {
     const ty = msg.ty | 0;
     if (tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return;
 
-    // Enforce World Lock / Small / Big / Huge Lock permissions
-    if (!canEditTileServer(w, tx, ty, client)) return;
+    const curFg = (w.fg[ty] && w.fg[ty][tx]) || 0;
+    const isLockTarget = LOCK_TILE_IDS.has(curFg) || LOCK_TILE_IDS.has(msg.tileId | 0) || ('lockOwner' in msg) || ('lockOwnerId' in msg) || Array.isArray(msg.locks);
+
+    // Enforce World Lock / Small / Big / Huge Lock permissions (admins cannot break/modify locks)
+    if (!canEditTileServer(w, tx, ty, client, isLockTarget)) return;
 
     // Protect entrance door & bedrock underneath
     if (tx === w.spawnX && ty === w.spawnY) return;
@@ -644,7 +692,10 @@ function handleMessage(client, msg) {
 
     if (msg.weather) w.weather = String(msg.weather);
     if ('lockOwner' in msg) w.lockOwner = msg.lockOwner;
-    if ('lockOwnerId' in msg) w.lockOwnerId = msg.lockOwnerId;
+    if ('lockOwnerId' in msg) {
+      w.lockOwnerId = msg.lockOwnerId;
+      if (!w.lockOwnerId) w.lockAdmins = [];
+    }
     if ('lockType' in msg) w.lockType = msg.lockType;
     if (Array.isArray(msg.locks)) {
       w.locks = msg.locks;
@@ -681,6 +732,116 @@ function handleMessage(client, msg) {
         vx: 290,
         vy: -210
       });
+    }
+    return;
+  }
+
+  if (msg.type === 'lock_admin_toggle') {
+    const w = getOrCreateWorld(client.worldName);
+    const tx = msg.tx | 0;
+    const ty = msg.ty | 0;
+    const targetUid = String(msg.targetUid || '').slice(0, 48);
+    const targetName = String(msg.targetName || '').slice(0, 18);
+    const action = msg.action === 'remove' ? 'remove' : 'add';
+    if (!targetUid && !targetName) return;
+
+    const fgTile = (w.fg[ty] && w.fg[ty][tx]) || 0;
+    const isWorldLockTile = (fgTile === 43 || fgTile === 44 || fgTile === 45 || fgTile === 46);
+    if (isWorldLockTile) {
+      const isOwner = w.lockOwnerId ? (w.lockOwnerId === client.uid) : (w.lockOwner === client.name);
+      if (!isOwner) return;
+      if (!Array.isArray(w.lockAdmins)) w.lockAdmins = [];
+      const idx = w.lockAdmins.findIndex((a) => a && ((targetUid && a.uid === targetUid) || (targetName && a.name === targetName)));
+      if (action === 'remove') {
+        if (idx >= 0) w.lockAdmins.splice(idx, 1);
+      } else if (idx < 0 && targetUid !== client.uid) {
+        w.lockAdmins.push({ uid: targetUid, name: targetName || 'Oyuncu' });
+      }
+      dirty = true;
+      broadcastToWorld(client.worldName, {
+        type: 'lock_admins_updated',
+        worldName: client.worldName,
+        scope: 'world',
+        tx, ty,
+        admins: w.lockAdmins
+      });
+      return;
+    }
+
+    if (Array.isArray(w.locks)) {
+      const lk = w.locks.find((l) => l && l.x === tx && l.y === ty);
+      if (!lk) return;
+      const isOwner = lk.ownerId ? (lk.ownerId === client.uid) : (lk.owner === client.name);
+      if (!isOwner) return;
+      if (!Array.isArray(lk.admins)) lk.admins = [];
+      const idx = lk.admins.findIndex((a) => a && ((targetUid && a.uid === targetUid) || (targetName && a.name === targetName)));
+      if (action === 'remove') {
+        if (idx >= 0) lk.admins.splice(idx, 1);
+      } else if (idx < 0 && targetUid !== client.uid) {
+        lk.admins.push({ uid: targetUid, name: targetName || 'Oyuncu' });
+      }
+      dirty = true;
+      broadcastToWorld(client.worldName, {
+        type: 'lock_admins_updated',
+        worldName: client.worldName,
+        scope: 'area',
+        tx, ty,
+        admins: lk.admins
+      });
+    }
+    return;
+  }
+
+  if (msg.type === 'drop_spawn') {
+    const itemId = String(msg.itemId || '').slice(0, 40);
+    const amount = Math.max(1, Math.min(9999, msg.amount | 0));
+    if (!itemId || itemId === 'fist' || itemId === 'wrench') return;
+    const dropId = 'd' + (nextDropId++);
+    const drop = {
+      netDropId: dropId,
+      x: Number(msg.x) || client.x,
+      y: Number(msg.y) || client.y,
+      vx: Number(msg.vx) || 0,
+      vy: Number(msg.vy) || -90,
+      kind: 'item',
+      itemId,
+      amount,
+      noVacuum: true
+    };
+    if (!worldDrops.has(client.worldName)) worldDrops.set(client.worldName, new Map());
+    worldDrops.get(client.worldName).set(dropId, drop);
+    broadcastToWorld(client.worldName, { type: 'drop_spawned', drop });
+    return;
+  }
+
+  if (msg.type === 'drop_pickup' && msg.netDropId) {
+    const map = worldDrops.get(client.worldName);
+    if (!map) return;
+    const dropId = String(msg.netDropId);
+    const drop = map.get(dropId);
+    if (!drop) return;
+
+    // Check Korumali Seffaf Arka Plan (BG_SAFE = 105): only world owner can pick up drops on it
+    const w = getOrCreateWorld(client.worldName);
+    const dtx = Math.max(0, Math.min(WORLD_W - 1, Math.floor((drop.x || 0) / 32)));
+    const dty = Math.max(0, Math.min(WORLD_H - 1, Math.floor((drop.y || 0) / 32)));
+    if (w.bg && w.bg[dty] && w.bg[dty][dtx] === 105 && (w.lockOwnerId || w.lockOwner)) {
+      const isWorldOwner = w.lockOwnerId ? (w.lockOwnerId === client.uid) : (w.lockOwner === client.name);
+      if (!isWorldOwner) return;
+    }
+
+    const maxTake = (typeof msg.maxTake === 'number' && msg.maxTake > 0) ? Math.min(300, msg.maxTake | 0) : drop.amount;
+    const take = Math.min(drop.amount, maxTake);
+    if (take <= 0) return;
+
+    if (take < drop.amount) {
+      drop.amount -= take;
+      sendTo(client, { type: 'drop_grant', netDropId: dropId, itemId: drop.itemId, amount: take, partial: true, x: drop.x, y: drop.y });
+      broadcastToWorld(client.worldName, { type: 'drop_updated', netDropId: dropId, amount: drop.amount });
+    } else {
+      map.delete(dropId);
+      sendTo(client, { type: 'drop_grant', netDropId: dropId, itemId: drop.itemId, amount: take, x: drop.x, y: drop.y });
+      broadcastToWorld(client.worldName, { type: 'drop_removed', netDropId: dropId }, client.id);
     }
     return;
   }
