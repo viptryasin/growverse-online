@@ -9,6 +9,7 @@ const PORT = Number(process.env.PORT || 3000);
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const DATA_DIR = path.join(__dirname, 'data');
 const WORLDS_FILE = path.join(DATA_DIR, 'worlds.json');
+const ACCOUNTS_FILE = path.join(DATA_DIR, 'accounts.json');
 
 const WORLD_W = 110;
 const WORLD_H = 64;
@@ -25,7 +26,44 @@ if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 // 1. PERSISTENT WORLD STORE (data/worlds.json)
 // ============================================================
 let worlds = {};
+let accounts = {};
 let dirty = false;
+
+function hashPassword(pw, salt) {
+  return crypto.createHash('sha256').update(String(salt) + ':' + String(pw)).digest('hex');
+}
+
+function loadAccounts() {
+  try {
+    if (fs.existsSync(ACCOUNTS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(ACCOUNTS_FILE, 'utf8'));
+      if (parsed && typeof parsed === 'object') accounts = parsed;
+    }
+  } catch (err) {
+    console.error('Hesap dosyası okunamadı:', err.message);
+  }
+}
+
+function saveAccountsNow() {
+  try {
+    fs.writeFileSync(ACCOUNTS_FILE, JSON.stringify(accounts, null, 2));
+  } catch (err) {
+    console.error('Hesap kaydetme hatası:', err.message);
+  }
+}
+
+function findAccountByUid(uid) {
+  if (!uid) return null;
+  return Object.values(accounts).find((a) => a && a.uid === uid) || null;
+}
+
+function normalizeUsername(raw) {
+  return String(raw || '').trim().replace(/\s+/g, '');
+}
+
+function isValidUsername(u) {
+  return /^[a-zA-Z0-9_çğıöşüÇĞİÖŞÜ.-]{3,16}$/.test(u);
+}
 
 function hashStr(str) {
   let h = 2166136261;
@@ -130,6 +168,7 @@ function saveWorldsNow() {
 }
 
 loadWorlds();
+loadAccounts();
 setInterval(saveWorldsNow, 5000);
 process.on('SIGINT', () => { saveWorldsNow(); process.exit(0); });
 process.on('SIGTERM', () => { saveWorldsNow(); process.exit(0); });
@@ -363,31 +402,140 @@ server.on('upgrade', (req, socket) => {
   socket.on('error', cleanup);
 });
 
-function getTileLockOwnerServer(w, tx, ty) {
-  if (w.lockOwner) return w.lockOwner;
+function canEditTileServer(w, tx, ty, client) {
+  if (w.lockOwnerId) return w.lockOwnerId === client.uid;
+  if (w.lockOwner) return w.lockOwner === client.name;
   if (Array.isArray(w.locks)) {
     for (const lk of w.locks) {
-      if (lk && lk.owner) {
+      if (lk && (lk.ownerId || lk.owner)) {
         const r = Number(lk.radius || 0);
-        if (Math.abs(tx - lk.x) <= r && Math.abs(ty - lk.y) <= r) return lk.owner;
+        if (Math.abs(tx - lk.x) <= r && Math.abs(ty - lk.y) <= r) {
+          return lk.ownerId ? (lk.ownerId === client.uid) : (lk.owner === client.name);
+        }
       }
     }
   }
-  return null;
-}
-
-function canEditTileServer(w, tx, ty, playerName) {
-  const owner = getTileLockOwnerServer(w, tx, ty);
-  return !owner || owner === playerName;
+  return true;
 }
 
 function handleMessage(client, msg) {
   if (!msg || typeof msg.type !== 'string') return;
 
+  if (msg.type === 'register') {
+    const uname = normalizeUsername(msg.username);
+    const pw = String(msg.password || '');
+    if (!isValidUsername(uname)) {
+      sendTo(client, { type: 'auth_error', message: 'Kullanıcı adı 3-16 karakter (harf, rakam, _, .) olmalıdır.' });
+      return;
+    }
+    if (pw.length < 4) {
+      sendTo(client, { type: 'auth_error', message: 'Parola en az 4 karakter olmalıdır.' });
+      return;
+    }
+    const key = uname.toLowerCase();
+    if (accounts[key]) {
+      sendTo(client, { type: 'auth_error', message: 'Bu kullanıcı adı zaten alınmış! Başka bir ad seç.' });
+      return;
+    }
+    const salt = crypto.randomBytes(8).toString('hex');
+    const uid = msg.uid ? String(msg.uid).slice(0, 48) : ('u_' + crypto.randomBytes(6).toString('hex'));
+    accounts[key] = {
+      username: uname,
+      usernameLower: key,
+      salt,
+      passwordHash: hashPassword(pw, salt),
+      uid,
+      createdAt: Date.now()
+    };
+    saveAccountsNow();
+    client.name = uname;
+    client.uid = uid;
+    client.authed = true;
+    sendTo(client, { type: 'auth_ok', username: uname, uid });
+    return;
+  }
+
+  if (msg.type === 'login') {
+    const uname = normalizeUsername(msg.username);
+    const pw = String(msg.password || '');
+    const key = uname.toLowerCase();
+    const acc = accounts[key];
+    if (!acc || hashPassword(pw, acc.salt) !== acc.passwordHash) {
+      sendTo(client, { type: 'auth_error', message: 'Kullanıcı adı veya parola hatalı!' });
+      return;
+    }
+    client.name = acc.username;
+    client.uid = acc.uid;
+    client.authed = true;
+    sendTo(client, { type: 'auth_ok', username: acc.username, uid: acc.uid });
+    return;
+  }
+
+  if (msg.type === 'rename') {
+    const newName = normalizeUsername(msg.newUsername);
+    if (!isValidUsername(newName)) {
+      sendTo(client, { type: 'rename_error', message: 'Yeni ad 3-16 karakter (harf, rakam, _, .) olmalıdır.' });
+      return;
+    }
+    const newKey = newName.toLowerCase();
+    if (accounts[newKey]) {
+      sendTo(client, { type: 'rename_error', message: 'Bu kullanıcı adı başka bir oyuncuya ait veya zaten kullanılıyor!' });
+      return;
+    }
+    const uid = client.uid || (msg.uid ? String(msg.uid).slice(0, 48) : '');
+    let acc = findAccountByUid(uid) || accounts[String(client.name || '').toLowerCase()];
+    if (acc) {
+      delete accounts[acc.usernameLower];
+      acc.username = newName;
+      acc.usernameLower = newKey;
+      accounts[newKey] = acc;
+      saveAccountsNow();
+    } else {
+      const salt = crypto.randomBytes(8).toString('hex');
+      const finalUid = uid || ('u_' + crypto.randomBytes(6).toString('hex'));
+      accounts[newKey] = {
+        username: newName,
+        usernameLower: newKey,
+        salt,
+        passwordHash: hashPassword(crypto.randomBytes(8).toString('hex'), salt),
+        uid: finalUid,
+        createdAt: Date.now()
+      };
+      saveAccountsNow();
+    }
+    client.name = newName;
+    if (uid) {
+      for (const w of Object.values(worlds)) {
+        if (w.lockOwnerId === uid) { w.lockOwner = newName; dirty = true; }
+        if (Array.isArray(w.locks)) {
+          for (const lk of w.locks) {
+            if (lk && lk.ownerId === uid) { lk.owner = newName; dirty = true; }
+          }
+        }
+      }
+    }
+    broadcastToWorld(client.worldName, {
+      type: 'player_cosmetics',
+      playerId: client.id,
+      name: client.name,
+      equipped: client.equipped,
+      skinTone: client.skinTone
+    }, client.id);
+    sendTo(client, { type: 'rename_ok', username: newName });
+    return;
+  }
+
   if (msg.type === 'join_world') {
     const prevWorld = client.worldName;
     const targetWorld = String(msg.worldName || 'START').toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 14) || 'START';
-    if (msg.name) client.name = String(msg.name).slice(0, 18);
+    if (msg.uid) client.uid = String(msg.uid).slice(0, 48);
+    if (!client.uid) client.uid = client.id;
+    const regAcc = findAccountByUid(client.uid);
+    if (regAcc) {
+      client.name = regAcc.username;
+    } else if (msg.name) {
+      client.name = String(msg.name).slice(0, 18);
+    }
     if (msg.equipped && typeof msg.equipped === 'object') client.equipped = msg.equipped;
     if (msg.skinTone) client.skinTone = String(msg.skinTone);
 
@@ -476,7 +624,7 @@ function handleMessage(client, msg) {
     if (tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return;
 
     // Enforce World Lock / Small / Big / Huge Lock permissions
-    if (!canEditTileServer(w, tx, ty, client.name)) return;
+    if (!canEditTileServer(w, tx, ty, client)) return;
 
     // Protect entrance door & bedrock underneath
     if (tx === w.spawnX && ty === w.spawnY) return;
@@ -496,6 +644,7 @@ function handleMessage(client, msg) {
 
     if (msg.weather) w.weather = String(msg.weather);
     if ('lockOwner' in msg) w.lockOwner = msg.lockOwner;
+    if ('lockOwnerId' in msg) w.lockOwnerId = msg.lockOwnerId;
     if ('lockType' in msg) w.lockType = msg.lockType;
     if (Array.isArray(msg.locks)) {
       w.locks = msg.locks;
@@ -511,7 +660,9 @@ function handleMessage(client, msg) {
       signText: msg.signText,
       weather: msg.weather,
       lockOwner: msg.lockOwner,
+      lockOwnerId: msg.lockOwnerId,
       lockType: msg.lockType,
+      locks: Array.isArray(msg.locks) ? msg.locks : undefined,
       lockKey: msg.lockKey,
       lockVal: msg.lockVal,
       by: client.id
