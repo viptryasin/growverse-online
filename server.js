@@ -240,6 +240,7 @@ function createWorld(rawName) {
     bg,
     trees: {},
     signs: { [`${signX},${spawnY}`]: `${name} Online Dünyasına Hoş Geldin!` },
+    gates: {},
     locks: [],
     lockOwner: null,
     lockType: null,
@@ -893,6 +894,7 @@ function handleMessage(client, msg) {
       w.signs[`${tx},${ty}`] = msg.signText.slice(0, 120);
     } else if ((msg.tileId | 0) === 0 && msg.layer !== 'bg') {
       delete w.signs[`${tx},${ty}`];
+      if (w.gates) delete w.gates[`${tx},${ty}`];
     }
 
     if (msg.weather) w.weather = String(msg.weather);
@@ -929,15 +931,40 @@ function handleMessage(client, msg) {
   if (msg.type === 'knockback' && msg.targetId) {
     const target = clients.get(String(msg.targetId));
     if (target && target.worldName === client.worldName && target.id !== client.id) {
+      const fromBelow = Boolean(msg.fromBelow);
+      const dirX = msg.dirX === -1 ? -1 : (msg.dirX === 1 ? 1 : 0);
+      const kbVx = dirX * (fromBelow ? 120 : 275);
+      const kbVy = fromBelow ? -140 : 0;
       sendTo(target, {
         type: 'knockback',
         fromId: client.id,
         fromName: client.name,
-        dirX: msg.dirX === -1 ? -1 : 1,
-        vx: 290,
-        vy: -210
+        dirX,
+        vx: kbVx,
+        vy: kbVy,
+        fromBelow
       });
     }
+    return;
+  }
+
+  if (msg.type === 'gate_config') {
+    const w = getOrCreateWorld(client.worldName);
+    const tx = msg.tx | 0;
+    const ty = msg.ty | 0;
+    if (tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return;
+    if (!w.fg[ty] || w.fg[ty][tx] !== 48) return;
+    if (!canEditTileServer(w, tx, ty, client, false)) return;
+    if (!w.gates || typeof w.gates !== 'object') w.gates = {};
+    const ownerOnly = !!msg.ownerOnly;
+    w.gates[`${tx},${ty}`] = { ownerOnly };
+    dirty = true;
+    broadcastToWorld(client.worldName, {
+      type: 'gate_updated',
+      worldName: client.worldName,
+      tx, ty,
+      ownerOnly
+    });
     return;
   }
 
