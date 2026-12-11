@@ -12,6 +12,11 @@ const WORLDS_FILE = path.join(DATA_DIR, 'worlds.json');
 const ACCOUNTS_FILE = path.join(DATA_DIR, 'accounts.json');
 const ACCOUNTS_BACKUP_FILE = path.join(DATA_DIR, 'accounts.backup.json');
 
+const GITHUB_TOKEN = (process.env.GITHUB_TOKEN || '').trim();
+const GIST_ID = (process.env.GIST_ID || '').trim();
+const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/$/, '');
+const UPSTASH_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+
 const WORLD_W = 110;
 const WORLD_H = 64;
 const SURFACE_Y = 26;
@@ -52,6 +57,89 @@ function loadAccounts() {
   }
 }
 
+let remoteSyncTimer = null;
+let remoteSyncInFlight = false;
+let remoteSyncQueued = false;
+
+async function pushRemoteKey(filename, contentStr) {
+  if (UPSTASH_URL && UPSTASH_TOKEN) {
+    const key = filename === 'accounts.json' ? 'growverse_accounts' : 'growverse_worlds';
+    const res = await fetch(`${UPSTASH_URL}/set/${key}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${UPSTASH_TOKEN}`,
+        'Content-Type': 'application/json'
+      },
+      body: contentStr
+    });
+    if (!res.ok) throw new Error('Upstash HTTP ' + res.status);
+  }
+  if (GITHUB_TOKEN && GIST_ID) {
+    const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+      method: 'PATCH',
+      headers: {
+        Authorization: `Bearer ${GITHUB_TOKEN}`,
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'GrowVerse-Online',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ files: { [filename]: { content: contentStr } } })
+    });
+    if (!res.ok) throw new Error('Gist HTTP ' + res.status);
+  }
+}
+
+async function syncAllRemoteNow() {
+  if ((!GITHUB_TOKEN || !GIST_ID) && (!UPSTASH_URL || !UPSTASH_TOKEN)) return;
+  if (remoteSyncInFlight) { remoteSyncQueued = true; return; }
+  remoteSyncInFlight = true;
+  try {
+    const accStr = JSON.stringify(accounts, null, 2);
+    const wStr = JSON.stringify(worlds);
+    if (GITHUB_TOKEN && GIST_ID) {
+      const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${GITHUB_TOKEN}`,
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'GrowVerse-Online',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          files: {
+            'accounts.json': { content: accStr },
+            'worlds.json': { content: wStr }
+          }
+        })
+      });
+      if (!res.ok) throw new Error('Gist HTTP ' + res.status);
+    }
+    if (UPSTASH_URL && UPSTASH_TOKEN) {
+      await pushRemoteKey('accounts.json', accStr);
+      await pushRemoteKey('worlds.json', wStr);
+    }
+  } catch (err) {
+    console.error('Uzak bulut senkronizasyon hatası:', err.message);
+  } finally {
+    remoteSyncInFlight = false;
+    if (remoteSyncQueued) {
+      remoteSyncQueued = false;
+      syncAllRemoteNow();
+    }
+  }
+}
+
+function scheduleRemoteSync(immediate) {
+  if ((!GITHUB_TOKEN || !GIST_ID) && (!UPSTASH_URL || !UPSTASH_TOKEN)) return;
+  if (immediate) {
+    clearTimeout(remoteSyncTimer);
+    syncAllRemoteNow();
+    return;
+  }
+  clearTimeout(remoteSyncTimer);
+  remoteSyncTimer = setTimeout(() => { syncAllRemoteNow(); }, 2000);
+}
+
 function saveAccountsNow() {
   try {
     const payload = JSON.stringify(accounts, null, 2);
@@ -59,6 +147,7 @@ function saveAccountsNow() {
     fs.writeFileSync(tmpFile, payload, 'utf8');
     fs.renameSync(tmpFile, ACCOUNTS_FILE);
     fs.writeFileSync(ACCOUNTS_BACKUP_FILE, payload, 'utf8');
+    scheduleRemoteSync(true);
   } catch (err) {
     console.error('Hesap kaydetme hatası:', err.message);
   }
@@ -191,17 +280,95 @@ function saveWorldsNow() {
   if (!dirty) return;
   dirty = false;
   try {
-    fs.writeFileSync(WORLDS_FILE, JSON.stringify(worlds), 'utf8');
+    const payload = JSON.stringify(worlds);
+    const tmpW = WORLDS_FILE + '.tmp';
+    fs.writeFileSync(tmpW, payload, 'utf8');
+    fs.renameSync(tmpW, WORLDS_FILE);
+    scheduleRemoteSync(false);
   } catch (err) {
     console.error('Dünya kaydetme hatası:', err.message);
   }
 }
 
-loadWorlds();
-loadAccounts();
+async function loadRemoteStore() {
+  if (UPSTASH_URL && UPSTASH_TOKEN) {
+    try {
+      const rAcc = await fetch(`${UPSTASH_URL}/get/growverse_accounts`, {
+        headers: { Authorization: `Bearer ${UPSTASH_TOKEN}` }
+      });
+      if (rAcc.ok) {
+        const j = await rAcc.json();
+        if (j && j.result) {
+          const parsed = typeof j.result === 'string' ? JSON.parse(j.result) : j.result;
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            accounts = parsed;
+            fs.writeFileSync(ACCOUNTS_FILE, JSON.stringify(accounts, null, 2), 'utf8');
+          }
+        }
+      }
+      const rW = await fetch(`${UPSTASH_URL}/get/growverse_worlds`, {
+        headers: { Authorization: `Bearer ${UPSTASH_TOKEN}` }
+      });
+      if (rW.ok) {
+        const j = await rW.json();
+        if (j && j.result) {
+          const parsed = typeof j.result === 'string' ? JSON.parse(j.result) : j.result;
+          if (parsed && typeof parsed === 'object') {
+            for (const [k, w] of Object.entries(parsed)) {
+              if (w && Array.isArray(w.fg) && w.fg.length === WORLD_H && Array.isArray(w.fg[0]) && w.fg[0].length === WORLD_W && Array.isArray(w.locks)) {
+                worlds[k] = w;
+              }
+            }
+          }
+        }
+      }
+      console.log('☁️ Upstash Redis bulut kayıtları yüklendi. Hesap:', Object.keys(accounts).length);
+    } catch (err) {
+      console.error('Upstash yükleme hatası:', err.message);
+    }
+  }
+  if (GITHUB_TOKEN && GIST_ID) {
+    try {
+      const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+        headers: {
+          Authorization: `Bearer ${GITHUB_TOKEN}`,
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'GrowVerse-Online'
+        }
+      });
+      if (res.ok) {
+        const gist = await res.json();
+        const files = (gist && gist.files) || {};
+        if (files['accounts.json'] && files['accounts.json'].content) {
+          const parsed = JSON.parse(files['accounts.json'].content);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            accounts = parsed;
+            fs.writeFileSync(ACCOUNTS_FILE, JSON.stringify(accounts, null, 2), 'utf8');
+          }
+        }
+        if (files['worlds.json'] && files['worlds.json'].content) {
+          const parsed = JSON.parse(files['worlds.json'].content);
+          if (parsed && typeof parsed === 'object') {
+            for (const [k, w] of Object.entries(parsed)) {
+              if (w && Array.isArray(w.fg) && w.fg.length === WORLD_H && Array.isArray(w.fg[0]) && w.fg[0].length === WORLD_W && Array.isArray(w.locks)) {
+                worlds[k] = w;
+              }
+            }
+          }
+        }
+        console.log('☁️ GitHub Gist bulut kayıtları yüklendi. Hesap:', Object.keys(accounts).length);
+      } else {
+        console.error('Gist yükleme HTTP hatası:', res.status);
+      }
+    } catch (err) {
+      console.error('Gist yükleme hatası:', err.message);
+    }
+  }
+}
+
 setInterval(saveWorldsNow, 5000);
-process.on('SIGINT', () => { saveWorldsNow(); process.exit(0); });
-process.on('SIGTERM', () => { saveWorldsNow(); process.exit(0); });
+process.on('SIGINT', async () => { saveWorldsNow(); await syncAllRemoteNow(); process.exit(0); });
+process.on('SIGTERM', async () => { saveWorldsNow(); await syncAllRemoteNow(); process.exit(0); });
 
 // ============================================================
 // 2. ZERO-DEPENDENCY RFC 6455 WEBSOCKET HELPERS
@@ -905,6 +1072,14 @@ setInterval(() => {
   }
 }, 25000);
 
-server.listen(PORT, () => {
-  console.log(`🌍 GrowVerse Online sunucusu çalışıyor: http://localhost:${PORT}`);
-});
+async function startServer() {
+  loadWorlds();
+  loadAccounts();
+  await loadRemoteStore();
+  getOrCreateWorld('START');
+  server.listen(PORT, () => {
+    console.log(`🌍 GrowVerse Online sunucusu çalışıyor: http://localhost:${PORT} (Hesap: ${Object.keys(accounts).length})`);
+  });
+}
+
+startServer();
