@@ -396,13 +396,17 @@ function encodeWsFrame(str) {
   return Buffer.concat([header, payload]);
 }
 
+function encodePingFrame() {
+  return Buffer.from([0x89, 0x00]);
+}
+
 function encodePongFrame(payload) {
   const len = Math.min(125, payload.length);
   const header = Buffer.from([0x8A, len]);
   return Buffer.concat([header, payload.subarray(0, len)]);
 }
 
-function decodeWsFrames(buffer, onMessage, onPing, onClose) {
+function decodeWsFrames(buffer, onMessage, onPing, onClose, onPong) {
   let offset = 0;
   while (offset + 2 <= buffer.length) {
     const b0 = buffer[offset];
@@ -442,6 +446,8 @@ function decodeWsFrames(buffer, onMessage, onPing, onClose) {
       return Buffer.alloc(0);
     } else if (opcode === 0x9) {
       onPing(payload);
+    } else if (opcode === 0xA) {
+      if (onPong) onPong();
     } else if (opcode === 0x1 || opcode === 0x0) {
       onMessage(payload.toString('utf8'));
     }
@@ -577,28 +583,42 @@ server.on('upgrade', (req, socket) => {
 
   let rxBuf = Buffer.alloc(0);
 
+  client.lastSeen = Date.now();
   const cleanup = () => {
     if (client.closed) return;
     client.closed = true;
     clients.delete(id);
-    broadcastToWorld(client.worldName, { type: 'player_left', playerId: id }, id);
+    if (client.worldName) {
+      broadcastToWorld(client.worldName, { type: 'player_left', playerId: id }, id);
+    }
   };
+  client.cleanup = cleanup;
 
   socket.on('data', (chunk) => {
+    client.lastSeen = Date.now();
     rxBuf = Buffer.concat([rxBuf, chunk]);
     rxBuf = decodeWsFrames(
       rxBuf,
       (text) => {
+        client.lastSeen = Date.now();
         let msg;
         try { msg = JSON.parse(text); } catch (_) { return; }
+        if (msg && msg.type === 'ping') {
+          sendTo(client, { type: 'pong' });
+          return;
+        }
         handleMessage(client, msg);
       },
       (pingPayload) => {
+        client.lastSeen = Date.now();
         try { socket.write(encodePongFrame(pingPayload)); } catch (_) {}
       },
       () => {
         cleanup();
         socket.end();
+      },
+      () => {
+        client.lastSeen = Date.now();
       }
     );
   });
@@ -606,6 +626,23 @@ server.on('upgrade', (req, socket) => {
   socket.on('close', cleanup);
   socket.on('error', cleanup);
 });
+
+// Heartbeat: detect offline/disconnected clients within ~7s and immediately kick them out of the world!
+setInterval(() => {
+  const now = Date.now();
+  for (const c of Array.from(clients.values())) {
+    if (!c || c.closed) continue;
+    if (!c.socket || c.socket.destroyed || (now - (c.lastSeen || now)) > 7500) {
+      if (typeof c.cleanup === 'function') c.cleanup();
+      try { if (c.socket) c.socket.destroy(); } catch (_) {}
+      continue;
+    }
+    try { c.socket.write(encodePingFrame()); } catch (_) {
+      if (typeof c.cleanup === 'function') c.cleanup();
+      try { if (c.socket) c.socket.destroy(); } catch (__) {}
+    }
+  }
+}, 3000);
 
 const LOCK_TILE_IDS = new Set([40, 41, 42, 43, 44, 45, 46]);
 
