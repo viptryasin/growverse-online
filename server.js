@@ -531,15 +531,67 @@ function getWorldPlayers(worldName, excludeId = null) {
   return list;
 }
 
-function getWorldSummary() {
+function getWorldPlayerCounts() {
   const counts = {};
   for (const c of clients.values()) {
+    if (!c || c.closed || !c.worldName) continue;
     counts[c.worldName] = (counts[c.worldName] || 0) + 1;
   }
+  return counts;
+}
+
+function getWorldSummary() {
+  const counts = getWorldPlayerCounts();
   return Object.keys(worlds).map((wName) => ({
     name: wName,
     players: counts[wName] || 0
   }));
+}
+
+function buildWorldLobbyPayload(client) {
+  const counts = getWorldPlayerCounts();
+  const cUid = client && client.uid ? String(client.uid) : '';
+  const cNameKey = client && client.name ? toUsernameKey(client.name) : '';
+  const myWorlds = [];
+  const featuredNames = ['START', 'TRADE', 'PARKOUR', 'SHOP'];
+  const featuredSet = new Set(featuredNames);
+  const allNames = new Set(Object.keys(worlds));
+  for (const fn of featuredNames) allNames.add(fn);
+
+  const popularWorlds = [];
+  for (const wName of allNames) {
+    const w = worlds[wName];
+    const players = counts[wName] || 0;
+    const lockOwner = w && w.lockOwner ? w.lockOwner : null;
+    const lockOwnerId = w && w.lockOwnerId ? String(w.lockOwnerId) : '';
+    const isOwned = Boolean(
+      w && (
+        (lockOwnerId && cUid && lockOwnerId === cUid) ||
+        (lockOwner && cNameKey && toUsernameKey(lockOwner) === cNameKey)
+      )
+    );
+    if (isOwned) {
+      myWorlds.push({ name: wName, players, lockOwner });
+    }
+    popularWorlds.push({
+      name: wName,
+      players,
+      lockOwner,
+      featured: featuredSet.has(wName)
+    });
+  }
+
+  myWorlds.sort((a, b) => (b.players - a.players) || a.name.localeCompare(b.name));
+  popularWorlds.sort((a, b) => {
+    if (b.players !== a.players) return b.players - a.players;
+    if (a.featured !== b.featured) return a.featured ? -1 : 1;
+    return a.name.localeCompare(b.name);
+  });
+
+  return {
+    myWorlds,
+    popularWorlds: popularWorlds.slice(0, 24)
+  };
 }
 
 server.on('upgrade', (req, socket) => {
@@ -723,7 +775,7 @@ function handleMessage(client, msg) {
     client.name = uname;
     client.uid = uid;
     client.authed = true;
-    sendTo(client, { type: 'auth_ok', username: uname, uid });
+    sendTo(client, { type: 'auth_ok', username: uname, uid, lobby: buildWorldLobbyPayload(client) });
     return;
   }
 
@@ -732,12 +784,23 @@ function handleMessage(client, msg) {
     for (const c of clients.values()) {
       if (!c || c.closed || c.id === excludeClientId) continue;
       if (!c.socket || c.socket.destroyed) continue;
-      if (!c.authed && !c.worldName) continue;
+      if (!c.authed) continue;
       if (uid && c.uid && c.uid === uid) return c;
       if (uKey && c.name && toUsernameKey(c.name) === uKey) return c;
     }
     return null;
   };
+
+  if (msg.type === 'logout') {
+    if (client.worldName) {
+      broadcastToWorld(client.worldName, { type: 'player_left', playerId: client.id }, client.id);
+    }
+    client.worldName = null;
+    client.authed = false;
+    client.uid = null;
+    client.name = '';
+    return;
+  }
 
   if (msg.type === 'login') {
     const uname = normalizeUsername(msg.username);
@@ -759,7 +822,7 @@ function handleMessage(client, msg) {
     client.name = acc.username;
     client.uid = acc.uid;
     client.authed = true;
-    sendTo(client, { type: 'auth_ok', username: acc.username, uid: acc.uid });
+    sendTo(client, { type: 'auth_ok', username: acc.username, uid: acc.uid, lobby: buildWorldLobbyPayload(client) });
     return;
   }
 
@@ -820,6 +883,20 @@ function handleMessage(client, msg) {
     return;
   }
 
+  if (msg.type === 'get_worlds_lobby') {
+    sendTo(client, Object.assign({ type: 'worlds_lobby' }, buildWorldLobbyPayload(client)));
+    return;
+  }
+
+  if (msg.type === 'leave_world') {
+    if (client.worldName) {
+      broadcastToWorld(client.worldName, { type: 'player_left', playerId: client.id }, client.id);
+      client.worldName = null;
+    }
+    sendTo(client, Object.assign({ type: 'worlds_lobby' }, buildWorldLobbyPayload(client)));
+    return;
+  }
+
   if (msg.type === 'join_world') {
     const prevWorld = client.worldName;
     const targetWorld = String(msg.worldName || 'START').toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 14) || 'START';
@@ -833,14 +910,16 @@ function handleMessage(client, msg) {
         return;
       }
     }
-    const activeDup = findActiveClientForAccount(nextUid, nextName, client.id);
-    if (activeDup) {
-      sendTo(client, {
-        type: 'session_kicked',
-        reason: 'Bu hesap şu anda başka bir cihazda oyunda! Aynı anda birden fazla kişi giremez.'
-      });
-      setTimeout(() => { try { client.socket.end(); } catch (_) {} }, 120);
-      return;
+    if (regAcc || client.authed) {
+      const activeDup = findActiveClientForAccount(regAcc ? regAcc.uid : nextUid, nextName, client.id);
+      if (activeDup) {
+        sendTo(client, {
+          type: 'session_kicked',
+          reason: 'Bu hesap şu anda başka bir cihazda oyunda! Aynı anda birden fazla kişi giremez.'
+        });
+        setTimeout(() => { try { client.socket.end(); } catch (_) {} }, 120);
+        return;
+      }
     }
     client.uid = nextUid;
     if (regAcc) {
