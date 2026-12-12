@@ -690,12 +690,33 @@ function handleMessage(client, msg) {
     return;
   }
 
+  const findActiveClientForAccount = (uid, username, excludeClientId) => {
+    const uKey = username ? toUsernameKey(username) : '';
+    for (const c of clients.values()) {
+      if (!c || c.closed || c.id === excludeClientId) continue;
+      if (!c.socket || c.socket.destroyed) continue;
+      if (!c.authed && !c.worldName) continue;
+      if (uid && c.uid && c.uid === uid) return c;
+      if (uKey && c.name && toUsernameKey(c.name) === uKey) return c;
+    }
+    return null;
+  };
+
   if (msg.type === 'login') {
     const uname = normalizeUsername(msg.username);
     const pw = String(msg.password || '');
     const acc = findAccountByUsername(uname);
     if (!acc || hashPassword(pw, acc.salt) !== acc.passwordHash) {
       sendTo(client, { type: 'auth_error', message: 'Kullanıcı adı veya parola hatalı!' });
+      return;
+    }
+    const activeClient = findActiveClientForAccount(acc.uid, acc.username, client.id);
+    if (activeClient) {
+      sendTo(client, {
+        type: 'auth_error',
+        code: 'already_online',
+        message: 'Bu hesap şu anda başka bir cihazda oyunda! Aynı anda birden fazla kişi giremez.'
+      });
       return;
     }
     client.name = acc.username;
@@ -765,19 +786,31 @@ function handleMessage(client, msg) {
   if (msg.type === 'join_world') {
     const prevWorld = client.worldName;
     const targetWorld = String(msg.worldName || 'START').toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 14) || 'START';
-    if (msg.uid) client.uid = String(msg.uid).slice(0, 48);
-    if (!client.uid) client.uid = client.id;
-    const regAcc = findAccountByUid(client.uid);
+    const nextUid = msg.uid ? String(msg.uid).slice(0, 48) : (client.uid || client.id);
+    const regAcc = findAccountByUid(nextUid);
+    const nextName = regAcc ? regAcc.username : (msg.name ? String(msg.name).slice(0, 18) : client.name);
+    if (!regAcc && msg.name) {
+      const takenAcc = findAccountByUsername(msg.name);
+      if (takenAcc && takenAcc.uid !== nextUid) {
+        sendTo(client, { type: 'auth_error', message: 'Bu kullanıcı adı kayıtlı bir hesaba ait! Lütfen giriş yap veya başka bir ad seç.' });
+        return;
+      }
+    }
+    const activeDup = findActiveClientForAccount(nextUid, nextName, client.id);
+    if (activeDup) {
+      sendTo(client, {
+        type: 'session_kicked',
+        reason: 'Bu hesap şu anda başka bir cihazda oyunda! Aynı anda birden fazla kişi giremez.'
+      });
+      setTimeout(() => { try { client.socket.end(); } catch (_) {} }, 120);
+      return;
+    }
+    client.uid = nextUid;
     if (regAcc) {
       client.name = regAcc.username;
       client.authed = true;
     } else if (msg.name) {
-      const takenAcc = findAccountByUsername(msg.name);
-      if (takenAcc && takenAcc.uid !== client.uid) {
-        sendTo(client, { type: 'auth_error', message: 'Bu kullanıcı adı kayıtlı bir hesaba ait! Lütfen giriş yap veya başka bir ad seç.' });
-        return;
-      }
-      client.name = String(msg.name).slice(0, 18);
+      client.name = nextName;
     }
     if (msg.equipped && typeof msg.equipped === 'object') client.equipped = msg.equipped;
     if (msg.skinTone) client.skinTone = String(msg.skinTone);
