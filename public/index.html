@@ -7191,12 +7191,26 @@
             NET.send({ type: 'join_world', worldName: state.worldName, name: state.player.name, uid: state.playerUid, equipped: state.equipped, skinTone: state.skinTone });
             showToast(`✅ Hoş geldin, ${msg.username}!`);
           } else if (msg.type === 'auth_error') {
-            if (!pendingAuthCreds) {
+            if (!pendingAuthCreds && msg.code !== 'already_online') {
               try { localStorage.removeItem('growverse_auth'); } catch (_) {}
             }
             pendingAuthCreds = null;
             const errEl = document.getElementById('auth-error');
             if (errEl) errEl.textContent = msg.message || 'Giriş/kayıt başarısız!';
+            if (msg.code === 'already_online') {
+              showToast('⛔ ' + (msg.message || 'Bu hesap başka bir cihazda aktif!'));
+            }
+            openAuthOverlay();
+          } else if (msg.type === 'session_kicked') {
+            const reason = msg.reason || 'Bu hesap başka bir cihazda oyunda olduğu için bağlantın kapatıldı.';
+            pendingAuthCreds = null;
+            remotePlayers.clear();
+            NET.connected = false;
+            NET.updatePill();
+            if (NET.ws) { try { NET.ws.close(); } catch (_) {} }
+            const errEl = document.getElementById('auth-error');
+            if (errEl) errEl.textContent = reason;
+            showToast('⛔ ' + reason);
             openAuthOverlay();
           } else if (msg.type === 'rename_ok') {
             applyCompletedRename(msg.username);
