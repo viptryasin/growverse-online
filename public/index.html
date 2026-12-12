@@ -1523,7 +1523,7 @@
           <button type="button" id="btn-sound" class="menu-item-btn">🔊 Ses: Açık</button>
           <button type="button" id="btn-fullscreen" class="menu-item-btn">⛶ Tam Ekran (Yatay Mod)</button>
           <button type="button" id="btn-help" class="menu-item-btn">❓ Kontroller &amp; Yardım</button>
-          <button type="button" id="btn-online" class="menu-item-btn">👤 <span id="online-status-label">Solo Mod</span> (Hesap Değiştir)</button>
+          <button type="button" id="btn-online" class="menu-item-btn">👤 <span id="online-status-label">Bağlanıyor...</span> (Hesap Değiştir)</button>
         </div>
       </div>
     </div>
@@ -7029,6 +7029,9 @@
         playerId: null,
         serverUrl: null,
         lastMoveSent: 0,
+        isOnlineOnly() {
+          return (location.protocol === 'http:' || location.protocol === 'https:');
+        },
         updatePill() {
           const el = document.getElementById('btn-online');
           const lbl = document.getElementById('online-status-label');
@@ -7037,7 +7040,7 @@
             const count = remotePlayers.size + 1;
             lbl.textContent = `🟢 Online (${count})`;
           } else {
-            lbl.textContent = '🟡 Solo Mod';
+            lbl.textContent = this.isOnlineOnly() ? '🔴 Bağlantı Yok' : '🟡 Solo Mod';
           }
         },
         getDefaultUrl() {
@@ -7084,12 +7087,52 @@
               this.connected = false;
               remotePlayers.clear();
               this.updatePill();
-              if (was) addChat('🟡 Sunucu bağlantısı kapandı (Solo Mod).', 'sys');
+              if (this.isOnlineOnly()) {
+                const errEl = document.getElementById('auth-error');
+                if (errEl && !errEl.textContent) {
+                  errEl.textContent = 'Sunucu bağlantısı kesildi. Çevrimdışı moda geçilemez; tekrar giriş yap veya yeniden bağlan.';
+                }
+                openAuthOverlay();
+              } else if (was) {
+                addChat('🟡 Sunucu bağlantısı kapandı (Solo Mod).', 'sys');
+              }
             };
             ws.onerror = () => {
               this.connected = false;
               this.updatePill();
             };
+            if (!this._hbBound) {
+              this._hbBound = true;
+              setInterval(() => {
+                if (this.connected && this.ws && this.ws.readyState === 1) {
+                  this.send({ type: 'ping' });
+                }
+              }, 3000);
+              const forceDisconnectNow = () => {
+                if (this.ws && (this.ws.readyState === 0 || this.ws.readyState === 1)) {
+                  try { this.ws.close(1000, 'offline'); } catch (_) {}
+                }
+                this.connected = false;
+                remotePlayers.clear();
+                this.updatePill();
+                if (this.isOnlineOnly()) {
+                  const errEl = document.getElementById('auth-error');
+                  if (errEl) errEl.textContent = 'İnternet bağlantın kesildi! Çevrimiçi olduğunda tekrar giriş yap.';
+                  openAuthOverlay();
+                }
+              };
+              window.addEventListener('offline', forceDisconnectNow);
+              window.addEventListener('pagehide', () => {
+                if (this.ws && this.ws.readyState === 1) {
+                  try { this.ws.close(1000, 'pagehide'); } catch (_) {}
+                }
+              });
+              window.addEventListener('beforeunload', () => {
+                if (this.ws && this.ws.readyState === 1) {
+                  try { this.ws.close(1000, 'unload'); } catch (_) {}
+                }
+              });
+            }
           } catch (_) {
             this.connected = false;
             this.updatePill();
@@ -8831,6 +8874,10 @@
         if (NET.connected) {
           pendingAuthCreds = { username: uname, password: pw };
           NET.sendAuth(authMode, { username: uname, password: pw, uid: state.playerUid });
+        } else if (NET.isOnlineOnly()) {
+          errEl.textContent = 'Sunucuya bağlanılıyor... Lütfen 1 saniye sonra tekrar dene.';
+          NET.connect();
+          return;
         } else {
           const accs = getLocalAccounts();
           const key = uname.toLowerCase();
