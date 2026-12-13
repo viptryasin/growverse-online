@@ -2320,6 +2320,85 @@
         font-size: 12px !important;
       }
     }
+
+    /* === 40-SLOT CHEST INVENTORY MODAL === */
+    #modal-chest .modal-card {
+      max-width: 880px;
+      width: 95vw;
+      background: linear-gradient(180deg, rgba(22, 28, 45, 0.98), rgba(13, 18, 30, 0.99));
+      border: 1.5px solid rgba(245, 158, 11, 0.45);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.72), 0 0 28px rgba(245, 158, 11, 0.16);
+    }
+    .chest-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      font-size: 12px;
+    }
+    .chest-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .chest-pill {
+      padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 11px;
+      background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(148, 163, 184, 0.28); color: #e2e8f0;
+    }
+    .chest-pill.gold { background: rgba(245, 158, 11, 0.18); border-color: rgba(251, 191, 36, 0.5); color: #fde68a; }
+    .chest-pill.perm { background: rgba(16, 185, 129, 0.16); border-color: rgba(52, 211, 153, 0.45); color: #a7f3d0; }
+    .chest-layout { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(260px, 0.98fr); gap: 12px; align-items: start; }
+    @media (max-width: 740px) { .chest-layout { grid-template-columns: 1fr; } }
+    .chest-pane {
+      background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .chest-pane-title { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 800; color: #f8fafc; }
+    .chest-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
+    .chest-slot {
+      position: relative; aspect-ratio: 1 / 1; border-radius: 8px;
+      background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148, 163, 184, 0.22);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.12s ease, background 0.12s ease; overflow: hidden; user-select: none;
+    }
+    .chest-slot:hover { border-color: rgba(251, 191, 36, 0.7); background: rgba(30, 41, 59, 0.95); }
+    .chest-slot.filled { background: rgba(30, 41, 59, 0.88); border-color: rgba(148, 163, 184, 0.36); }
+    .chest-slot.selected { border: 2px solid #fbbf24; box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.25); transform: scale(1.03); }
+    .chest-slot img { width: 72%; height: 72%; image-rendering: pixelated; object-fit: contain; pointer-events: none; }
+    .chest-slot .cs-num { position: absolute; top: 2px; left: 4px; font-size: 8.5px; color: rgba(148, 163, 184, 0.32); font-weight: 700; }
+    .chest-slot .cs-cnt { position: absolute; right: 3px; bottom: 1px; font-size: 10px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
+    .chest-action-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 8px 10px; border-radius: 9px; background: rgba(30, 41, 59, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.24); font-size: 11.5px; min-height: 42px;
+    }
+    .chest-action-btns { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; }
+    .chest-qty-input {
+      width: 54px; padding: 4px 6px; border-radius: 7px; border: 1px solid rgba(251, 191, 36, 0.45);
+      background: rgba(15, 23, 42, 0.95); color: #fef08a; font-size: 11.5px; font-weight: 700; text-align: center; outline: none;
+    }
+    .chest-qty-input:focus { border-color: #fde047; box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.25); }
+    .chest-btn {
+      border: 1px solid rgba(148, 163, 184, 0.35); background: rgba(51, 65, 85, 0.9); color: #f8fafc;
+      border-radius: 7px; padding: 4px 9px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .chest-btn:hover { background: rgba(71, 85, 105, 0.98); }
+    .chest-btn.primary { background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f172a; border-color: #fde047; }
+    .chest-btn.green { background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; border-color: rgba(167, 243, 208, 0.5); }
+    .chest-bp-search {
+      width: 100%; box-sizing: border-box; padding: 6px 9px; border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.3); background: rgba(15, 23, 42, 0.9); color: #f8fafc; font-size: 12px; outline: none;
+    }
+    .chest-bp-list { display: flex; flex-direction: column; gap: 5px; max-height: 295px; overflow-y: auto; padding-right: 3px; }
+    .chest-bp-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 7px;
+      border-radius: 8px; background: rgba(30, 41, 59, 0.78); border: 1px solid rgba(148, 163, 184, 0.18); font-size: 11.5px;
+    }
+    .chest-bp-info { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
+    .chest-bp-info img { width: 24px; height: 24px; image-rendering: pixelated; flex-shrink: 0; }
+    .chest-bp-name { font-weight: 700; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chest-bp-cnt { font-size: 10.5px; color: #94a3b8; }
 </style>
 </head>
 <body class="in-lobby">
@@ -2698,6 +2777,46 @@
         <div class="modal-body">
           <input id="sign-input" class="search-input" type="text" maxlength="60" placeholder="Tabela metni yaz..." />
           <button id="sign-save-btn" class="buy-btn">Kaydet</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chest 40-Slot Inventory Modal -->
+    <div id="modal-chest" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="chest-modal-title">🧰 Sandık Envanteri</h2>
+          <button class="modal-close" data-close="modal-chest">Kapat</button>
+        </div>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="chest-topbar">
+            <div class="chest-pills">
+              <span id="chest-slot-pill" class="chest-pill gold">0 / 40 Slot</span>
+              <span id="chest-perm-pill" class="chest-pill perm">👑 Dünya Sahibi</span>
+              <span id="chest-pos-pill" class="chest-pill">Konum: 0, 0</span>
+            </div>
+            <div style="font-size:11px;color:#94a3b8;">Sandık kırılırsa içindeki tüm eşyalar bloğa dökülür.</div>
+          </div>
+          <div class="chest-layout">
+            <div class="chest-pane">
+              <div class="chest-pane-title">
+                <span>📦 Sandık Slotları (8×5 • Max 40 Slot)</span>
+                <span style="font-size:10.5px;color:#94a3b8;font-weight:500;">Tıkla: Miktar Yaz • Çift tık: Hepsi</span>
+              </div>
+              <div id="chest-grid" class="chest-grid"></div>
+              <div id="chest-action-bar" class="chest-action-bar">
+                <span style="color:#94a3b8;">Çekmek için sandıktan bir eşyaya tıkla.</span>
+              </div>
+            </div>
+            <div class="chest-pane">
+              <div class="chest-pane-title">
+                <span>🎒 Çantandan Sandığa Koy</span>
+                <span style="font-size:10.5px;color:#94a3b8;font-weight:500;">Miktar yaz + Koy</span>
+              </div>
+              <input id="chest-bp-search" class="chest-bp-search" type="text" placeholder="Çantada ara..." autocomplete="off">
+              <div id="chest-bp-list" class="chest-bp-list"></div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -6938,11 +7057,26 @@
         return isSolid(tileId);
       }
 
+      const CHEST_TILE_IDS = new Set([311, 323, 335, 347, 359, 371, 383, 395, 407, 419]);
+      const CHEST_MAX_SLOTS = 40;
+      const CHEST_MAX_STACK = 300;
+      function isChestTileId(tileId) { return CHEST_TILE_IDS.has(tileId); }
+      function ensureWorldChests(w) {
+        if (!w) return {};
+        if (!w.chests || typeof w.chests !== 'object') w.chests = {};
+        return w.chests;
+      }
+      function getChestItems(w, key) {
+        const chests = ensureWorldChests(w);
+        if (!Array.isArray(chests[key])) chests[key] = [];
+        return chests[key];
+      }
+
       function isTileWrenchConfigurable(w, tx, ty) {
         if (!w || !w.fg[ty]) return false;
         const fgTile = w.fg[ty][tx];
         if (!fgTile || fgTile === T.AIR) return false;
-        if (fgTile === T.SIGN || fgTile === T.WOOD_GATE) return canPlayerEditTile(w, tx, ty, state.player.name, state.playerUid, false);
+        if (fgTile === T.SIGN || fgTile === T.WOOD_GATE || isChestTileId(fgTile)) return canPlayerEditTile(w, tx, ty, state.player.name, state.playerUid, false);
         const it = TILE_TO_ITEM[fgTile];
         if (!it) return false;
         if (it.type === 'lock') return isLockOwnerAtTile(w, tx, ty, state.player.name, state.playerUid);
@@ -7089,6 +7223,17 @@
               return;
             }
             openGateConfigModal(tx, ty);
+            return;
+          }
+          if (isChestTileId(w.fg[ty][tx])) {
+            if (!canPlayerEditTile(w, tx, ty, state.player.name, state.playerUid, false)) {
+              const owner = getTileLockOwner(w, tx, ty) || 'Dünya Sahibi';
+              SFX.hurt();
+              spawnParticles(tx * TILE + 16, ty * TILE + 16, '#ef4444', 8);
+              showToast(`🔒 Bu sandığı sadece dünya sahibi ve adminler (${owner}) açabilir!`);
+              return;
+            }
+            openChestModal(tx, ty);
             return;
           }
           const tree = w.trees[key];
@@ -7253,6 +7398,20 @@
               w.fg[ty][tx] = T.AIR;
               if (fgTile === T.SIGN) delete w.signs[key];
               if (fgTile === T.WOOD_GATE && w.gates) { delete w.gates[key]; delete state.gateAnimMap[key]; }
+              if (isChestTileId(fgTile)) {
+                const stored = (w.chests && Array.isArray(w.chests[key])) ? w.chests[key].slice() : [];
+                if (w.chests) delete w.chests[key];
+                if (state.activeChestModal && state.activeChestModal.key === key) {
+                  closeAllModals();
+                }
+                if (stored.length > 0 && !NET.connected) {
+                  for (const entry of stored) {
+                    if (entry && entry.id && entry.count > 0 && ITEMS[entry.id]) {
+                      spawnDrop(tx, ty, 'item', entry.id, entry.count);
+                    }
+                  }
+                }
+              }
               SFX.break();
               spawnGtPuff(tx * TILE + 16, ty * TILE + 16, 'break');
 
@@ -11094,6 +11253,11 @@
                   state.activeGateModal = null;
                   document.getElementById('modal-gate-config')?.classList.remove('open');
                 }
+                if (w.chests) delete w.chests[tk];
+                if (state.activeChestModal && state.activeChestModal.key === tk) {
+                  closeChestState();
+                  document.getElementById('modal-chest')?.classList.remove('open');
+                }
                 if (state.editingSignKey === tk) {
                   state.editingSignKey = null;
                   document.getElementById('modal-sign')?.classList.remove('open');
@@ -11107,6 +11271,20 @@
               if ('lockOwner' in msg) { w.lockOwner = msg.lockOwner; updateTopHud(); }
               if ('lockType' in msg) { w.lockType = msg.lockType; updateTopHud(); }
               if (Array.isArray(msg.locks)) w.locks = msg.locks;
+            }
+          } else if (msg.type === 'chest_updated' && msg.worldName === state.worldName) {
+            const w = getWorld();
+            if (w) {
+              if (!w.chests || typeof w.chests !== 'object') w.chests = {};
+              const ck = `${msg.tx},${msg.ty}`;
+              if (Array.isArray(msg.items) && msg.items.length > 0) w.chests[ck] = msg.items;
+              else delete w.chests[ck];
+              if (state.activeChestModal && state.activeChestModal.key === ck) {
+                if (state.selectedChestSlot >= (w.chests[ck] ? w.chests[ck].length : 0)) {
+                  state.selectedChestSlot = -1;
+                }
+                renderChestModal();
+              }
             }
           } else if (msg.type === 'tree_updated' && msg.worldName === state.worldName) {
             const w = getWorld();
@@ -12301,16 +12479,274 @@
         if (typeof window._stopTouchPunch === 'function') window._stopTouchPunch();
       }
 
+      const _chestIconUrlCache = {};
+      function getChestItemIconUrl(itemId) {
+        if (_chestIconUrlCache[itemId]) return _chestIconUrlCache[itemId];
+        const it = ITEMS[itemId];
+        if (!it) return '';
+        const spr = spriteCache['item_' + itemId]
+          || (it.tile !== undefined ? spriteCache['tile_' + it.tile] : null)
+          || spriteCache['seed_' + itemId];
+        if (spr && typeof spr.toDataURL === 'function') {
+          try {
+            const url = spr.toDataURL();
+            _chestIconUrlCache[itemId] = url;
+            return url;
+          } catch (e) {}
+        }
+        return '';
+      }
+
+      function closeChestState() {
+        state.activeChestModal = null;
+        state.selectedChestSlot = -1;
+      }
+
+      function openChestModal(tx, ty) {
+        const w = getWorld();
+        if (!w) return;
+        const fgTile = w.fg[ty] && w.fg[ty][tx];
+        if (!isChestTileId(fgTile)) return;
+        const key = `${tx},${ty}`;
+        state.activeChestModal = { tx, ty, key, tileId: fgTile };
+        state.selectedChestSlot = -1;
+        SFX.splice();
+        renderChestModal();
+        openModal('modal-chest');
+      }
+
+      function depositToActiveChest(itemId, amount) {
+        const ctxModal = state.activeChestModal;
+        const w = getWorld();
+        if (!ctxModal || !w) return;
+        if (itemId === 'fist' || itemId === 'wrench') {
+          showToast('⚠️ Yumruk ve Anahtar sandığa konulamaz.');
+          return;
+        }
+        const have = state.inventory[itemId] || 0;
+        if (have <= 0) return;
+        const req = Math.floor(Number(amount));
+        if (!Number.isFinite(req) || req <= 0) {
+          showToast('⚠️ Geçerli bir miktar yaz (en az 1).');
+          return;
+        }
+        const sendAmt = Math.min(have, req);
+        if (NET.connected) {
+          SFX.place();
+          NET.send({ type: 'chest_deposit', tx: ctxModal.tx, ty: ctxModal.ty, itemId, amount: sendAmt });
+          return;
+        }
+        let toMove = sendAmt;
+        const list = getChestItems(w, ctxModal.key);
+        let moved = 0;
+        for (const slot of list) {
+          if (toMove <= 0) break;
+          if (slot.id === itemId && slot.count < CHEST_MAX_STACK) {
+            const add = Math.min(toMove, CHEST_MAX_STACK - slot.count);
+            slot.count += add; toMove -= add; moved += add;
+          }
+        }
+        while (toMove > 0 && list.length < CHEST_MAX_SLOTS) {
+          const add = Math.min(toMove, CHEST_MAX_STACK);
+          list.push({ id: itemId, count: add });
+          toMove -= add; moved += add;
+        }
+        if (moved <= 0) {
+          showToast('📦 Sandık dolu! (40/40 slot sınırına ulaşıldı)');
+          SFX.hurt();
+          return;
+        }
+        state.inventory[itemId] -= moved;
+        if (state.inventory[itemId] <= 0) {
+          delete state.inventory[itemId];
+          if (state.selectedItem === itemId) state.selectedItem = 'fist';
+        }
+        SFX.place();
+        renderInventory();
+        updateTopHud();
+        renderChestModal();
+      }
+
+      function withdrawFromActiveChest(slotIdx, amount) {
+        const ctxModal = state.activeChestModal;
+        const w = getWorld();
+        if (!ctxModal || !w) return;
+        const list = getChestItems(w, ctxModal.key);
+        const entry = list[slotIdx];
+        if (!entry || entry.count <= 0) return;
+        const req = Math.floor(Number(amount));
+        if (!Number.isFinite(req) || req <= 0) {
+          showToast('⚠️ Geçerli bir miktar yaz (en az 1).');
+          return;
+        }
+        const curHave = state.inventory[entry.id] || 0;
+        const freeSpace = Math.max(0, MAX_ITEM_STACK - curHave);
+        if (freeSpace <= 0) {
+          showToast(`🎒 Çantanda ${ITEMS[entry.id].name} zaten dolu (${MAX_ITEM_STACK}/${MAX_ITEM_STACK})!`);
+          SFX.hurt();
+          return;
+        }
+        const take = Math.min(entry.count, req, freeSpace);
+        if (NET.connected) {
+          SFX.place();
+          NET.send({ type: 'chest_withdraw', tx: ctxModal.tx, ty: ctxModal.ty, slotIndex: slotIdx, amount: take });
+          return;
+        }
+        addInv(entry.id, take);
+        entry.count -= take;
+        if (entry.count <= 0) {
+          list.splice(slotIdx, 1);
+          state.selectedChestSlot = -1;
+        }
+        SFX.place();
+        renderInventory();
+        updateTopHud();
+        renderChestModal();
+      }
+
+      function renderChestModal() {
+        const ctxModal = state.activeChestModal;
+        const w = getWorld();
+        if (!ctxModal || !w) return;
+        const itMeta = TILE_TO_ITEM[ctxModal.tileId];
+        const list = getChestItems(w, ctxModal.key);
+        const titleEl = document.getElementById('chest-modal-title');
+        const slotPill = document.getElementById('chest-slot-pill');
+        const permPill = document.getElementById('chest-perm-pill');
+        const posPill = document.getElementById('chest-pos-pill');
+        if (titleEl) titleEl.textContent = `🧰 ${itMeta ? itMeta.name : 'Sandık'} — 40 Slot`;
+        if (slotPill) slotPill.textContent = `${list.length} / ${CHEST_MAX_SLOTS} Slot`;
+        const isOwner = w.lockOwnerId ? (w.lockOwnerId === state.playerUid) : (w.lockOwner === state.player.name);
+        if (permPill) permPill.textContent = isOwner ? '👑 Dünya Sahibi' : '🛡️ Admin';
+        if (posPill) posPill.textContent = `Konum: ${ctxModal.tx}, ${ctxModal.ty}`;
+
+        const grid = document.getElementById('chest-grid');
+        if (grid) {
+          grid.innerHTML = '';
+          for (let i = 0; i < CHEST_MAX_SLOTS; i++) {
+            const entry = list[i];
+            const cell = document.createElement('div');
+            cell.className = 'chest-slot' + (entry ? ' filled' : '') + (state.selectedChestSlot === i ? ' selected' : '');
+            const num = document.createElement('span');
+            num.className = 'cs-num';
+            num.textContent = String(i + 1);
+            cell.appendChild(num);
+            if (entry && ITEMS[entry.id]) {
+              const url = getChestItemIconUrl(entry.id);
+              if (url) {
+                const img = document.createElement('img');
+                img.src = url;
+                img.alt = ITEMS[entry.id].name;
+                cell.appendChild(img);
+              }
+              const cnt = document.createElement('span');
+              cnt.className = 'cs-cnt';
+              cnt.textContent = String(entry.count);
+              cell.appendChild(cnt);
+              cell.title = `${ITEMS[entry.id].name} (x${entry.count}) — Tıkla: miktar yaz | Çift tıkla: hepsini al`;
+              cell.addEventListener('click', () => {
+                state.selectedChestSlot = (state.selectedChestSlot === i) ? -1 : i;
+                renderChestModal();
+              });
+              cell.addEventListener('dblclick', () => withdrawFromActiveChest(i, entry.count));
+            }
+            grid.appendChild(cell);
+          }
+        }
+
+        const bar = document.getElementById('chest-action-bar');
+        if (bar) {
+          const selEntry = (state.selectedChestSlot >= 0) ? list[state.selectedChestSlot] : null;
+          if (selEntry && ITEMS[selEntry.id]) {
+            bar.innerHTML = `<div><strong>${ITEMS[selEntry.id].name}</strong> <span style="color:#fde68a;">(x${selEntry.count})</span></div>
+              <div class="chest-action-btns">
+                <input id="chest-wd-qty" class="chest-qty-input" type="number" min="1" max="${selEntry.count}" value="1" title="Alınacak miktar">
+                <button id="chest-wd-btn" class="chest-btn primary" type="button">Al</button>
+                <button id="chest-wd-all" class="chest-btn" type="button">Hepsi</button>
+              </div>`;
+            const wdInput = document.getElementById('chest-wd-qty');
+            const doWd = () => {
+              const val = Math.max(1, Math.min(selEntry.count, parseInt(wdInput?.value, 10) || 1));
+              withdrawFromActiveChest(state.selectedChestSlot, val);
+            };
+            wdInput?.addEventListener('keydown', (ev) => {
+              ev.stopPropagation();
+              if (ev.key === 'Enter') doWd();
+            });
+            document.getElementById('chest-wd-btn')?.addEventListener('click', doWd);
+            document.getElementById('chest-wd-all')?.addEventListener('click', () => withdrawFromActiveChest(state.selectedChestSlot, selEntry.count));
+          } else {
+            bar.innerHTML = '<span style="color:#94a3b8;">Çekmek için sandıktan bir eşyaya tıkla, sonra miktar yazıp <strong>Al</strong> de.</span>';
+          }
+        }
+
+        const bpList = document.getElementById('chest-bp-list');
+        const q = (document.getElementById('chest-bp-search')?.value || '').trim().toLowerCase();
+        if (bpList) {
+          bpList.innerHTML = '';
+          const invEntries = Object.entries(state.inventory)
+            .filter(([id, cnt]) => cnt > 0 && id !== 'fist' && id !== 'wrench' && ITEMS[id])
+            .filter(([id]) => !q || ITEMS[id].name.toLowerCase().includes(q) || id.toLowerCase().includes(q))
+            .sort((a, b) => ITEMS[a[0]].name.localeCompare(ITEMS[b[0]].name, 'tr'));
+          if (invEntries.length === 0) {
+            bpList.innerHTML = '<div style="padding:12px;text-align:center;color:#94a3b8;font-size:11.5px;">Uygun eşya bulunamadı.</div>';
+          } else {
+            for (const [id, cnt] of invEntries) {
+              const row = document.createElement('div');
+              row.className = 'chest-bp-row';
+              const url = getChestItemIconUrl(id);
+              row.innerHTML = `<div class="chest-bp-info">
+                  ${url ? `<img src="${url}" alt="">` : ''}
+                  <div style="min-width:0;">
+                    <div class="chest-bp-name">${ITEMS[id].name}</div>
+                    <div class="chest-bp-cnt">Çantada: ${cnt}</div>
+                  </div>
+                </div>
+                <div class="chest-action-btns">
+                  <input class="chest-qty-input" type="number" min="1" max="${cnt}" value="1" title="Konulacak miktar">
+                  <button class="chest-btn green" type="button" data-dep-custom="1">Koy</button>
+                  <button class="chest-btn" type="button" data-dep-all="1">Hepsi</button>
+                </div>`;
+              const qtyInput = row.querySelector('.chest-qty-input');
+              const doDep = () => {
+                const val = Math.max(1, Math.min(cnt, parseInt(qtyInput?.value, 10) || 1));
+                depositToActiveChest(id, val);
+              };
+              qtyInput?.addEventListener('click', (ev) => ev.stopPropagation());
+              qtyInput?.addEventListener('dblclick', (ev) => ev.stopPropagation());
+              qtyInput?.addEventListener('keydown', (ev) => {
+                ev.stopPropagation();
+                if (ev.key === 'Enter') doDep();
+              });
+              row.querySelector('[data-dep-custom]')?.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                doDep();
+              });
+              row.querySelector('[data-dep-all]')?.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                depositToActiveChest(id, cnt);
+              });
+              bpList.appendChild(row);
+            }
+          }
+        }
+      }
+
       function closeAllModals() {
         document.querySelectorAll('.modal-backdrop').forEach((m) => m.classList.remove('open'));
         state.activeLockModal = null;
         state.activeGateModal = null;
         state.editingSignKey = null;
+        closeChestState();
       }
 
       function openModal(id) {
         clearHeldInputs();
-        closeAllModals();
+        document.querySelectorAll('.modal-backdrop').forEach((m) => m.classList.remove('open'));
+        if (id !== 'modal-lock-admin') state.activeLockModal = null;
+        if (id !== 'modal-gate-config') state.activeGateModal = null;
+        if (id !== 'modal-sign') state.editingSignKey = null;
+        if (id !== 'modal-chest') closeChestState();
         if (id === 'modal-shop') renderShop();
         if (id === 'modal-wardrobe') renderWardrobe();
         if (id === 'modal-recipes') renderRecipes();
@@ -13406,6 +13842,11 @@
         buildSprites();
         resizeCanvas();
         setupListeners();
+        const _chestBpSearch = document.getElementById('chest-bp-search');
+        if (_chestBpSearch) {
+          _chestBpSearch.addEventListener('input', () => renderChestModal());
+          _chestBpSearch.addEventListener('keydown', (ev) => ev.stopPropagation());
+        }
 
         if (!loadGame()) {
           state.worlds['START'] = generateWorld('START');

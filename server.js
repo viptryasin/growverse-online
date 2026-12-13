@@ -293,6 +293,8 @@ function scheduleAccountsSave() {
 }
 
 const MAX_ITEM_STACK = 300;
+const CHEST_TILE_IDS = new Set([311, 323, 335, 347, 359, 371, 383, 395, 407, 419]);
+const CHEST_MAX_SLOTS = 40;
 const EQUIP_SLOTS = ['head', 'hair', 'face', 'shirt', 'pants', 'back', 'hand', 'feet'];
 
 function createDefaultProfile() {
@@ -547,6 +549,24 @@ function sanitizeLoadedWorld(k, w) {
   if (!w.signs || typeof w.signs !== 'object' || Array.isArray(w.signs)) w.signs = {};
   if (!w.trees || typeof w.trees !== 'object' || Array.isArray(w.trees)) w.trees = {};
   if (!w.gates || typeof w.gates !== 'object' || Array.isArray(w.gates)) w.gates = {};
+  if (!w.chests || typeof w.chests !== 'object' || Array.isArray(w.chests)) w.chests = {};
+  else {
+    const cleanChests = {};
+    for (const [ck, rawArr] of Object.entries(w.chests)) {
+      if (!Array.isArray(rawArr)) continue;
+      const cleanArr = [];
+      for (const entry of rawArr) {
+        if (!entry || typeof entry !== 'object') continue;
+        const eid = String(entry.id || '');
+        const ecnt = Math.min(MAX_ITEM_STACK, Math.max(0, entry.count | 0));
+        if (!eid || eid === 'fist' || eid === 'wrench' || ecnt <= 0 || !CATALOG.ITEMS_META[eid]) continue;
+        cleanArr.push({ id: eid, count: ecnt });
+        if (cleanArr.length >= 40) break;
+      }
+      if (cleanArr.length > 0) cleanChests[ck] = cleanArr;
+    }
+    w.chests = cleanChests;
+  }
   if (typeof w.weather !== 'string' || !w.weather) w.weather = 'sunny';
   if (!Number.isInteger(w.spawnX) || w.spawnX < 0 || w.spawnX >= WORLD_W) w.spawnX = Math.floor(WORLD_W / 2);
   if (!Number.isInteger(w.spawnY) || w.spawnY < 0 || w.spawnY >= WORLD_H) w.spawnY = SURFACE_Y - 1;
@@ -2082,9 +2102,41 @@ async function handleMessage(client, msg) {
       cleanSignText = msg.signText.slice(0, 120);
       w.signs[`${tx},${ty}`] = cleanSignText;
     } else if (nextTileId === 0 && layer !== 'bg') {
-      delete w.signs[`${tx},${ty}`];
-      if (w.gates) delete w.gates[`${tx},${ty}`];
-      if (w.trees) delete w.trees[`${tx},${ty}`];
+      const brokenKey = `${tx},${ty}`;
+      delete w.signs[brokenKey];
+      if (w.gates) delete w.gates[brokenKey];
+      if (w.trees) delete w.trees[brokenKey];
+      if (CHEST_TILE_IDS.has(curLayerTile) && w.chests && Array.isArray(w.chests[brokenKey])) {
+        const storedEntries = w.chests[brokenKey].slice();
+        delete w.chests[brokenKey];
+        if (storedEntries.length > 0) {
+          if (!worldDrops.has(client.worldName)) worldDrops.set(client.worldName, new Map());
+          const dropMap = worldDrops.get(client.worldName);
+          let idxDrop = 0;
+          for (const entry of storedEntries) {
+            if (!entry || !entry.id || (entry.count | 0) <= 0 || !CATALOG.ITEMS_META[entry.id]) continue;
+            const dId = 'd' + (nextDropId++);
+            const jitterX = ((idxDrop % 5) - 2) * 3;
+            const dropObj = {
+              netDropId: dId,
+              x: tx * 32 + 16 + jitterX,
+              y: ty * 32 + 16,
+              landTx: tx,
+              landTy: ty,
+              vx: jitterX * 8,
+              vy: -75 - (idxDrop % 3) * 18,
+              kind: 'item',
+              itemId: entry.id,
+              amount: Math.min(MAX_ITEM_STACK, entry.count | 0),
+              noVacuum: true,
+              createdAt: Date.now()
+            };
+            dropMap.set(dId, dropObj);
+            broadcastToWorld(client.worldName, { type: 'drop_spawned', drop: dropObj });
+            idxDrop++;
+          }
+        }
+      }
     }
 
     // Server-authoritative weather: placing, toggling by punch, or breaking a weather machine
@@ -2290,6 +2342,90 @@ async function handleMessage(client, msg) {
       worldName: client.worldName,
       tx, ty,
       ownerOnly
+    });
+    return;
+  }
+
+  if (msg.type === 'chest_deposit' || msg.type === 'chest_withdraw') {
+    if (!client.authed || !client.worldName) return;
+    const accChest = findAccountByUid(client.uid);
+    if (!accChest) return;
+    const profChest = ensureProfile(accChest);
+    const w = getOrCreateWorld(client.worldName);
+    const tx = msg.tx | 0;
+    const ty = msg.ty | 0;
+    if (tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return;
+    const tileId = (w.fg[ty] && w.fg[ty][tx]) || 0;
+    if (!CHEST_TILE_IDS.has(tileId)) return;
+    if (!isWithinTileReach(client, tx, ty, 260)) return;
+    if (!canEditTileServer(w, tx, ty, client, false)) {
+      sendTo(client, { type: 'shop_error', message: '🔒 Bu sandığı sadece dünya sahibi ve adminler açabilir!' });
+      return;
+    }
+    if (!w.chests || typeof w.chests !== 'object') w.chests = {};
+    const cKey = `${tx},${ty}`;
+    if (!Array.isArray(w.chests[cKey])) w.chests[cKey] = [];
+    const list = w.chests[cKey];
+
+    if (msg.type === 'chest_deposit') {
+      const itemId = String(msg.itemId || '').slice(0, 48);
+      const req = Math.max(1, Math.min(MAX_ITEM_STACK, msg.amount | 0));
+      if (!itemId || itemId === 'fist' || itemId === 'wrench' || !CATALOG.ITEMS_META[itemId]) return;
+      const have = profChest.inventory[itemId] || 0;
+      if (have <= 0) {
+        sendProfileSync(client, accChest);
+        return;
+      }
+      let toMove = Math.min(have, req);
+      let moved = 0;
+      for (const slot of list) {
+        if (toMove <= 0) break;
+        if (slot.id === itemId && slot.count < MAX_ITEM_STACK) {
+          const add = Math.min(toMove, MAX_ITEM_STACK - slot.count);
+          slot.count += add;
+          toMove -= add;
+          moved += add;
+        }
+      }
+      while (toMove > 0 && list.length < CHEST_MAX_SLOTS) {
+        const add = Math.min(toMove, MAX_ITEM_STACK);
+        list.push({ id: itemId, count: add });
+        toMove -= add;
+        moved += add;
+      }
+      if (moved <= 0) {
+        sendTo(client, { type: 'shop_error', message: '📦 Sandık dolu! (40/40 slot sınırına ulaşıldı)' });
+        return;
+      }
+      addProfileInv(accChest, itemId, -moved);
+      sendProfileSync(client, accChest);
+    } else {
+      const slotIndex = msg.slotIndex | 0;
+      const req = Math.max(1, Math.min(MAX_ITEM_STACK, msg.amount | 0));
+      if (slotIndex < 0 || slotIndex >= list.length) return;
+      const entry = list[slotIndex];
+      if (!entry || !entry.id || entry.count <= 0 || !CATALOG.ITEMS_META[entry.id]) return;
+      const curHave = profChest.inventory[entry.id] || 0;
+      const freeSpace = Math.max(0, MAX_ITEM_STACK - curHave);
+      if (freeSpace <= 0) {
+        sendTo(client, { type: 'shop_error', message: `🎒 Çantanda bu eşya zaten dolu (${MAX_ITEM_STACK}/${MAX_ITEM_STACK})!` });
+        return;
+      }
+      const take = Math.min(entry.count, req, freeSpace);
+      addProfileInv(accChest, entry.id, take);
+      entry.count -= take;
+      if (entry.count <= 0) list.splice(slotIndex, 1);
+      sendProfileSync(client, accChest);
+    }
+
+    if (list.length === 0) delete w.chests[cKey];
+    w._modified = true;
+    dirty = true;
+    broadcastToWorld(client.worldName, {
+      type: 'chest_updated',
+      worldName: client.worldName,
+      tx, ty,
+      items: w.chests[cKey] || []
     });
     return;
   }
