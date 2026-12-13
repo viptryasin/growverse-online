@@ -5887,6 +5887,7 @@
         if (!w.locks) w.locks = [];
         if (!w.signs) w.signs = {};
         if (!w.gates || typeof w.gates !== 'object') w.gates = {};
+        if (state.pickingAdminFor) stopAdminPickMode(false);
         state.gateAnimMap = {};
         state.tileSwayMap = {};
         state.trailBeams = [];
@@ -5898,7 +5899,10 @@
         respawnPlayer(false);
         updateTopHud();
         saveGame();
-        if (NET.connected) NET.send({ type: 'join_world', worldName: clean, name: state.player.name, uid: state.playerUid, equipped: state.equipped, skinTone: state.skinTone });
+        if (NET.connected) {
+          state.worldLoading = true;
+          NET.send({ type: 'join_world', worldName: clean, name: state.player.name, uid: state.playerUid, equipped: state.equipped, skinTone: state.skinTone });
+        }
       }
 
       function damagePlayer(amount, deathMsg) {
@@ -5933,9 +5937,12 @@
 
       function respawnPlayer(playSound = true) {
         const w = getWorld();
+        if (!w) return;
         state.player.x = w.spawnX * TILE + (TILE - state.player.w) / 2;
         state.player.y = w.spawnY * TILE + (TILE - state.player.h);
         state.player.vx = 0; state.player.vy = 0;
+        state.player.hp = state.player.maxHp;
+        state.player.deadUntil = 0;
         if (playSound) SFX.place();
       }
 
@@ -6131,6 +6138,7 @@
         openModal('modal-mobile-item-action');
       }
       function performDropItem(id, requestedQty) {
+        if (!inWorld || state.worldLoading) return;
         if (!id || id === 'fist' || id === 'wrench') return;
         const owned = state.inventory[id] || 0;
         if (owned <= 0) return;
@@ -6141,10 +6149,18 @@
           state.selectedItem = 'fist';
         }
         const p = state.player;
-        const dx = p.x + p.w / 2 + (p.facing || 1) * 24;
-        const dy = p.y + p.h / 2 - 4;
-        const vx = (p.facing || 1) * 95;
+        const w = getWorld();
+        let dx = p.x + p.w / 2 + (p.facing || 1) * 24;
+        let dy = p.y + p.h / 2 - 4;
+        let vx = (p.facing || 1) * 95;
         const vy = -110;
+        const dtx = Math.max(0, Math.min(WORLD_W - 1, Math.floor(dx / TILE)));
+        const dty = Math.max(0, Math.min(WORLD_H - 1, Math.floor(dy / TILE)));
+        if (w && w.fg[dty] && isSolid(w.fg[dty][dtx])) {
+          dx = p.x + p.w / 2;
+          dy = p.y + p.h / 2 - 4;
+          vx = 0;
+        }
         if (NET.connected) {
           NET.send({ type: 'drop_spawn', itemId: id, amount: qty, x: dx, y: dy, vx, vy });
         } else {
@@ -6627,7 +6643,7 @@
           b.className = 'preset-btn';
           const lockMark = w && w.lockOwner ? ' 🔒' : '';
           b.textContent = n + lockMark + (n === state.worldName ? ' •' : '');
-          b.addEventListener('click', () => { enterWorld(n); closeAllModals(); });
+          b.addEventListener('click', () => { enterWorldFromLobby(n); });
           wrap.appendChild(b);
         });
       }
@@ -6636,6 +6652,9 @@
       // 10. WORLD INTERACTION (PUNCH, PLACE, PLANT, SPLICE, LOCKS, WEATHER)
       // ============================================================
       function spawnParticles(wx, wy, color, count = 7) {
+        if (state.particles.length > 220) {
+          state.particles.splice(0, state.particles.length - 200);
+        }
         for (let i = 0; i < count; i++) {
           state.particles.push({
             x: wx, y: wy,
@@ -6662,6 +6681,7 @@
       }
 
       function spawnFloatingText(wx, wy, text, color, size) {
+        if (state.floatingTexts.length > 40) state.floatingTexts.shift();
         state.floatingTexts.push({ x: wx, y: wy, text, color: color || '#fff', size: size || 10.5, life: 1.1 });
       }
 
@@ -6796,6 +6816,7 @@
 
       function isTileOwnedByLockIndex(w, lockIdx, x, y) {
         if (!w || !Array.isArray(w.locks) || x < 0 || x >= WORLD_W || y < 0 || y >= WORLD_H) return false;
+        if (x === w.spawnX && y === w.spawnY) return false;
         const lk = w.locks[lockIdx];
         if (!lk) return false;
         const r = lk.radius || 0;
@@ -6812,6 +6833,7 @@
       }
 
       function interactAtTile(tx, ty, forcePunch) {
+        if (state.worldLoading) return;
         if (tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return;
         const p = state.player;
         const stats = getPlayerStats();
@@ -6942,6 +6964,7 @@
         const targetFgTile = w.fg[ty] && w.fg[ty][tx];
         const targetFgItem = targetFgTile ? TILE_TO_ITEM[targetFgTile] : null;
         const isLockTarget = !!(targetFgItem && targetFgItem.type === 'lock') || (sel && sel.type === 'lock');
+        if (state.worldLoading) return;
         if (!canPlayerEditTile(w, tx, ty, state.player.name, state.playerUid, isLockTarget)) {
           const owner = getLockBlockOwner(w, tx, ty) || getTileLockOwner(w, tx, ty);
           SFX.hurt();
@@ -7036,6 +7059,11 @@
             if (fgTile === T.BEDROCK) {
               SFX.punch();
               spawnParticles(tx * TILE + 16, ty * TILE + 16, '#555', 3);
+              return;
+            }
+            if (ty > 0 && w.trees && w.trees[`${tx},${ty - 1}`]) {
+              SFX.punch();
+              showToast('🌱 Üstünde ağaç varken bu blok kırılamaz!');
               return;
             }
             const itemDef = TILE_TO_ITEM[fgTile];
@@ -7203,10 +7231,6 @@
           }
           if (sel.type === 'lock' && !sel.worldLock) {
             const newRad = Number(sel.lockRadius || 0);
-            if (Math.abs(tx - w.spawnX) <= newRad && Math.abs(ty - w.spawnY) <= newRad) {
-              showToast('Alan kilidi giriş kapısının alanını kapatamaz!');
-              return;
-            }
             if (Array.isArray(w.locks) && w.locks.some((lk) => {
               if (!lk) return false;
               const isMine = lk.ownerId ? (lk.ownerId === state.playerUid) : (lk.owner && lk.owner === state.player.name);
@@ -7246,8 +7270,12 @@
             NET.sendTile('fg', tx, ty, sel.tile, { weather: w.weather });
           } else {
             SFX.place();
-            if (sel.tile === T.SIGN) w.signs[key] = 'Tabela (Düzenlemek için Anahtar ile tıkla)';
-            NET.sendTile('fg', tx, ty, sel.tile);
+            if (sel.tile === T.SIGN) {
+              w.signs[key] = 'Tabela (Düzenlemek için Anahtar ile tıkla)';
+              NET.sendTile('fg', tx, ty, sel.tile, { signText: w.signs[key] });
+            } else {
+              NET.sendTile('fg', tx, ty, sel.tile);
+            }
           }
           saveGame();
           return;
@@ -7256,7 +7284,10 @@
         // 6. PLACING BACKGROUNDS
         if (sel.type === 'bg') {
           if ((state.inventory[selId] || 0) <= 0) return;
-          if (w.bg[ty][tx] === sel.tile) return;
+          if (w.bg[ty][tx] !== T.BG_NONE) {
+            if (w.bg[ty][tx] !== sel.tile) showToast('Önce mevcut arka planı kır!');
+            return;
+          }
           w.bg[ty][tx] = sel.tile; NET.sendTile('bg', tx, ty, sel.tile);
           addInv(selId, -1);
           SFX.place();
@@ -7269,6 +7300,7 @@
       // ============================================================
       function update(dt) {
         const w = getWorld();
+        if (!w) return;
         const p = state.player;
         const st = getPlayerStats();
 
@@ -7608,7 +7640,7 @@
         // Punch hold
         if (p.punchAnim > 0) p.punchAnim = Math.max(0, p.punchAnim - dt);
         if (p.punchCooldown > 0) p.punchCooldown = Math.max(0, p.punchCooldown - dt);
-        if ((state.mouse.down || state.mouse.rightDown) && p.punchCooldown <= 0) {
+        if (!isDying && (state.mouse.down || state.mouse.rightDown) && p.punchCooldown <= 0) {
           interactAtTile(state.mouse.worldTileX, state.mouse.worldTileY, state.mouse.rightDown);
           p.punchCooldown = 0.2;
         }
@@ -7723,6 +7755,9 @@
             if (state.puffAnims[i].t >= state.puffAnims[i].dur) state.puffAnims.splice(i, 1);
           }
         }
+        if (state.particles.length > 260) state.particles.splice(0, state.particles.length - 260);
+        if (state.trailBeams.length > 80) state.trailBeams.splice(0, state.trailBeams.length - 80);
+        if (state.puffAnims && state.puffAnims.length > 60) state.puffAnims.splice(0, state.puffAnims.length - 60);
         for (let i = state.particles.length - 1; i >= 0; i--) {
           const pt = state.particles[i];
           pt.life -= dt; if (!pt.noGravity) pt.vy += 520 * dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt;
@@ -7836,6 +7871,7 @@
 
       function tryJump() {
         const p = state.player;
+        if (p.deadUntil && Date.now() < p.deadUntil) return;
         const st = getPlayerStats();
         if (p.jumpsLeft > 0) {
           const isDouble = !p.onGround;
@@ -10700,7 +10736,12 @@
             const ws = new WebSocket(url);
             this.ws = ws;
             ws.onopen = () => {
+              if (this.ws !== ws) return;
               this.connected = true;
+              this._reconnectAttempt = 0;
+              this._manualLogout = false;
+              this._kicked = false;
+              if (this._reconnectTimer) { clearTimeout(this._reconnectTimer); this._reconnectTimer = null; }
               if (this._pendingAuthSubmit) {
                 const req = this._pendingAuthSubmit;
                 this._pendingAuthSubmit = null;
@@ -10716,22 +10757,28 @@
               addChat('🌐 Online sunucuya bağlanıldı!', 'good');
             };
             ws.onmessage = (ev) => {
+              if (this.ws !== ws) return;
               let msg;
               try { msg = JSON.parse(ev.data); } catch (_) { return; }
               this.onMessage(msg);
             };
             ws.onclose = () => {
+              if (this.ws !== ws) return;
               const hadPendingAuth = Boolean(this._pendingAuthSubmit);
               this._pendingAuthSubmit = null;
               this.connected = false;
               this.authed = false;
+              state.worldLoading = false;
               remotePlayers.clear();
               this.updatePill();
+              const canAutoReconnect = !this._manualLogout && !this._kicked && !isTitleScreenOpen() && navigator.onLine !== false && (this._reconnectAttempt || 0) < 5;
               if (!isTitleScreenOpen()) {
                 const errEl = document.getElementById('auth-error');
                 if (errEl) {
                   if (hadPendingAuth) {
-                    errEl.textContent = 'Sunucuya bağlanılamadı! Çevrimdışı oynanamaz; sunucunun (BASLAT.bat / node server.js) çalıştığından emin ol.';
+                    errEl.textContent = 'Sunucuya bağlanılamadı! Çevrimdışı oynanamaz; sunucunun çalıştığından emin ol.';
+                  } else if (canAutoReconnect) {
+                    errEl.textContent = 'Sunucu bağlantısı kesildi. Otomatik yeniden bağlanılıyor...';
                   } else if (!errEl.textContent || errEl.textContent === 'Sunucuya bağlanılıyor...') {
                     errEl.textContent = 'Sunucu bağlantısı kesildi. Çevrimdışı oynanamaz; tekrar giriş yap veya yeniden bağlan.';
                   }
@@ -10740,8 +10787,18 @@
                 closeWorldLobby();
                 openAuthOverlay();
               }
+              if (canAutoReconnect && !hadPendingAuth) {
+                const delay = Math.min(10000, 2000 * Math.pow(2, this._reconnectAttempt || 0));
+                this._reconnectAttempt = (this._reconnectAttempt || 0) + 1;
+                if (this._reconnectTimer) clearTimeout(this._reconnectTimer);
+                this._reconnectTimer = setTimeout(() => {
+                  this._reconnectTimer = null;
+                  if (!this.connected && !this._manualLogout && !this._kicked) this.connect();
+                }, delay);
+              }
             };
             ws.onerror = () => {
+              if (this.ws !== ws) return;
               const hadPendingAuth = Boolean(this._pendingAuthSubmit);
               this._pendingAuthSubmit = null;
               this.connected = false;
@@ -10768,6 +10825,7 @@
                 }
                 this.connected = false;
                 this.authed = false;
+                state.worldLoading = false;
                 remotePlayers.clear();
                 this.updatePill();
                 setInWorldState(false);
@@ -10777,6 +10835,12 @@
                 openAuthOverlay();
               };
               window.addEventListener('offline', forceDisconnectNow);
+              window.addEventListener('online', () => {
+                if (!this.connected && !this._manualLogout && !this._kicked && !isTitleScreenOpen()) {
+                  this._reconnectAttempt = 0;
+                  this.connect();
+                }
+              });
               window.addEventListener('pagehide', () => {
                 if (this.ws && this.ws.readyState === 1) {
                   try { this.ws.close(1000, 'pagehide'); } catch (_) {}
@@ -10808,6 +10872,9 @@
               if (!msg.world.gates || typeof msg.world.gates !== 'object') msg.world.gates = {};
               state.worlds[msg.worldName] = msg.world;
               state.worldName = msg.worldName;
+              state.worldLoading = false;
+              state.damageMap = {};
+              state.gateAnimMap = {};
               respawnPlayer(false);
               updateTopHud();
             }
@@ -10854,7 +10921,27 @@
               if (msg.layer === 'bg') w.bg[msg.ty][msg.tx] = msg.tileId;
               else w.fg[msg.ty][msg.tx] = msg.tileId;
               if (typeof msg.signText === 'string') w.signs[`${msg.tx},${msg.ty}`] = msg.signText;
-              else if (msg.tileId === 0 && msg.layer !== 'bg') { delete w.signs[`${msg.tx},${msg.ty}`]; if (w.gates) delete w.gates[`${msg.tx},${msg.ty}`]; delete state.gateAnimMap[`${msg.tx},${msg.ty}`]; }
+              else if (msg.tileId === 0 && msg.layer !== 'bg') {
+                const tk = `${msg.tx},${msg.ty}`;
+                delete w.signs[tk];
+                if (w.gates) delete w.gates[tk];
+                delete state.gateAnimMap[tk];
+                if (state.activeLockModal && state.activeLockModal.tx === msg.tx && state.activeLockModal.ty === msg.ty) {
+                  state.activeLockModal = null;
+                  document.getElementById('modal-lock-admin')?.classList.remove('open');
+                }
+                if (state.activeGateModal && state.activeGateModal.tx === msg.tx && state.activeGateModal.ty === msg.ty) {
+                  state.activeGateModal = null;
+                  document.getElementById('modal-gate-config')?.classList.remove('open');
+                }
+                if (state.editingSignKey === tk) {
+                  state.editingSignKey = null;
+                  document.getElementById('modal-sign')?.classList.remove('open');
+                }
+                if (state.pickingAdminFor && state.pickingAdminFor.tx === msg.tx && state.pickingAdminFor.ty === msg.ty) {
+                  stopAdminPickMode(false);
+                }
+              }
               if (msg.weather) { w.weather = msg.weather; updateTopHud(); }
               if ('lockOwnerId' in msg) { w.lockOwnerId = msg.lockOwnerId; }
               if ('lockOwner' in msg) { w.lockOwner = msg.lockOwner; updateTopHud(); }
@@ -10930,7 +11017,16 @@
             const reason = msg.reason || 'Bu hesap başka bir cihazda oyunda olduğu için bağlantın kapatıldı.';
             pendingAuthCreds = null;
             remotePlayers.clear();
+            NET._kicked = true;
+            if (NET._reconnectTimer) { clearTimeout(NET._reconnectTimer); NET._reconnectTimer = null; }
             NET.connected = false;
+            NET.authed = false;
+            state.worldLoading = false;
+            clearHeldInputs();
+            if (state.pickingAdminFor) stopAdminPickMode(false);
+            setInWorldState(false);
+            closeAllModals();
+            closeWorldLobby();
             NET.updatePill();
             if (NET.ws) { try { NET.ws.close(); } catch (_) {} }
             const errEl = document.getElementById('auth-error');
@@ -10984,6 +11080,16 @@
                 renderGateConfigModal();
               }
               saveGame();
+            }
+          } else if (msg.type === 'world_locks_updated' && msg.worldName === state.worldName) {
+            const w = getWorld();
+            if (w) {
+              if ('lockOwner' in msg) w.lockOwner = msg.lockOwner;
+              if ('lockOwnerId' in msg) w.lockOwnerId = msg.lockOwnerId;
+              if ('lockType' in msg) w.lockType = msg.lockType;
+              if (Array.isArray(msg.lockAdmins)) w.lockAdmins = msg.lockAdmins;
+              if (Array.isArray(msg.locks)) w.locks = msg.locks;
+              updateTopHud();
             }
           } else if (msg.type === 'lock_admins_updated' && msg.worldName === state.worldName) {
             const w = getWorld();
@@ -11040,7 +11146,7 @@
           }
         },
         sendMoveNow() {
-          if (!this.connected) return;
+          if (!this.connected || state.worldLoading) return;
           this.lastMoveSent = performance.now();
           const p = state.player;
           this.send({
@@ -11337,10 +11443,10 @@
       }
 
       function render() {
+        const w = getWorld();
+        if (!w) return;
         const now = Date.now();
         drawSkyAndWeather(now);
-
-        const w = getWorld();
         const z = state.camera.zoom || 1;
         const viewW = canvas.width / z;
         const viewH = canvas.height / z;
@@ -11769,12 +11875,13 @@
 
           // Lock range preview when holding SL, BL, or HL (wraps around existing other-player locks)
           const selItem = ITEMS[state.selectedItem];
-          if (selItem && selItem.type === 'lock' && selItem.lockRadius && inReach && canPlayerEditTile(w, mtx, mty, state.player.name)) {
+          if (selItem && selItem.type === 'lock' && selItem.lockRadius && inReach && canPlayerEditTile(w, mtx, mty, state.player.name, state.playerUid, true)) {
             const pr = selItem.lockRadius;
             const minX = Math.max(0, mtx - pr), maxX = Math.min(WORLD_W - 1, mtx + pr);
             const minY = Math.max(0, mty - pr), maxY = Math.min(WORLD_H - 1, mty + pr);
             const isPrevOwned = (px, py) => {
               if (px < minX || px > maxX || py < minY || py > maxY) return false;
+              if (px === w.spawnX && py === w.spawnY) return false;
               return canPlayerEditTile(w, px, py, state.player.name, state.playerUid);
             };
             const pPath = new Path2D();
@@ -11966,11 +12073,24 @@
         openModal('modal-lock-admin');
       }
 
+      function clearHeldInputs() {
+        state.keys.left = false;
+        state.keys.right = false;
+        state.keys.jump = false;
+        state.mouse.down = false;
+        state.mouse.rightDown = false;
+        if (typeof window._stopTouchPunch === 'function') window._stopTouchPunch();
+      }
+
       function closeAllModals() {
         document.querySelectorAll('.modal-backdrop').forEach((m) => m.classList.remove('open'));
+        state.activeLockModal = null;
+        state.activeGateModal = null;
+        state.editingSignKey = null;
       }
 
       function openModal(id) {
+        clearHeldInputs();
         closeAllModals();
         if (id === 'modal-shop') renderShop();
         if (id === 'modal-wardrobe') renderWardrobe();
@@ -11994,8 +12114,14 @@
             addChat(`Elmas: ${state.gems} 💎 | WL: ${state.inventory.world_lock || 0} | DL: ${state.inventory.diamond_lock || 0}`, 'good');
           } else if (cmd === 'clear') {
             document.getElementById('chat-log').innerHTML = '';
+          } else if (cmd === 'giveall') {
+            if (NET.connected && NET.authed) {
+              NET.send({ type: 'admin_giveall' });
+            } else {
+              addChat('Bu komut için sunucuya bağlı olmalısın.', 'warn');
+            }
           } else if (cmd === 'warp' && parts[1]) {
-            enterWorld(parts[1]);
+            enterWorldFromLobby(parts[1]);
           } else if (cmd === 'name' && parts[1]) {
             if (NET.connected) {
               addChat('Online modda isim değiştirmek için Mağaza > İsim Değiştirme kartını kullan.', 'warn');
@@ -12023,17 +12149,9 @@
       }
 
       function setupListeners() {
-        const clearAllInputs = () => {
-          state.keys.left = false;
-          state.keys.right = false;
-          state.keys.jump = false;
-          state.mouse.down = false;
-          state.mouse.rightDown = false;
-          if (typeof window._stopTouchPunch === 'function') window._stopTouchPunch();
-        };
-        window.addEventListener('blur', clearAllInputs);
+        window.addEventListener('blur', clearHeldInputs);
         document.addEventListener('visibilitychange', () => {
-          if (document.hidden) clearAllInputs();
+          if (document.hidden) clearHeldInputs();
         });
 
         window.addEventListener('keydown', (e) => {
@@ -12048,15 +12166,18 @@
             }
             return;
           }
+          if (document.querySelector('.modal-backdrop.open')) {
+            if (e.key === 'Escape') closeAllModals();
+            return;
+          }
           if (e.key === 'Enter') {
-            if (!document.querySelector('.modal-backdrop.open')) {
-              e.preventDefault();
-              const chatRow = document.getElementById('chat-input-row');
-              const chatInp = document.getElementById('chat-input');
-              if (chatRow && chatInp) {
-                chatRow.classList.add('open');
-                chatInp.focus();
-              }
+            e.preventDefault();
+            clearHeldInputs();
+            const chatRow = document.getElementById('chat-input-row');
+            const chatInp = document.getElementById('chat-input');
+            if (chatRow && chatInp) {
+              chatRow.classList.add('open');
+              chatInp.focus();
             }
             return;
           }
@@ -12147,7 +12268,9 @@
         canvas.addEventListener('touchcancel', endPinch, { passive: true });
 
         canvas.addEventListener('pointerdown', (e) => {
-          if (pinchActive) return;
+          if (pinchActive || !inWorld || state.worldLoading) return;
+          if (document.querySelector('.modal-backdrop.open')) return;
+          if (state.player.deadUntil && Date.now() < state.player.deadUntil) return;
           ensureAudio();
           const rect = canvas.getBoundingClientRect();
           state.mouse.x = e.clientX - rect.left;
@@ -12228,7 +12351,9 @@
         const tp = document.getElementById('touch-punch');
         let punchTimer = null;
         const doTouchPunch = () => {
+          if (!inWorld || state.worldLoading || document.querySelector('.modal-backdrop.open')) return;
           const p = state.player;
+          if (p.deadUntil && Date.now() < p.deadUntil) return;
           interactAtTile(Math.floor((p.x + p.w / 2) / TILE) + p.facing, Math.floor((p.y + p.h / 2) / TILE), false);
         };
         const stopPunch = () => {
@@ -12423,12 +12548,16 @@
         // Sign save
         document.getElementById('sign-save-btn').addEventListener('click', () => {
           if (state.editingSignKey) {
-            const newText = (document.getElementById('sign-input').value.trim() || 'Tabela').slice(0, 120);
-            getWorld().signs[state.editingSignKey] = newText;
+            const w = getWorld();
             const [stx, sty] = state.editingSignKey.split(',').map(Number);
-            if (Number.isInteger(stx) && Number.isInteger(sty)) {
-              NET.sendTile('fg', stx, sty, T.SIGN, { signText: newText });
+            if (!w || !Number.isInteger(stx) || !Number.isInteger(sty) || !w.fg[sty] || w.fg[sty][stx] !== T.SIGN) {
+              showToast('⚠️ Bu tabela artık mevcut değil!');
+              closeAllModals();
+              return;
             }
+            const newText = (document.getElementById('sign-input').value.trim() || 'Tabela').slice(0, 120);
+            w.signs[state.editingSignKey] = newText;
+            NET.sendTile('fg', stx, sty, T.SIGN, { signText: newText });
             saveGame();
             showToast('🪧 Tabela güncellendi!');
           }
@@ -12478,14 +12607,12 @@
         // World go & reset
         const goWorld = () => {
           const inp = document.getElementById('world-input');
-          if (inp.value.trim()) { enterWorld(inp.value.trim()); inp.value = ''; closeAllModals(); }
+          if (inp.value.trim()) { enterWorldFromLobby(inp.value.trim()); inp.value = ''; }
         };
         document.getElementById('world-go-btn').addEventListener('click', goWorld);
         document.getElementById('world-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') goWorld(); });
         document.getElementById('btn-reset-world').addEventListener('click', () => {
-          state.worlds[state.worldName] = generateWorld(state.worldName + '_' + Math.floor(Math.random() * 999));
-          respawnPlayer(true); updateTopHud(); saveGame(); closeAllModals();
-          showToast(`${state.worldName} dünyası yenilendi!`);
+          showToast('🌐 Online modda mevcut dünya sıfırlanamaz; yeni bir dünya adı yazarak oluşturabilirsin.');
         });
 
         // Chat (Enter opens -> send closes)
@@ -12508,6 +12635,7 @@
           if (chatRow.classList.contains('open')) {
             closeChatRow();
           } else {
+            clearHeldInputs();
             chatRow.classList.add('open');
             chatInp.focus();
           }
@@ -12930,12 +13058,8 @@
         enterWorld(clean);
       }
       function exitCurrentWorldToLobby() {
-        state.keys.left = false;
-        state.keys.right = false;
-        state.keys.jump = false;
-        state.mouse.down = false;
-        state.mouse.rightDown = false;
-        if (typeof window._stopTouchPunch === 'function') window._stopTouchPunch();
+        clearHeldInputs();
+        if (state.pickingAdminFor) stopAdminPickMode(false);
         remotePlayers.clear();
         setInWorldState(false);
         if (NET.connected && NET.authed) {
@@ -12949,6 +13073,8 @@
       function triggerAccountSwitch() {
         if (confirm(`Hesap: ${state.player.name}\nÇıkış yapıp başka bir hesapla giriş yapmak ister misin?`)) {
           try { localStorage.removeItem('growverse_auth'); } catch (_) {}
+          NET._manualLogout = true;
+          if (NET._reconnectTimer) { clearTimeout(NET._reconnectTimer); NET._reconnectTimer = null; }
           NET.authed = false;
           if (NET.connected) {
             NET.send({ type: 'logout' });
@@ -12967,6 +13093,12 @@
       }
       function handleTitlePlayClick() {
         userClickedPlay = true;
+        if (NET.connected && NET.authed) {
+          userClickedPlay = false;
+          closeTitleScreen();
+          openWorldLobby(true);
+          return;
+        }
         if (!NET.connected) {
           NET.connect();
         }
@@ -13040,7 +13172,7 @@
         respawnPlayer(false);
         updateTopHud();
         renderInventory();
-        addChat('Max Mod Aktif! Tüm kıyafetler, Rainbow Wings, Diamond Pickaxe, 999.999 Gem ve oyundaki bütün eşyalar çantanda!', 'rare');
+        addChat('🌍 TerraGrow Online\'a hoş geldin! /help yazarak sohbet komutlarını görebilirsin.', 'good');
         addChat('İpucu: Sağ alttaki 🎒 çanta simgesine tıklayarak genişletilmiş tüm envanterine erişebilirsin.', 'good');
 
         if (rafId) cancelAnimationFrame(rafId);

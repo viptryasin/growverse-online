@@ -18,6 +18,18 @@ const GITHUB_TOKEN = (process.env.GITHUB_TOKEN || '').trim();
 const GIST_ID = (process.env.GIST_ID || '').trim();
 const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/$/, '');
 const UPSTASH_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+const ADMIN_USERNAMES = new Set(
+  String(process.env.ADMIN_USERNAMES || 'viptryasin')
+    .split(',')
+    .map((s) => s.trim().toLocaleLowerCase('tr-TR'))
+    .filter(Boolean)
+);
+
+function isAdminAccount(username) {
+  if (!username) return false;
+  const norm = normalizeUsername(username);
+  return ADMIN_USERNAMES.has(norm.toLocaleLowerCase('tr-TR')) || ADMIN_USERNAMES.has(norm.toLowerCase());
+}
 
 const WORLD_W = 110;
 const WORLD_H = 64;
@@ -1188,10 +1200,6 @@ setInterval(() => {
 }, 60000);
 
 function areaLockOverlapsOther(w, tx, ty, radius, myUid, myName) {
-  // Protect world entrance door from being covered by an area lock
-  if (Math.abs(tx - w.spawnX) <= radius && Math.abs(ty - w.spawnY) <= radius) {
-    return true;
-  }
   if (!Array.isArray(w.locks)) return false;
   for (const lk of w.locks) {
     if (!lk) continue;
@@ -2350,6 +2358,28 @@ async function handleMessage(client, msg) {
       sendTo(client, { type: 'drop_grant', netDropId: dropId, kind: 'item', itemId: drop.itemId, amount: take, x: drop.x, y: drop.y, profile: profPick });
       broadcastToWorld(client.worldName, { type: 'drop_removed', netDropId: dropId }, client.id);
     }
+    return;
+  }
+
+  if (msg.type === 'admin_giveall') {
+    if (!client.authed || !client.uid) return;
+    const accAdm = findAccountByUid(client.uid);
+    if (!accAdm || !isAdminAccount(accAdm.username)) {
+      sendTo(client, { type: 'shop_error', message: 'Bu komut için yetkin yok!' });
+      return;
+    }
+    const profAdm = ensureProfile(accAdm);
+    profAdm.gems = Math.max(profAdm.gems || 0, 999999);
+    for (const itemId of Object.keys(CATALOG.ITEMS_META)) {
+      profAdm.inventory[itemId] = (itemId === 'fist' || itemId === 'wrench') ? 1 : MAX_ITEM_STACK;
+    }
+    profAdm.ownedClothes = Object.keys(CATALOG.CLOTHING_META);
+    saveAccountsNow();
+    sendTo(client, {
+      type: 'convert_ok',
+      message: '👑 Tasarımcı paketi yüklendi! Tüm eşyalar (300x), tüm kıyafetler ve 999.999 💎 hesabına eklendi.',
+      profile: profAdm
+    });
     return;
   }
 
