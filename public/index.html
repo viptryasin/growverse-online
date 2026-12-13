@@ -5476,8 +5476,8 @@
           const it = ITEMS[id];
           if (it.type === 'tool') return;
           if (id === 'diamond_lock') inv[id] = 50;
-          if (id === 'gem_lock') inv[id] = 5;
-          if (id === 'emerald_lock') inv[id] = 10;
+          else if (id === 'gem_lock') inv[id] = 5;
+          else if (id === 'emerald_lock') inv[id] = 10;
           else if (id === 'world_lock') inv[id] = 200;
           else inv[id] = 200;
         });
@@ -5851,11 +5851,14 @@
 
       function getWorld() { return state.worlds[state.worldName]; }
 
+      const DEV_MAX_MODE = false;
+
       function saveGame() {
         try {
+          const worldsToSave = NET.connected ? {} : state.worlds;
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
             worldName: state.worldName,
-            worlds: state.worlds,
+            worlds: worldsToSave,
             gems: state.gems,
             ownedClothes: state.ownedClothes,
             skinTone: state.skinTone,
@@ -5871,39 +5874,37 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return false;
           const d = JSON.parse(raw);
-          if (d && d.worlds && d.worldName && d.worlds[d.worldName]) {
-            state.worlds = d.worlds;
-            state.worldName = d.worldName;
+          if (d && typeof d === 'object') {
+            if (d.worlds && d.worldName && d.worlds[d.worldName]) {
+              state.worlds = d.worlds;
+              state.worldName = d.worldName;
+            }
             state.gems = typeof d.gems === 'number' ? d.gems : 300;
-            state.ownedClothes = Object.keys(CLOTHING);
+            state.ownedClothes = Array.isArray(d.ownedClothes) ? d.ownedClothes.filter((id) => Boolean(CLOTHING[id])) : Object.keys(CLOTHING);
             if (d.skinTone) state.skinTone = d.skinTone;
             state.equipped = Object.assign(state.equipped, d.equipped || {});
             for (const sl of Object.keys(state.equipped)) {
               if (state.equipped[sl] && !CLOTHING[state.equipped[sl]]) state.equipped[sl] = null;
             }
-            if (!state.ownedClothes.includes('imperial_velvet_crown')) state.ownedClothes.push('imperial_velvet_crown');
-            if (!state.ownedClothes.includes('messy_espresso_hair')) state.ownedClothes.push('messy_espresso_hair');
-            if (!state.equipped.head || state.equipped.head === 'golden_crown' || state.equipped.head === 'messy_espresso_hair') state.equipped.head = 'imperial_velvet_crown';
-            if (!state.equipped.hair) state.equipped.hair = 'messy_espresso_hair';
-            if (state.equipped.hand === 'rayman_fist') state.equipped.hand = null;
-            if (!state.ownedClothes.includes('focused_eyes')) state.ownedClothes.push('focused_eyes');
-            if (!state.equipped.face || state.equipped.face === 'zeus_eyes') state.equipped.face = 'focused_eyes';
-            state.inventory = Object.assign({ fist: 1, wrench: 1, wood: 200, walnut_wood: 200, rustic_wood: 200, brick: 200, castle_brick: 200, sandstone_brick: 200, spikes: 200, pine_tree: 200, pine_tree_seed: 200, bg_safe: 200, wood_gate: 200 }, d.inventory || {});
-            Object.values(ITEMS).forEach((it) => {
-              if (it.themePack && !state.inventory[it.id]) state.inventory[it.id] = 200;
-            });
+            state.inventory = Object.assign({ fist: 1, wrench: 1 }, d.inventory || {});
+            if (DEV_MAX_MODE) {
+              state.ownedClothes = Object.keys(CLOTHING);
+              Object.values(ITEMS).forEach((it) => {
+                if (it.themePack && !state.inventory[it.id]) state.inventory[it.id] = 200;
+              });
+            }
             for (const ik of Object.keys(state.inventory)) {
               if (ik !== 'fist' && ik !== 'wrench' && state.inventory[ik] > 300) state.inventory[ik] = 300;
             }
             if (d.playerName) state.player.name = d.playerName;
-            return true;
+            return Boolean(state.worlds && state.worldName && state.worlds[state.worldName]);
           }
         } catch (e) {}
         return false;
       }
 
       function enterWorld(name) {
-        const clean = (name || 'START').toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 16) || 'START';
+        const clean = (name || 'START').toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 14) || 'START';
         if (!state.worlds[clean] || (clean === 'WEATHERTEST' && !NET.connected && !state.worlds[clean].isWeatherTestV1) || (clean === 'ITEMTEST' && !NET.connected && !state.worlds[clean].isItemTestV2)) {
           state.worlds[clean] = generateWorld(clean);
           addChat(clean === 'ITEMTEST' ? '🏛️ Offline Item Test dünyası hazır! 6 katta tüm 120 yeni eşya 4\'er karelik bloklar halinde dizildi.' : (clean === 'WEATHERTEST' ? '🌦️ Offline Weather Test dünyası hazır!' : `Yeni dünya oluşturuldu: ${clean}`), 'good');
@@ -5917,6 +5918,10 @@
         if (!w.signs) w.signs = {};
         if (!w.gates || typeof w.gates !== 'object') w.gates = {};
         state.gateAnimMap = {};
+        state.tileSwayMap = {};
+        state.trailBeams = [];
+        state.puffAnims = [];
+        state.floatingTexts = [];
         state.drops = [];
         state.particles = [];
         state.damageMap = {};
@@ -5938,6 +5943,7 @@
         spawnParticles(p.x + p.w / 2, p.y + p.h / 2, '#ef4444', 10);
         if (p.hp <= 0) {
           p.hp = 0;
+          if (typeof window._stopTouchPunch === 'function') window._stopTouchPunch();
           p.deathStart = now;
           p.deadUntil = now + 750;
           p.vx = 0; p.vy = 0;
@@ -5989,11 +5995,43 @@
         updateTopHud();
       }
 
+      function applyServerProfile(prof) {
+        if (!prof || typeof prof !== 'object') return;
+        if (typeof prof.gems === 'number') state.gems = prof.gems;
+        if (prof.inventory && typeof prof.inventory === 'object') {
+          state.inventory = Object.assign({ fist: 1, wrench: 1 }, prof.inventory);
+          if (state.selectedItem && !state.inventory[state.selectedItem]) {
+            state.selectedItem = 'fist';
+          }
+        }
+        if (Array.isArray(prof.ownedClothes)) {
+          state.ownedClothes = prof.ownedClothes.filter((id) => Boolean(CLOTHING[id]));
+        }
+        if (prof.equipped && typeof prof.equipped === 'object') {
+          state.equipped = Object.assign({
+            head: null, hair: null, face: null, shirt: null,
+            pants: null, back: null, hand: null, feet: null
+          }, prof.equipped);
+        }
+        if (typeof prof.skinTone === 'string' && prof.skinTone) {
+          state.skinTone = prof.skinTone;
+        }
+        updateTopHud();
+        renderInventory();
+        if (document.getElementById('modal-shop')?.classList.contains('open')) renderShop();
+        if (document.getElementById('modal-wardrobe')?.classList.contains('open')) renderWardrobe();
+      }
+
       function convertWLAndDL() {
+        if (NET.connected) {
+          NET.send({ type: 'convert_locks' });
+          return;
+        }
         const wls = state.inventory.world_lock || 0;
         const dls = state.inventory.diamond_lock || 0;
         const gls = state.inventory.gem_lock || 0;
         if (dls >= 100) {
+          if (gls + 1 > MAX_ITEM_STACK) { showToast(`⚠️ Gem Lock yığını dolu (Maks ${MAX_ITEM_STACK})!`); return; }
           addInv('diamond_lock', -100);
           addInv('gem_lock', 1);
           SFX.lock();
@@ -6001,6 +6039,7 @@
           addChat('100 DL birleştirilip 1 Gem Lock (GL) elde edildi!', 'rare');
           saveGame();
         } else if (wls >= 100) {
+          if (dls + 1 > MAX_ITEM_STACK) { showToast(`⚠️ Diamond Lock yığını dolu (Maks ${MAX_ITEM_STACK})!`); return; }
           addInv('world_lock', -100);
           addInv('diamond_lock', 1);
           SFX.lock();
@@ -6008,6 +6047,7 @@
           addChat('100 WL birleştirilip 1 Diamond Lock elde edildi!', 'rare');
           saveGame();
         } else if (dls >= 1) {
+          if (wls + 100 > MAX_ITEM_STACK) { showToast(`⚠️ World Lock için yer yok (Maks ${MAX_ITEM_STACK})!`); return; }
           addInv('diamond_lock', -1);
           addInv('world_lock', 100);
           SFX.lock();
@@ -6015,6 +6055,7 @@
           addChat('1 DL bozdurulup 100 World Lock elde edildi.', 'sys');
           saveGame();
         } else if (gls >= 1) {
+          if (dls + 100 > MAX_ITEM_STACK) { showToast(`⚠️ Diamond Lock için yer yok (Maks ${MAX_ITEM_STACK})!`); return; }
           addInv('gem_lock', -1);
           addInv('diamond_lock', 100);
           SFX.lock();
@@ -6154,6 +6195,9 @@
         if (state.inventory[id] <= 0) {
           delete state.inventory[id];
           state.selectedItem = 'fist';
+        }
+        if (NET.connected) {
+          NET.send({ type: 'trash_item', itemId: id, amount: qty });
         }
         SFX.hit();
         const it = ITEMS[id];
@@ -6359,7 +6403,7 @@
             <span class="shop-item-title">🏷️ İsim Değiştirme (Kullanıcı Adı)</span>
             <span class="gem-text" style="font-weight:800;font-size:12px;">💎 50.000</span>
           </div>
-          <div class="shop-item-desc">Mevcut adın: <strong>${state.player.name}</strong> • Benzersiz bir kullanıcı adına geç (başkasında olmayan).</div>
+          <div class="shop-item-desc">Mevcut adın: <strong>${escapeHtml(state.player.name)}</strong> • Benzersiz bir kullanıcı adına geç (başkasında olmayan).</div>
           <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
             <input id="shop-rename-input" type="text" maxlength="16" placeholder="Yeni kullanıcı adı..." style="flex:1;min-width:140px;padding:7px 10px;border-radius:8px;border:1px solid #475569;background:#0b1a2d;color:#fff;font-size:13px;" />
             <button id="shop-rename-btn" class="buy-btn" style="width:auto;padding:7px 14px;" ${state.gems < 50000 ? 'disabled' : ''}>Değiştir (50.000 💎)</button>
@@ -6408,8 +6452,12 @@
           btn.disabled = owned || state.gems < offer.price;
           btn.addEventListener('click', () => {
             if (owned || state.gems < offer.price) return;
-            state.gems -= offer.price;
+            if (NET.connected) {
+              NET.send({ type: 'shop_buy', offerId: offer.id, clothId: offer.clothId || undefined });
+              return;
+            }
             if (offer.clothId) {
+              state.gems -= offer.price;
               state.ownedClothes.push(offer.clothId);
               const cl = CLOTHING[offer.clothId];
               state.equipped[cl.slot] = offer.clothId; // auto-equip!
@@ -6417,7 +6465,14 @@
               showToast(`✨ ${cl.name} satın alındı ve giyildi!`);
               addChat(`${cl.name} satın alındı ve kuşanıldı (-${offer.price} 💎).`, 'good');
             } else if (offer.buy) {
+              const beforeInv = Object.assign({}, state.inventory);
               offer.buy();
+              const gainedAny = Object.keys(state.inventory).some((k) => (state.inventory[k] || 0) > (beforeInv[k] || 0));
+              if (!gainedAny) {
+                showToast(`⚠️ Çantanda bu eşya zaten maksimum (${MAX_ITEM_STACK}) adette!`);
+                return;
+              }
+              state.gems -= offer.price;
               showToast(`${offer.title} satın alındı!`);
               addChat(`${offer.title} satın alındı (-${offer.price} 💎).`, 'good');
             }
@@ -6499,6 +6554,10 @@
             btn.disabled = state.gems < c.price;
             btn.addEventListener('click', () => {
               if (state.gems < c.price) return;
+              if (NET.connected) {
+                NET.send({ type: 'shop_buy', clothId: c.id });
+                return;
+              }
               state.gems -= c.price;
               state.ownedClothes.push(c.id);
               state.equipped[c.slot] = c.id;
@@ -6688,14 +6747,18 @@
 
       function isAdminInLockList(admins, playerName, playerUid) {
         if (!Array.isArray(admins)) return false;
-        const uid = playerUid || state.playerUid;
-        return admins.some((a) => a && ((a.uid && uid && a.uid === uid) || (a.name && playerName && a.name === playerName)));
+        const uid = (playerUid !== undefined) ? playerUid : state.playerUid;
+        return admins.some((a) => {
+          if (!a) return false;
+          if (a.uid) return Boolean(uid && a.uid === uid);
+          return Boolean(a.name && playerName && a.name === playerName);
+        });
       }
 
       function isLockOwnerAtTile(w, tx, ty, playerName, playerUid) {
         if (!w) return false;
-        const uid = playerUid || state.playerUid;
-        const pname = playerName || state.player.name;
+        const uid = (playerUid !== undefined) ? playerUid : state.playerUid;
+        const pname = (playerName !== undefined) ? playerName : state.player.name;
         const fgTile = w.fg[ty] && w.fg[ty][tx];
         if (fgTile === T.WORLD_LOCK || fgTile === T.DIAMOND_LOCK || fgTile === T.GEM_LOCK || fgTile === T.EMERALD_LOCK) {
           return w.lockOwnerId ? (w.lockOwnerId === uid) : (w.lockOwner === pname);
@@ -6713,8 +6776,8 @@
         if (!w || !w.gates) return true;
         const cfg = w.gates[`${tx},${ty}`];
         if (!cfg || !cfg.ownerOnly) return true;
-        const uid = playerUid || state.playerUid;
-        const pname = playerName || state.player.name;
+        const uid = (playerUid !== undefined) ? playerUid : state.playerUid;
+        const pname = (playerName !== undefined) ? playerName : state.player.name;
         return canPlayerEditTile(w, tx, ty, pname, uid, false);
       }
 
@@ -6741,7 +6804,7 @@
 
       function canPlayerEditTile(w, tx, ty, playerName, playerUid, isLockTarget) {
         if (!w) return true;
-        const uid = playerUid || state.playerUid;
+        const uid = (playerUid !== undefined) ? playerUid : state.playerUid;
         if (w.lockOwnerId || w.lockOwner) {
           const isOwner = w.lockOwnerId ? (w.lockOwnerId === uid) : (w.lockOwner === playerName);
           if (isOwner) return true;
@@ -6895,6 +6958,7 @@
               w.weather = (w.weather === it.weatherId) ? 'sunny' : it.weatherId;
               updateTopHud();
               SFX.splice();
+              NET.sendTile('fg', tx, ty, fgTile, { weather: w.weather });
               showToast(`🌦️ Hava Durumu: ${WEATHERS[w.weather].name}`);
               saveGame();
             } else {
@@ -6923,6 +6987,7 @@
           if (tree && Date.now() < tree.plantedAt + tree.duration) {
             tree.plantedAt = Date.now() - tree.duration - 100;
             addInv('spray', -1);
+            if (NET.connected) NET.send({ type: 'tree_update', action: 'spray', tx, ty });
             SFX.splice();
             spawnParticles(tx * TILE + 16, ty * TILE + 16, '#6ef2a0', 14);
             spawnFloatingText(tx * TILE + 16, ty * TILE, 'OLGUNLAŞTI!', '#6ef2a0');
@@ -6944,22 +7009,25 @@
               delete w.trees[key];
               SFX.break();
               spawnParticles(tx * TILE + 16, ty * TILE + 16, targetItem.color, 14);
-              const maxF = targetItem.maxFruit || 4;
-              const minF = targetItem.farmable ? 4 : 2;
-              const blockCount = minF + Math.floor(Math.random() * (maxF - minF + 1));
-              spawnDrop(tx, ty, 'item', targetItem.id, blockCount);
-              // Farmables give extra seed yield!
-              if (targetItem.seedId) {
-                if (targetItem.farmable) {
-                  const seedCount = Math.random() < 0.35 ? 2 : 1;
-                  spawnDrop(tx, ty, 'item', targetItem.seedId, seedCount);
-                } else if (Math.random() < 0.72) {
-                  spawnDrop(tx, ty, 'item', targetItem.seedId, 1);
+              if (NET.connected) {
+                NET.send({ type: 'tree_update', action: 'harvest', tx, ty });
+              } else {
+                const maxF = targetItem.maxFruit || 4;
+                const minF = targetItem.farmable ? 4 : 2;
+                const blockCount = minF + Math.floor(Math.random() * (maxF - minF + 1));
+                spawnDrop(tx, ty, 'item', targetItem.id, blockCount);
+                if (targetItem.seedId) {
+                  if (targetItem.farmable) {
+                    const seedCount = Math.random() < 0.35 ? 2 : 1;
+                    spawnDrop(tx, ty, 'item', targetItem.seedId, seedCount);
+                  } else if (Math.random() < 0.72) {
+                    spawnDrop(tx, ty, 'item', targetItem.seedId, 1);
+                  }
                 }
+                const baseGem = targetItem.gems[0] + Math.floor(Math.random() * (targetItem.gems[1] - targetItem.gems[0] + 1));
+                const gemAmt = Math.round(baseGem * stats.gemMult);
+                if (gemAmt > 0) spawnDrop(tx, ty, 'gem', null, gemAmt);
               }
-              const baseGem = targetItem.gems[0] + Math.floor(Math.random() * (targetItem.gems[1] - targetItem.gems[0] + 1));
-              const gemAmt = Math.round(baseGem * stats.gemMult);
-              if (gemAmt > 0) spawnDrop(tx, ty, 'gem', null, gemAmt);
               saveGame();
               return;
             } else {
@@ -6991,6 +7059,7 @@
               w.weather = (w.weather === itemDef.weatherId) ? 'sunny' : itemDef.weatherId;
               updateTopHud();
               SFX.splice();
+              NET.sendTile('fg', tx, ty, fgTile, { weather: w.weather });
               spawnParticles(tx * TILE + 16, ty * TILE + 16, itemDef.color, 12);
               showToast(`🌦️ Hava Durumu: ${WEATHERS[w.weather].name} (Kırmak için tekrar yumrukla)`);
             }
@@ -7019,6 +7088,7 @@
                   w.lockOwner = null;
                   w.lockOwnerId = null;
                   w.lockType = null;
+                  w.lockAdmins = [];
                   updateTopHud();
                   showToast(`${itemDef.name} kaldırıldı.`);
                 } else if (itemDef.type === 'lock') {
@@ -7031,7 +7101,7 @@
               } else {
                 NET.sendTile('fg', tx, ty, T.AIR);
               }
-              if (!(itemDef && (itemDef.type === 'lock' || itemDef.type === 'weather')) && itemDef) {
+              if (!NET.connected && !(itemDef && (itemDef.type === 'lock' || itemDef.type === 'weather')) && itemDef) {
                 // Farmable blocks have high seed & gem drop rates!
                 const seedChance = itemDef.farmable ? 0.52 : 0.42;
                 const roll = Math.random();
@@ -7069,7 +7139,7 @@
               w.bg[ty][tx] = T.BG_NONE; NET.sendTile('bg', tx, ty, T.BG_NONE);
               SFX.break();
               spawnGtPuff(tx * TILE + 16, ty * TILE + 16, 'break');
-              if (bgDef && bgDef.seedId && Math.random() < 0.42) {
+              if (!NET.connected && bgDef && bgDef.seedId && Math.random() < 0.42) {
                 spawnDrop(tx, ty, 'item', bgDef.seedId, 1);
               }
               saveGame();
@@ -7099,6 +7169,7 @@
                 plantedAt: Date.now(),
                 duration: resItem.growTime * 1000
               };
+              if (NET.connected) NET.send({ type: 'tree_update', action: 'plant', tx, ty, tree: w.trees[key], usedSeedId: selId });
               addInv(selId, -1);
               SFX.splice();
               spawnParticles(tx * TILE + 16, ty * TILE + 16, '#ffd166', 18);
@@ -7119,6 +7190,7 @@
               plantedAt: Date.now(),
               duration: targetItem.growTime * 1000
             };
+            if (NET.connected) NET.send({ type: 'tree_update', action: 'plant', tx, ty, tree: w.trees[key] });
             addInv(selId, -1);
             SFX.plant();
             spawnParticles(tx * TILE + 16, ty * TILE + 24, '#6ef2a0', 6);
@@ -7142,6 +7214,23 @@
           if (sel.worldLock && Array.isArray(w.locks) && w.locks.some((lk) => (lk.ownerId ? lk.ownerId !== state.playerUid : (lk.owner && lk.owner !== state.player.name)))) {
             showToast('Başka bir oyuncunun alan kilidi varken World Lock koyamazsın!');
             return;
+          }
+          if (sel.type === 'lock' && !sel.worldLock) {
+            const newRad = Number(sel.lockRadius || 0);
+            if (Math.abs(tx - w.spawnX) <= newRad && Math.abs(ty - w.spawnY) <= newRad) {
+              showToast('Alan kilidi giriş kapısının alanını kapatamaz!');
+              return;
+            }
+            if (Array.isArray(w.locks) && w.locks.some((lk) => {
+              if (!lk) return false;
+              const isMine = lk.ownerId ? (lk.ownerId === state.playerUid) : (lk.owner && lk.owner === state.player.name);
+              if (isMine) return false;
+              const rSum = newRad + Number(lk.radius || 0);
+              return Math.abs(tx - lk.x) <= rSum && Math.abs(ty - lk.y) <= rSum;
+            })) {
+              showToast('Bu alan kilidi başka bir oyuncunun kilitli alanıyla çakışıyor!');
+              return;
+            }
           }
 
 
@@ -7265,11 +7354,11 @@
             p.facing = 1;
             p.walkPhase += dt * 13;
           } else {
-            p.vx *= 0.72;
+            p.vx *= Math.pow(0.72, dt * 60);
             if (Math.abs(p.vx) < 4) p.vx = 0;
           }
         } else {
-          p.vx *= 0.94;
+          p.vx *= Math.pow(0.94, dt * 60);
         }
 
         // Gravity + Wing Glide (holding W / Jump) + Official Slow Fall (Legendary/Da Vinci/Dragon Knight/Rocket)
@@ -7315,6 +7404,7 @@
         }
 
         // Move Y
+        const wasOnGround = p.onGround;
         const prevBottom = p.y + p.h;
         p.y += p.vy * dt;
         p.onGround = false;
@@ -7359,6 +7449,17 @@
               }
               break;
             }
+          }
+        }
+
+        // Consume ground jump after walking off a ledge (with brief 80ms coyote-time grace)
+        if (p.onGround) {
+          p.coyoteTimer = 0.08;
+        } else if (p.coyoteTimer > 0) {
+          p.coyoteTimer -= dt;
+          if (p.coyoteTimer <= 0 && !wasOnGround) {
+            const maxMidAir = st.doubleJump ? 1 : 0;
+            if (p.jumpsLeft > maxMidAir) p.jumpsLeft = maxMidAir;
           }
         }
 
@@ -7555,7 +7656,7 @@
                 d.vx = -d.vx * 0.25;
               }
             }
-            d.vx *= 0.92;
+            d.vx *= Math.pow(0.92, dt * 60);
 
             // Vertical move with ceiling & floor collision so drops never rise onto an upper block
             d.y += d.vy * dt;
@@ -7679,7 +7780,10 @@
           }
         };
         triggerSwayForActor(p.x, p.y, p.w, p.h, p.vx, p.facing);
+        const rpAlpha = 1 - Math.exp(-15 * dt);
         remotePlayers.forEach((rp) => {
+          rp.x += (rp.tx - rp.x) * rpAlpha;
+          rp.y += (rp.ty - rp.y) * rpAlpha;
           triggerSwayForActor(rp.x, rp.y, 22, 30, rp.vx || 0, rp.facing || 1);
         });
         for (const k in state.tileSwayMap) {
@@ -10563,7 +10667,7 @@
       }
 
       // ============================================================
-      // ONLINE MULTIPLAYER CLIENT (WebSocket + Solo Fallback)
+      // ONLINE MULTIPLAYER CLIENT (Strictly Online WebSocket)
       // ============================================================
       const remotePlayers = new Map();
       const NET = {
@@ -10573,9 +10677,7 @@
         serverUrl: null,
         lastMoveSent: 0,
         isOnlineOnly() {
-          const host = String(location.hostname || '').toLowerCase();
-          if (!host || /(?:googleusercontent\.com|usercontent\.goog|webcontainer\.io)$/i.test(host)) return false;
-          return (location.protocol === 'http:' || location.protocol === 'https:');
+          return true;
         },
         updatePill() {
           const el = document.getElementById('btn-online');
@@ -10585,20 +10687,24 @@
             const count = remotePlayers.size + 1;
             lbl.textContent = `🟢 Online (${count})`;
           } else {
-            lbl.textContent = this.isOnlineOnly() ? '🔴 Bağlantı Yok' : '🟡 Solo Mod';
+            lbl.textContent = '🔴 Bağlantı Yok';
           }
         },
         getDefaultUrl() {
           const qp = new URLSearchParams(location.search).get('server');
           if (qp) return qp;
-          if (this.isOnlineOnly()) {
+          if ((location.protocol === 'http:' || location.protocol === 'https:') && location.host) {
             return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
           }
-          return null;
+          return 'ws://localhost:3000';
         },
         connect(customUrl) {
           const url = customUrl || this.serverUrl || this.getDefaultUrl();
-          if (!url) { this.updatePill(); return; }
+          if (!url) {
+            this._pendingAuthSubmit = null;
+            this.updatePill();
+            return;
+          }
           if (!customUrl && this.ws && (this.ws.readyState === 0 || this.ws.readyState === 1)) return;
           this.serverUrl = url;
           try { if (this.ws) this.ws.close(); } catch (_) {}
@@ -10614,8 +10720,8 @@
                 this.sendAuth(req.mode, { username: req.username, password: req.password, uid: state.playerUid });
               } else {
                 const savedAuth = getSavedAuth();
-                if (savedAuth && savedAuth.username && savedAuth.password) {
-                  this.send({ type: 'login', username: savedAuth.username, password: savedAuth.password });
+                if (savedAuth && savedAuth.username && savedAuth.token) {
+                  this.send({ type: 'login_token', username: savedAuth.username, token: savedAuth.token });
                 }
               }
               this.updatePill();
@@ -10627,25 +10733,38 @@
               this.onMessage(msg);
             };
             ws.onclose = () => {
-              const was = this.connected;
+              const hadPendingAuth = Boolean(this._pendingAuthSubmit);
+              this._pendingAuthSubmit = null;
               this.connected = false;
               this.authed = false;
               remotePlayers.clear();
               this.updatePill();
-              if (this.isOnlineOnly() && !isTitleScreenOpen()) {
+              if (!isTitleScreenOpen()) {
                 const errEl = document.getElementById('auth-error');
-                if (errEl && !errEl.textContent) {
-                  errEl.textContent = 'Sunucu bağlantısı kesildi. Çevrimdışı moda geçilemez; tekrar giriş yap veya yeniden bağlan.';
+                if (errEl) {
+                  if (hadPendingAuth) {
+                    errEl.textContent = 'Sunucuya bağlanılamadı! Çevrimdışı oynanamaz; sunucunun (BASLAT.bat / node server.js) çalıştığından emin ol.';
+                  } else if (!errEl.textContent || errEl.textContent === 'Sunucuya bağlanılıyor...') {
+                    errEl.textContent = 'Sunucu bağlantısı kesildi. Çevrimdışı oynanamaz; tekrar giriş yap veya yeniden bağlan.';
+                  }
                 }
+                setInWorldState(false);
                 closeWorldLobby();
                 openAuthOverlay();
-              } else if (was) {
-                addChat('🟡 Sunucu bağlantısı kapandı (Solo Mod).', 'sys');
               }
             };
             ws.onerror = () => {
+              const hadPendingAuth = Boolean(this._pendingAuthSubmit);
+              this._pendingAuthSubmit = null;
               this.connected = false;
+              this.authed = false;
               this.updatePill();
+              if (hadPendingAuth) {
+                const errEl = document.getElementById('auth-error');
+                if (errEl) {
+                  errEl.textContent = 'Sunucuya bağlanılamadı! Çevrimdışı oynanamaz; sunucunun (BASLAT.bat / node server.js) çalıştığından emin ol.';
+                }
+              }
             };
             if (!this._hbBound) {
               this._hbBound = true;
@@ -10655,17 +10774,19 @@
                 }
               }, 3000);
               const forceDisconnectNow = () => {
+                this._pendingAuthSubmit = null;
                 if (this.ws && (this.ws.readyState === 0 || this.ws.readyState === 1)) {
                   try { this.ws.close(1000, 'offline'); } catch (_) {}
                 }
                 this.connected = false;
+                this.authed = false;
                 remotePlayers.clear();
                 this.updatePill();
-                if (this.isOnlineOnly()) {
-                  const errEl = document.getElementById('auth-error');
-                  if (errEl) errEl.textContent = 'İnternet bağlantın kesildi! Çevrimiçi olduğunda tekrar giriş yap.';
-                  openAuthOverlay();
-                }
+                setInWorldState(false);
+                closeWorldLobby();
+                const errEl = document.getElementById('auth-error');
+                if (errEl) errEl.textContent = 'İnternet bağlantın kesildi! Çevrimdışı oynanamaz; çevrimiçi olduğunda tekrar giriş yap.';
+                openAuthOverlay();
               };
               window.addEventListener('offline', forceDisconnectNow);
               window.addEventListener('pagehide', () => {
@@ -10752,6 +10873,14 @@
               if ('lockType' in msg) { w.lockType = msg.lockType; updateTopHud(); }
               if (Array.isArray(msg.locks)) w.locks = msg.locks;
             }
+          } else if (msg.type === 'tree_updated' && msg.worldName === state.worldName) {
+            const w = getWorld();
+            if (w) {
+              if (!w.trees || typeof w.trees !== 'object') w.trees = {};
+              const tk = `${msg.tx},${msg.ty}`;
+              if (msg.tree) w.trees[tk] = msg.tree;
+              else delete w.trees[tk];
+            }
           } else if (msg.type === 'knockback') {
             const p = state.player;
             const kbVx = (typeof msg.vx === 'number') ? msg.vx : ((msg.dirX || 1) * 275);
@@ -10775,9 +10904,12 @@
               state.playerUid = msg.uid;
               try { localStorage.setItem('growverse_uid', msg.uid); } catch (_) {}
             }
-            if (pendingAuthCreds) {
-              saveAuth(msg.username, pendingAuthCreds.password, state.playerUid);
+            if (msg.sessionToken || pendingAuthCreds) {
+              saveAuth(msg.username, msg.sessionToken || null, state.playerUid);
               pendingAuthCreds = null;
+            }
+            if (msg.profile) {
+              applyServerProfile(msg.profile);
             }
             if (msg.lobby) {
               lobbyData.myWorlds = Array.isArray(msg.lobby.myWorlds) ? msg.lobby.myWorlds : [];
@@ -10818,7 +10950,34 @@
             showToast('⛔ ' + reason);
             openAuthOverlay();
           } else if (msg.type === 'rename_ok') {
-            applyCompletedRename(msg.username);
+            applyCompletedRename(msg.username, msg.profile);
+          } else if (msg.type === 'profile_sync' && msg.profile) {
+            applyServerProfile(msg.profile);
+          } else if (msg.type === 'shop_buy_ok') {
+            if (msg.profile) applyServerProfile(msg.profile);
+            SFX.buy();
+            showToast(msg.clothId ? `✨ ${msg.title} satın alındı ve giyildi!` : `${msg.title} satın alındı!`);
+            addChat(`${msg.title} satın alındı (-${msg.price || 0} 💎).`, 'good');
+          } else if (msg.type === 'shop_error') {
+            showToast('❌ ' + (msg.message || 'İşlem başarısız!'));
+          } else if (msg.type === 'convert_ok') {
+            if (msg.profile) applyServerProfile(msg.profile);
+            SFX.lock();
+            if (msg.message) { showToast(msg.message); addChat(msg.message, 'rare'); }
+          } else if (msg.type === 'loot_grant') {
+            if (msg.profile) applyServerProfile(msg.profile);
+            const lx = ((msg.tx || 0) + 0.5) * TILE;
+            let ly = (msg.ty || 0) * TILE;
+            (msg.loot || []).forEach((it) => {
+              if (it.kind === 'gem') {
+                SFX.gem();
+                spawnFloatingText(lx, ly, `+${it.amount} 💎`, '#64e9ff');
+              } else if (it.kind === 'item') {
+                const def = ITEMS[it.itemId];
+                spawnFloatingText(lx, ly, `+${it.amount} ${def ? def.name : it.itemId}`, '#fff');
+              }
+              ly -= 14;
+            });
           } else if (msg.type === 'rename_error') {
             pendingRenameName = null;
             showToast('❌ ' + (msg.message || 'İsim değiştirilemedi!'));
@@ -10868,7 +11027,8 @@
                 state.drops.splice(idx, 1);
               }
             }
-            addInv(msg.itemId, msg.amount || 1);
+            if (msg.profile) applyServerProfile(msg.profile);
+            else addInv(msg.itemId, msg.amount || 1);
             SFX.place();
             const it = ITEMS[msg.itemId];
             spawnFloatingText(state.player.x + state.player.w / 2, state.player.y - 6, `+${msg.amount || 1} ${it ? it.name : msg.itemId}`, '#fff');
@@ -11057,8 +11217,6 @@
       function drawRemotePlayers() {
         const now = Date.now();
         remotePlayers.forEach((rp) => {
-          rp.x += (rp.tx - rp.x) * 0.35;
-          rp.y += (rp.ty - rp.y) * 0.35;
           const sx = Math.round(rp.x - state.camera.x);
           const sy = Math.round(rp.y - state.camera.y);
           drawCharacterSprite(ctx, sx, sy, rp.facing || 1, rp.walkPhase || 0, rp.punchAnim || 0, false, rp.punchAngle || 0, rp.punchDist || 48, rp);
@@ -11297,6 +11455,14 @@
                 const pPulse = 0.25 + 0.25 * Math.sin(now * 0.005);
                 ctx.fillStyle = `rgba(125, 211, 252, ${pPulse})`;
                 ctx.fillRect(sx + 12, sy + 11, 8, 16);
+              }
+              if (w.weather && w.weather !== 'sunny' && w.weather !== 'terragrow' && _itMeta && _itMeta.type === 'weather' && _itMeta.weatherId === w.weather) {
+                const pulse = 0.55 + 0.35 * Math.sin(now * 0.005);
+                ctx.save();
+                ctx.strokeStyle = `rgba(255, 224, 102, ${pulse.toFixed(2)})`;
+                ctx.lineWidth = 2.2;
+                ctx.strokeRect(sx - 1, sy - 1, TILE + 2, TILE + 2);
+                ctx.restore();
               }
 
               // Top sunlight edge highlight if air is above solid ground
@@ -11638,24 +11804,7 @@
             ctx.restore();
           }
 
-          // Highlight active Weather Machine in view with a subtle pulsing aura
-          if (w.weather && w.weather !== 'sunny' && w.weather !== 'terragrow') {
-            ctx.save();
-            const pulse = 0.55 + 0.35 * Math.sin(now * 0.005);
-            for (let wy = startY; wy <= endY; wy++) {
-              for (let wx = startX; wx <= endX; wx++) {
-                const hitIt = TILE_TO_ITEM[w.fg[wy][wx]];
-                if (hitIt && hitIt.type === 'weather' && hitIt.weatherId === w.weather) {
-                  const ax = wx * TILE - state.camera.x;
-                  const ay = wy * TILE - state.camera.y;
-                  ctx.strokeStyle = `rgba(255, 224, 102, ${pulse.toFixed(2)})`;
-                  ctx.lineWidth = 2.2;
-                  ctx.strokeRect(ax - 1, ay - 1, TILE + 2, TILE + 2);
-                }
-              }
-            }
-            ctx.restore();
-          }
+
 
           // Show sign text or Weather Machine name on hover
           const sk = `${mtx},${mty}`;
@@ -11853,7 +12002,15 @@
           } else if (cmd === 'warp' && parts[1]) {
             enterWorld(parts[1]);
           } else if (cmd === 'name' && parts[1]) {
-            const newName = parts.slice(1).join(' ').slice(0, 14);
+            if (NET.connected) {
+              addChat('Online modda isim değiştirmek için Mağaza > İsim Değiştirme kartını kullan.', 'warn');
+              return;
+            }
+            const newName = parts.slice(1).join('').trim().slice(0, 16);
+            if (!/^[a-zA-Z0-9_çğıöşüÇĞİÖŞÜ.-]{3,16}$/.test(newName)) {
+              addChat('Geçersiz ad: 3-16 karakter (harf, rakam, _, .) olmalıdır.', 'warn');
+              return;
+            }
             const w = getWorld();
             if (w.lockOwner === state.player.name) w.lockOwner = newName;
             state.player.name = newName;
@@ -11871,7 +12028,18 @@
       }
 
       function setupListeners() {
-        window.addEventListener('resize', resizeCanvas);
+        const clearAllInputs = () => {
+          state.keys.left = false;
+          state.keys.right = false;
+          state.keys.jump = false;
+          state.mouse.down = false;
+          state.mouse.rightDown = false;
+          if (typeof window._stopTouchPunch === 'function') window._stopTouchPunch();
+        };
+        window.addEventListener('blur', clearAllInputs);
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) clearAllInputs();
+        });
 
         window.addEventListener('keydown', (e) => {
           if (document.getElementById('auth-overlay')?.classList.contains('open') || document.getElementById('title-screen')?.classList.contains('open') || document.getElementById('world-lobby')?.classList.contains('open')) return;
@@ -12071,6 +12239,7 @@
         const stopPunch = () => {
           if (punchTimer) { clearInterval(punchTimer); punchTimer = null; }
         };
+        window._stopTouchPunch = stopPunch;
         tp.addEventListener('pointerdown', (e) => {
           e.preventDefault();
           ensureAudio();
@@ -12112,13 +12281,13 @@
           root.setProperty('--tg-auth-scale', authScale.toFixed(3));
           root.setProperty('--tg-lobby-scale', lobbyScale.toFixed(3));
         }
-        window.addEventListener('resize', updateResponsiveUiScale);
+        let _resizeDebounce = null;
         const syncFullscreenAndLayout = () => {
-          resizeCanvas();
-          updateResponsiveUiScale();
-          setTimeout(() => { resizeCanvas(); updateResponsiveUiScale(); }, 90);
-          setTimeout(() => { resizeCanvas(); updateResponsiveUiScale(); }, 280);
-          setTimeout(() => { resizeCanvas(); updateResponsiveUiScale(); }, 550);
+          if (_resizeDebounce) clearTimeout(_resizeDebounce);
+          _resizeDebounce = setTimeout(() => {
+            resizeCanvas();
+            updateResponsiveUiScale();
+          }, 60);
         };
         window.addEventListener('resize', syncFullscreenAndLayout);
         window.addEventListener('orientationchange', syncFullscreenAndLayout);
@@ -12259,7 +12428,12 @@
         // Sign save
         document.getElementById('sign-save-btn').addEventListener('click', () => {
           if (state.editingSignKey) {
-            getWorld().signs[state.editingSignKey] = document.getElementById('sign-input').value.trim() || 'Tabela';
+            const newText = (document.getElementById('sign-input').value.trim() || 'Tabela').slice(0, 120);
+            getWorld().signs[state.editingSignKey] = newText;
+            const [stx, sty] = state.editingSignKey.split(',').map(Number);
+            if (Number.isInteger(stx) && Number.isInteger(sty)) {
+              NET.sendTile('fg', stx, sty, T.SIGN, { signText: newText });
+            }
             saveGame();
             showToast('🪧 Tabela güncellendi!');
           }
@@ -12503,19 +12677,16 @@
           return raw ? JSON.parse(raw) : null;
         } catch (_) { return null; }
       }
-      function saveAuth(username, password, uid) {
+      function hashLocalPw(pw) {
+        let h = 2166136261;
+        const s = 'tg_local_v1:' + String(pw || '');
+        for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+        return 'lh_' + (h >>> 0).toString(16);
+      }
+      function saveAuth(username, token, uid) {
         try {
-          localStorage.setItem('growverse_auth', JSON.stringify({ username, password, uid }));
+          localStorage.setItem('growverse_auth', JSON.stringify({ username, token: token || null, uid }));
         } catch (_) {}
-      }
-      function getLocalAccounts() {
-        try {
-          const raw = localStorage.getItem('growverse_local_accounts');
-          return raw ? JSON.parse(raw) : {};
-        } catch (_) { return {}; }
-      }
-      function saveLocalAccounts(accs) {
-        try { localStorage.setItem('growverse_local_accounts', JSON.stringify(accs)); } catch (_) {}
       }
       function openAuthOverlay() {
         const ov = document.getElementById('auth-overlay');
@@ -12550,46 +12721,25 @@
         if (NET.connected) {
           pendingAuthCreds = { username: uname, password: pw };
           NET.sendAuth(authMode, { username: uname, password: pw, uid: state.playerUid });
-        } else if (NET.isOnlineOnly()) {
+        } else {
           errEl.textContent = 'Sunucuya bağlanılıyor...';
           NET._pendingAuthSubmit = { mode: authMode, username: uname, password: pw };
           NET.connect();
           return;
-        } else {
-          const accs = getLocalAccounts();
-          const key = uname.toLowerCase();
-          if (authMode === 'register') {
-            if (accs[key]) {
-              errEl.textContent = 'Bu kullanıcı adı zaten alınmış! Başka bir ad seç.';
-              return;
-            }
-            accs[key] = { username: uname, password: pw, uid: state.playerUid };
-            saveLocalAccounts(accs);
-          } else {
-            if (!accs[key] || accs[key].password !== pw) {
-              errEl.textContent = 'Kullanıcı adı veya parola hatalı!';
-              return;
-            }
-            state.playerUid = accs[key].uid || state.playerUid;
-          }
-          state.player.name = accs[key].username;
-          saveAuth(accs[key].username, pw, state.playerUid);
-          saveGame();
-          updateTopHud();
-          closeAuthOverlay();
-          closeTitleScreen();
-          openWorldLobby(false);
-          showToast(`✅ Hoş geldin, ${state.player.name}! Bir dünya seç.`);
         }
       }
 
-      function applyCompletedRename(newName) {
-        if (state.gems < 50000) return;
-        state.gems -= 50000;
+      function applyCompletedRename(newName, serverProfile) {
+        if (serverProfile) {
+          applyServerProfile(serverProfile);
+        } else {
+          if (state.gems < 50000) return;
+          state.gems -= 50000;
+        }
         const oldName = state.player.name;
         state.player.name = newName;
         const saved = getSavedAuth();
-        if (saved) saveAuth(newName, saved.password, state.playerUid);
+        if (saved) saveAuth(newName, saved.token || null, state.playerUid);
         Object.values(state.worlds).forEach((w) => {
           if (w.lockOwnerId === state.playerUid) w.lockOwner = newName;
           if (Array.isArray(w.locks)) {
@@ -12619,26 +12769,12 @@
           showToast('❌ Yetersiz Gem! İsim değiştirmek için 50.000 💎 gerekli.');
           return;
         }
-        if (NET.connected) {
-          pendingRenameName = newName;
-          NET.send({ type: 'rename', newUsername: newName, uid: state.playerUid });
-        } else {
-          const accs = getLocalAccounts();
-          const newKey = newName.toLowerCase();
-          if (accs[newKey]) {
-            showToast('❌ Bu kullanıcı adı başka bir oyuncuya ait!');
-            return;
-          }
-          const oldKey = state.player.name.toLowerCase();
-          if (accs[oldKey]) {
-            const oldAcc = accs[oldKey];
-            delete accs[oldKey];
-            oldAcc.username = newName;
-            accs[newKey] = oldAcc;
-            saveLocalAccounts(accs);
-          }
-          applyCompletedRename(newName);
+        if (!NET.connected || !NET.authed) {
+          showToast('❌ Sunucu bağlantısı yok! Çevrimdışı isim değiştirilemez.');
+          return;
         }
+        pendingRenameName = newName;
+        NET.send({ type: 'rename', newUsername: newName, uid: state.playerUid });
       }
 
       let userClickedPlay = false;
@@ -12754,6 +12890,12 @@
         }
       }
       function openWorldLobby(requestFresh = true) {
+        if (!NET.connected || !NET.authed) {
+          setInWorldState(false);
+          closeWorldLobby();
+          openAuthOverlay();
+          return;
+        }
         setInWorldState(false);
         closeAllModals();
         closeTitleScreen();
@@ -12771,6 +12913,14 @@
         }
       }
       function enterWorldFromLobby(rawName) {
+        if (!NET.connected || !NET.authed) {
+          const errEl = document.getElementById('auth-error');
+          if (errEl) errEl.textContent = 'Sunucu bağlantısı yok! Çevrimdışı dünyaya girilemez.';
+          setInWorldState(false);
+          closeWorldLobby();
+          openAuthOverlay();
+          return;
+        }
         const clean = String(rawName || '').trim().toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 14);
         if (!clean) {
           showToast('⚠️ Lütfen geçerli bir dünya adı yaz!');
@@ -12790,12 +12940,16 @@
         state.keys.jump = false;
         state.mouse.down = false;
         state.mouse.rightDown = false;
+        if (typeof window._stopTouchPunch === 'function') window._stopTouchPunch();
         remotePlayers.clear();
         setInWorldState(false);
-        if (NET.connected) {
+        if (NET.connected && NET.authed) {
           NET.send({ type: 'leave_world' });
+          openWorldLobby(false);
+        } else {
+          closeWorldLobby();
+          openAuthOverlay();
         }
-        openWorldLobby(false);
       }
       function triggerAccountSwitch() {
         if (confirm(`Hesap: ${state.player.name}\nÇıkış yapıp başka bir hesapla giriş yapmak ister misin?`)) {
@@ -12813,7 +12967,7 @@
       }
       function handleTitlePlayClick() {
         userClickedPlay = true;
-        if (NET.isOnlineOnly() && !NET.connected) {
+        if (!NET.connected) {
           NET.connect();
         }
         closeTitleScreen();
@@ -12824,7 +12978,7 @@
           const uEl = document.getElementById('auth-username');
           const pEl = document.getElementById('auth-password');
           if (uEl) uEl.value = savedAuth.username;
-          if (pEl && savedAuth.password) pEl.value = savedAuth.password;
+          if (pEl) pEl.value = '';
         } else {
           setAuthMode('register');
         }
@@ -12846,9 +13000,15 @@
           if (e.key === 'Enter') enterWorldFromLobby(e.currentTarget.value);
         });
         document.getElementById('lobby-refresh-btn')?.addEventListener('click', () => {
-          if (NET.connected) NET.send({ type: 'get_worlds_lobby' });
-          else renderWorldLobby();
-          showToast('🔄 Dünya listesi yenilendi');
+          if (NET.connected && NET.authed) {
+            NET.send({ type: 'get_worlds_lobby' });
+            showToast('🔄 Dünya listesi yenilendi');
+          } else {
+            const errEl = document.getElementById('auth-error');
+            if (errEl) errEl.textContent = 'Sunucu bağlantısı kesildi. Tekrar giriş yap.';
+            closeWorldLobby();
+            openAuthOverlay();
+          }
         });
         document.getElementById('lobby-switch-acc-btn')?.addEventListener('click', triggerAccountSwitch);
         const goHomeFromLobby = () => {

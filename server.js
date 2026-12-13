@@ -4,6 +4,8 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
+const CATALOG = require('./catalog.js');
 
 const PORT = Number(process.env.PORT || 3000);
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -35,8 +37,53 @@ let worlds = {};
 let accounts = {};
 let dirty = false;
 
-function hashPassword(pw, salt) {
+function hashPasswordLegacy(pw, salt) {
   return crypto.createHash('sha256').update(String(salt) + ':' + String(pw)).digest('hex');
+}
+
+function hashPasswordAsync(pw, salt) {
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(String(pw), String(salt), 64, (err, derivedKey) => {
+      if (err) reject(err);
+      else resolve(derivedKey.toString('hex'));
+    });
+  });
+}
+
+async function verifyPasswordAsync(pw, acc) {
+  if (!acc || !acc.salt || !acc.passwordHash) return false;
+  if (acc.hashAlgo === 'scrypt') {
+    const hex = await hashPasswordAsync(pw, acc.salt);
+    const computed = Buffer.from(hex, 'hex');
+    const stored = Buffer.from(acc.passwordHash, 'hex');
+    if (computed.length !== stored.length) return false;
+    return crypto.timingSafeEqual(computed, stored);
+  }
+  // Legacy SHA-256 fallback: if valid, upgrade account to scrypt
+  const legacy = hashPasswordLegacy(pw, acc.salt);
+  if (legacy === acc.passwordHash) {
+    acc.passwordHash = await hashPasswordAsync(pw, acc.salt);
+    acc.hashAlgo = 'scrypt';
+    saveAccountsNow();
+    return true;
+  }
+  return false;
+}
+
+function issueSessionToken(acc) {
+  const token = crypto.randomBytes(24).toString('hex');
+  acc.sessionTokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  saveAccountsNow();
+  return token;
+}
+
+function verifySessionToken(token, acc) {
+  if (!token || !acc || !acc.sessionTokenHash) return false;
+  const h = crypto.createHash('sha256').update(String(token)).digest('hex');
+  const a = Buffer.from(h, 'hex');
+  const b = Buffer.from(acc.sessionTokenHash, 'hex');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
 }
 
 function loadAccounts() {
@@ -60,6 +107,7 @@ function loadAccounts() {
 let remoteSyncTimer = null;
 let remoteSyncInFlight = false;
 let remoteSyncQueued = false;
+let remoteSyncPromise = null;
 
 async function pushRemoteKey(filename, contentStr) {
   if (UPSTASH_URL && UPSTASH_TOKEN) {
@@ -91,42 +139,49 @@ async function pushRemoteKey(filename, contentStr) {
 
 async function syncAllRemoteNow() {
   if ((!GITHUB_TOKEN || !GIST_ID) && (!UPSTASH_URL || !UPSTASH_TOKEN)) return;
-  if (remoteSyncInFlight) { remoteSyncQueued = true; return; }
-  remoteSyncInFlight = true;
-  try {
-    const accStr = JSON.stringify(accounts, null, 2);
-    const wStr = JSON.stringify(worlds);
-    if (GITHUB_TOKEN && GIST_ID) {
-      const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-        method: 'PATCH',
-        headers: {
-          Authorization: `Bearer ${GITHUB_TOKEN}`,
-          Accept: 'application/vnd.github+json',
-          'User-Agent': 'GrowVerse-Online',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          files: {
-            'accounts.json': { content: accStr },
-            'worlds.json': { content: wStr }
-          }
-        })
-      });
-      if (!res.ok) throw new Error('Gist HTTP ' + res.status);
-    }
-    if (UPSTASH_URL && UPSTASH_TOKEN) {
-      await pushRemoteKey('accounts.json', accStr);
-      await pushRemoteKey('worlds.json', wStr);
-    }
-  } catch (err) {
-    console.error('Uzak bulut senkronizasyon hatası:', err.message);
-  } finally {
-    remoteSyncInFlight = false;
-    if (remoteSyncQueued) {
-      remoteSyncQueued = false;
-      syncAllRemoteNow();
-    }
+  if (remoteSyncInFlight) {
+    remoteSyncQueued = true;
+    return remoteSyncPromise;
   }
+  remoteSyncInFlight = true;
+  remoteSyncPromise = (async () => {
+    try {
+      const accStr = JSON.stringify(accounts, null, 2);
+      const wStr = JSON.stringify(worlds);
+      if (GITHUB_TOKEN && GIST_ID) {
+        const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+          method: 'PATCH',
+          headers: {
+            Authorization: `Bearer ${GITHUB_TOKEN}`,
+            Accept: 'application/vnd.github+json',
+            'User-Agent': 'GrowVerse-Online',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            files: {
+              'accounts.json': { content: accStr },
+              'worlds.json': { content: wStr }
+            }
+          })
+        });
+        if (!res.ok) throw new Error('Gist HTTP ' + res.status);
+      }
+      if (UPSTASH_URL && UPSTASH_TOKEN) {
+        await pushRemoteKey('accounts.json', accStr);
+        await pushRemoteKey('worlds.json', wStr);
+      }
+    } catch (err) {
+      console.error('Uzak bulut senkronizasyon hatası:', err.message);
+    } finally {
+      remoteSyncInFlight = false;
+      remoteSyncPromise = null;
+      if (remoteSyncQueued) {
+        remoteSyncQueued = false;
+        await syncAllRemoteNow();
+      }
+    }
+  })();
+  return remoteSyncPromise;
 }
 
 function scheduleRemoteSync(immediate) {
@@ -140,17 +195,116 @@ function scheduleRemoteSync(immediate) {
   remoteSyncTimer = setTimeout(() => { syncAllRemoteNow(); }, 2000);
 }
 
+let accountsDirty = false;
+let accountsSaveTimer = null;
+
 function saveAccountsNow() {
+  accountsDirty = false;
+  if (accountsSaveTimer) { clearTimeout(accountsSaveTimer); accountsSaveTimer = null; }
   try {
     const payload = JSON.stringify(accounts, null, 2);
     const tmpFile = ACCOUNTS_FILE + '.tmp';
     fs.writeFileSync(tmpFile, payload, 'utf8');
     fs.renameSync(tmpFile, ACCOUNTS_FILE);
     fs.writeFileSync(ACCOUNTS_BACKUP_FILE, payload, 'utf8');
-    scheduleRemoteSync(true);
+    scheduleRemoteSync(false);
   } catch (err) {
+    accountsDirty = true;
     console.error('Hesap kaydetme hatası:', err.message);
   }
+}
+
+function scheduleAccountsSave() {
+  accountsDirty = true;
+  if (accountsSaveTimer) return;
+  accountsSaveTimer = setTimeout(() => {
+    accountsSaveTimer = null;
+    if (accountsDirty) saveAccountsNow();
+  }, 1500);
+}
+
+const MAX_ITEM_STACK = 300;
+const EQUIP_SLOTS = ['head', 'hair', 'face', 'shirt', 'pants', 'back', 'hand', 'feet'];
+
+function createDefaultProfile() {
+  return {
+    gems: 1000,
+    inventory: {
+      fist: 1,
+      wrench: 1,
+      dirt: 25,
+      dirt_seed: 10,
+      wood: 15,
+      sign: 2,
+      small_lock: 1
+    },
+    ownedClothes: [],
+    equipped: {
+      head: null, hair: null, face: null, shirt: null,
+      pants: null, back: null, hand: null, feet: null
+    },
+    skinTone: 'classic'
+  };
+}
+
+function ensureProfile(acc) {
+  if (!acc) return createDefaultProfile();
+  if (!acc.profile || typeof acc.profile !== 'object') {
+    acc.profile = createDefaultProfile();
+    scheduleAccountsSave();
+  }
+  const p = acc.profile;
+  if (typeof p.gems !== 'number' || !Number.isFinite(p.gems) || p.gems < 0) p.gems = 0;
+  if (!p.inventory || typeof p.inventory !== 'object') p.inventory = { fist: 1, wrench: 1 };
+  p.inventory.fist = 1;
+  p.inventory.wrench = 1;
+  if (!Array.isArray(p.ownedClothes)) p.ownedClothes = [];
+  if (!p.equipped || typeof p.equipped !== 'object') p.equipped = {};
+  for (const sl of EQUIP_SLOTS) {
+    const cid = p.equipped[sl];
+    if (cid && (!CATALOG.CLOTHING_META[cid] || !p.ownedClothes.includes(cid))) {
+      p.equipped[sl] = null;
+    } else if (cid === undefined) {
+      p.equipped[sl] = null;
+    }
+  }
+  if (typeof p.skinTone !== 'string' || !p.skinTone) p.skinTone = 'classic';
+  return p;
+}
+
+function addProfileInv(acc, itemId, delta) {
+  if (!acc || !itemId || !CATALOG.ITEMS_META[itemId]) return 0;
+  const p = ensureProfile(acc);
+  if (itemId === 'fist' || itemId === 'wrench') return 0;
+  const cur = p.inventory[itemId] || 0;
+  let next;
+  if (delta > 0) {
+    next = Math.min(MAX_ITEM_STACK, cur + delta);
+  } else {
+    next = Math.max(0, cur + delta);
+  }
+  const actual = next - cur;
+  if (next <= 0) delete p.inventory[itemId];
+  else p.inventory[itemId] = next;
+  if (actual !== 0) scheduleAccountsSave();
+  return actual;
+}
+
+function getProfileGemMult(profile) {
+  let mult = 1;
+  if (profile && profile.equipped) {
+    for (const cid of Object.values(profile.equipped)) {
+      if (cid && CATALOG.CLOTHING_META[cid] && CATALOG.CLOTHING_META[cid].gemMult > 1) {
+        mult *= CATALOG.CLOTHING_META[cid].gemMult;
+      }
+    }
+  }
+  return mult;
+}
+
+function sendProfileSync(client, acc) {
+  if (!client || !acc) return;
+  sendTo(client, { type: 'profile_sync', profile: ensureProfile(acc) });
 }
 
 function toUsernameKey(raw) {
@@ -259,14 +413,49 @@ function getOrCreateWorld(name) {
   return worlds[clean];
 }
 
+function hydrateWorldDrops(worldName, w) {
+  if (!w || !Array.isArray(w.drops) || w.drops.length === 0) return;
+  const now = Date.now();
+  const map = new Map();
+  for (const dr of w.drops) {
+    if (!dr || !dr.itemId || !CATALOG.ITEMS_META[dr.itemId]) continue;
+    if (now - (dr.createdAt || now) > DROP_TTL_MS) continue;
+    const dropId = 'd' + (nextDropId++);
+    map.set(dropId, Object.assign({}, dr, { netDropId: dropId }));
+  }
+  if (map.size > 0) worldDrops.set(worldName, map);
+  delete w.drops;
+}
+
+function syncDropsIntoWorldsForSave() {
+  const now = Date.now();
+  for (const [wName, w] of Object.entries(worlds)) {
+    const map = worldDrops.get(wName);
+    if (map && map.size > 0) {
+      const list = [];
+      for (const dr of map.values()) {
+        if (now - (dr.createdAt || now) <= DROP_TTL_MS) list.push(dr);
+      }
+      if (list.length > 0) w.drops = list;
+      else delete w.drops;
+    } else {
+      delete w.drops;
+    }
+  }
+}
+
 function loadWorlds() {
   try {
     if (fs.existsSync(WORLDS_FILE)) {
-      const parsed = JSON.parse(fs.readFileSync(WORLDS_FILE, 'utf8'));
-      if (parsed && typeof parsed === 'object') {
-        for (const [k, w] of Object.entries(parsed)) {
-          if (w && Array.isArray(w.fg) && w.fg.length === WORLD_H && Array.isArray(w.fg[0]) && w.fg[0].length === WORLD_W && Array.isArray(w.locks)) {
-            worlds[k] = w;
+      const raw = fs.readFileSync(WORLDS_FILE, 'utf8').trim();
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          for (const [k, w] of Object.entries(parsed)) {
+            if (w && Array.isArray(w.fg) && w.fg.length === WORLD_H && Array.isArray(w.fg[0]) && w.fg[0].length === WORLD_W && Array.isArray(w.locks)) {
+              worlds[k] = w;
+              hydrateWorldDrops(k, w);
+            }
           }
         }
       }
@@ -279,12 +468,13 @@ function loadWorlds() {
 
 function saveWorldsNow() {
   if (!dirty) return;
-  dirty = false;
   try {
+    syncDropsIntoWorldsForSave();
     const payload = JSON.stringify(worlds);
     const tmpW = WORLDS_FILE + '.tmp';
     fs.writeFileSync(tmpW, payload, 'utf8');
     fs.renameSync(tmpW, WORLDS_FILE);
+    dirty = false;
     scheduleRemoteSync(false);
   } catch (err) {
     console.error('Dünya kaydetme hatası:', err.message);
@@ -318,12 +508,14 @@ async function loadRemoteStore() {
             for (const [k, w] of Object.entries(parsed)) {
               if (w && Array.isArray(w.fg) && w.fg.length === WORLD_H && Array.isArray(w.fg[0]) && w.fg[0].length === WORLD_W && Array.isArray(w.locks)) {
                 worlds[k] = w;
+                hydrateWorldDrops(k, w);
               }
             }
           }
         }
       }
       console.log('☁️ Upstash Redis bulut kayıtları yüklendi. Hesap:', Object.keys(accounts).length);
+      return;
     } catch (err) {
       console.error('Upstash yükleme hatası:', err.message);
     }
@@ -353,6 +545,7 @@ async function loadRemoteStore() {
             for (const [k, w] of Object.entries(parsed)) {
               if (w && Array.isArray(w.fg) && w.fg.length === WORLD_H && Array.isArray(w.fg[0]) && w.fg[0].length === WORLD_W && Array.isArray(w.locks)) {
                 worlds[k] = w;
+                hydrateWorldDrops(k, w);
               }
             }
           }
@@ -368,8 +561,15 @@ async function loadRemoteStore() {
 }
 
 setInterval(saveWorldsNow, 5000);
-process.on('SIGINT', async () => { saveWorldsNow(); await syncAllRemoteNow(); process.exit(0); });
-process.on('SIGTERM', async () => { saveWorldsNow(); await syncAllRemoteNow(); process.exit(0); });
+async function gracefulShutdown() {
+  saveWorldsNow();
+  if (accountsDirty) saveAccountsNow();
+  if (remoteSyncPromise) await remoteSyncPromise;
+  await syncAllRemoteNow();
+  process.exit(0);
+}
+process.on('SIGINT', gracefulShutdown);
+process.on('SIGTERM', gracefulShutdown);
 
 // ============================================================
 // 2. ZERO-DEPENDENCY RFC 6455 WEBSOCKET HELPERS
@@ -406,11 +606,15 @@ function encodePongFrame(payload) {
   return Buffer.concat([header, payload.subarray(0, len)]);
 }
 
-function decodeWsFrames(buffer, onMessage, onPing, onClose, onPong) {
+const MAX_WS_PAYLOAD = 64 * 1024; // 64 KB max single message
+const MAX_RX_BUF = 128 * 1024;    // 128 KB max receive buffer
+
+function decodeWsFrames(buffer, fragState, onMessage, onPing, onClose, onPong) {
   let offset = 0;
   while (offset + 2 <= buffer.length) {
     const b0 = buffer[offset];
     const b1 = buffer[offset + 1];
+    const fin = (b0 & 0x80) !== 0;
     const opcode = b0 & 0x0f;
     const masked = (b1 & 0x80) !== 0;
     let payloadLen = b1 & 0x7f;
@@ -422,8 +626,18 @@ function decodeWsFrames(buffer, onMessage, onPing, onClose, onPong) {
       cursor += 2;
     } else if (payloadLen === 127) {
       if (cursor + 8 > buffer.length) break;
-      payloadLen = Number(buffer.readBigUInt64BE(cursor));
+      const bigLen = buffer.readBigUInt64BE(cursor);
+      if (bigLen > BigInt(MAX_WS_PAYLOAD)) {
+        onClose();
+        return Buffer.alloc(0);
+      }
+      payloadLen = Number(bigLen);
       cursor += 8;
+    }
+
+    if (payloadLen > MAX_WS_PAYLOAD) {
+      onClose();
+      return Buffer.alloc(0);
     }
 
     const maskLen = masked ? 4 : 0;
@@ -449,7 +663,25 @@ function decodeWsFrames(buffer, onMessage, onPing, onClose, onPong) {
     } else if (opcode === 0xA) {
       if (onPong) onPong();
     } else if (opcode === 0x1 || opcode === 0x0) {
-      onMessage(payload.toString('utf8'));
+      if (opcode === 0x1) {
+        fragState.chunks = [payload];
+        fragState.total = payload.length;
+      } else if (fragState.chunks.length > 0) {
+        fragState.total += payload.length;
+        if (fragState.total > MAX_WS_PAYLOAD) {
+          fragState.chunks = [];
+          fragState.total = 0;
+          onClose();
+          return Buffer.alloc(0);
+        }
+        fragState.chunks.push(payload);
+      }
+      if (fin && fragState.chunks.length > 0) {
+        const full = fragState.chunks.length === 1 ? fragState.chunks[0] : Buffer.concat(fragState.chunks);
+        fragState.chunks = [];
+        fragState.total = 0;
+        onMessage(full.toString('utf8'));
+      }
     }
   }
   return buffer.subarray(offset);
@@ -475,13 +707,35 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  let filePath = path.join(PUBLIC_DIR, urlPath === '/' ? 'index.html' : urlPath);
-  if (!filePath.startsWith(PUBLIC_DIR) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+  const candidate = path.resolve(PUBLIC_DIR, (urlPath === '/' ? 'index.html' : urlPath).replace(/^\/+/, ''));
+  const rel = path.relative(PUBLIC_DIR, candidate);
+  let filePath = candidate;
+  if (rel.startsWith('..') || path.isAbsolute(rel) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
     filePath = path.join(PUBLIC_DIR, 'index.html');
   }
+  const stat = fs.statSync(filePath);
+  const etag = `"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+  if (req.headers['if-none-match'] === etag) {
+    res.writeHead(304, { ETag: etag });
+    res.end();
+    return;
+  }
   const ext = path.extname(filePath);
-  res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
-  fs.createReadStream(filePath).pipe(res);
+  const headers = {
+    'Content-Type': MIME[ext] || 'application/octet-stream',
+    ETag: etag,
+    'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=86400'
+  };
+  const acceptEnc = String(req.headers['accept-encoding'] || '');
+  if (acceptEnc.includes('gzip') && (ext === '.html' || ext === '.js' || ext === '.css' || ext === '.json' || ext === '.svg')) {
+    headers['Content-Encoding'] = 'gzip';
+    headers['Vary'] = 'Accept-Encoding';
+    res.writeHead(200, headers);
+    fs.createReadStream(filePath).pipe(zlib.createGzip()).pipe(res);
+  } else {
+    res.writeHead(200, headers);
+    fs.createReadStream(filePath).pipe(res);
+  }
 });
 
 const clients = new Map(); // playerId -> clientObj
@@ -611,12 +865,16 @@ server.on('upgrade', (req, socket) => {
     '', ''
   ].join('\r\n'));
 
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim();
   const id = 'p' + (nextPlayerId++);
   const client = {
     id,
+    ip,
     socket,
     closed: false,
-    worldName: 'START',
+    authed: false,
+    uid: null,
+    worldName: null,
     name: 'Oyuncu_' + id,
     x: Math.floor(WORLD_W / 2) * 32,
     y: (SURFACE_Y - 1) * 32,
@@ -634,6 +892,7 @@ server.on('upgrade', (req, socket) => {
   clients.set(id, client);
 
   let rxBuf = Buffer.alloc(0);
+  const fragState = { chunks: [], total: 0 };
 
   client.lastSeen = Date.now();
   const cleanup = () => {
@@ -648,9 +907,15 @@ server.on('upgrade', (req, socket) => {
 
   socket.on('data', (chunk) => {
     client.lastSeen = Date.now();
+    if (rxBuf.length + chunk.length > MAX_RX_BUF) {
+      cleanup();
+      try { socket.destroy(); } catch (_) {}
+      return;
+    }
     rxBuf = Buffer.concat([rxBuf, chunk]);
     rxBuf = decodeWsFrames(
       rxBuf,
+      fragState,
       (text) => {
         client.lastSeen = Date.now();
         let msg;
@@ -679,12 +944,12 @@ server.on('upgrade', (req, socket) => {
   socket.on('error', cleanup);
 });
 
-// Heartbeat: detect offline/disconnected clients within ~7s and immediately kick them out of the world!
+// Heartbeat: ping every 5s and clean up dead sockets after 18s of inactivity
 setInterval(() => {
   const now = Date.now();
   for (const c of Array.from(clients.values())) {
     if (!c || c.closed) continue;
-    if (!c.socket || c.socket.destroyed || (now - (c.lastSeen || now)) > 7500) {
+    if (!c.socket || c.socket.destroyed || (now - (c.lastSeen || now)) > 18000) {
       if (typeof c.cleanup === 'function') c.cleanup();
       try { if (c.socket) c.socket.destroy(); } catch (_) {}
       continue;
@@ -694,29 +959,43 @@ setInterval(() => {
       try { if (c.socket) c.socket.destroy(); } catch (__) {}
     }
   }
-}, 3000);
+}, 5000);
 
-const LOCK_TILE_IDS = new Set([40, 41, 42, 43, 44, 45, 46]);
-
-function isAdminInList(admins, client) {
-  if (!Array.isArray(admins)) return false;
-  return admins.some((a) => a && ((a.uid && client.uid && a.uid === client.uid) || (a.name && a.name === client.name)));
-}
-
-function isLockOwnerServer(w, tx, ty, client) {
-  if (w.lockOwnerId) return w.lockOwnerId === client.uid;
-  if (w.lockOwner) return w.lockOwner === client.name;
-  if (Array.isArray(w.locks)) {
-    for (const lk of w.locks) {
-      if (lk && (lk.ownerId || lk.owner)) {
-        const r = Number(lk.radius || 0);
-        if (Math.abs(tx - lk.x) <= r && Math.abs(ty - lk.y) <= r) {
-          return lk.ownerId ? (lk.ownerId === client.uid) : (lk.owner === client.name);
-        }
+// Expire abandoned ground drops after 15 minutes to prevent memory leaks
+const DROP_TTL_MS = 15 * 60 * 1000;
+setInterval(() => {
+  const now = Date.now();
+  for (const [wName, map] of worldDrops.entries()) {
+    for (const [dropId, dr] of map.entries()) {
+      if (now - (dr.createdAt || now) > DROP_TTL_MS) {
+        map.delete(dropId);
+        broadcastToWorld(wName, { type: 'drop_removed', netDropId: dropId });
       }
     }
+    if (map.size === 0) worldDrops.delete(wName);
   }
-  return true;
+}, 60000);
+
+const LOCK_TILE_IDS = new Set([40, 41, 42, 43, 44, 45, 46]);
+const WORLD_LOCK_META = {
+  43: { id: 'world_lock' },
+  44: { id: 'diamond_lock' },
+  45: { id: 'gem_lock' },
+  46: { id: 'emerald_lock' }
+};
+const AREA_LOCK_META = {
+  40: { id: 'small_lock', radius: 2, color: '#60a5fa' },
+  41: { id: 'big_lock', radius: 4, color: '#a78bfa' },
+  42: { id: 'huge_lock', radius: 6, color: '#fbbf24' }
+};
+
+function isAdminInList(admins, client) {
+  if (!Array.isArray(admins) || !client) return false;
+  return admins.some((a) => {
+    if (!a) return false;
+    if (a.uid) return Boolean(client.uid && a.uid === client.uid);
+    return Boolean(a.name && client.name && a.name === client.name);
+  });
 }
 
 function canEditTileServer(w, tx, ty, client, isLockTileTarget) {
@@ -742,10 +1021,75 @@ function canEditTileServer(w, tx, ty, client, isLockTileTarget) {
   return true;
 }
 
-function handleMessage(client, msg) {
+const authRateMap = new Map(); // ip -> { count, resetAt }
+function checkAuthRateLimit(ip) {
+  const now = Date.now();
+  const key = ip || 'unknown';
+  let entry = authRateMap.get(key);
+  if (!entry || now > entry.resetAt) {
+    entry = { count: 0, resetAt: now + 30000 };
+    authRateMap.set(key, entry);
+  }
+  entry.count++;
+  return entry.count <= 10;
+}
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of authRateMap.entries()) {
+    if (now > v.resetAt) authRateMap.delete(k);
+  }
+}, 60000);
+
+function areaLockOverlapsOther(w, tx, ty, radius, myUid, myName) {
+  // Protect world entrance door from being covered by an area lock
+  if (Math.abs(tx - w.spawnX) <= radius && Math.abs(ty - w.spawnY) <= radius) {
+    return true;
+  }
+  if (!Array.isArray(w.locks)) return false;
+  for (const lk of w.locks) {
+    if (!lk) continue;
+    const isMine = lk.ownerId ? (lk.ownerId === myUid) : (lk.owner && lk.owner === myName);
+    if (isMine) continue;
+    const rSum = radius + Number(lk.radius || 0);
+    if (Math.abs(tx - lk.x) <= rSum && Math.abs(ty - lk.y) <= rSum) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isWithinTileReach(client, tx, ty, maxPx) {
+  const px = (Number.isFinite(client.x) ? client.x : 0) + 12;
+  const py = (Number.isFinite(client.y) ? client.y : 0) + 16;
+  const cx = (tx + 0.5) * 32;
+  const cy = (ty + 0.5) * 32;
+  return Math.hypot(px - cx, py - cy) <= maxPx;
+}
+
+function sendTileRollback(client, w, layer, tx, ty, acc) {
+  const curTile = layer === 'bg' ? ((w.bg[ty] && w.bg[ty][tx]) || 0) : ((w.fg[ty] && w.fg[ty][tx]) || 0);
+  sendTo(client, {
+    type: 'tile_updated',
+    worldName: client.worldName,
+    layer, tx, ty,
+    tileId: curTile,
+    weather: w.weather,
+    lockOwner: w.lockOwner,
+    lockOwnerId: w.lockOwnerId,
+    lockType: w.lockType,
+    locks: w.locks
+  });
+  if (acc) sendProfileSync(client, acc);
+}
+
+async function handleMessage(client, msg) {
   if (!msg || typeof msg.type !== 'string') return;
 
   if (msg.type === 'register') {
+    if (!checkAuthRateLimit(client.ip)) {
+      sendTo(client, { type: 'auth_error', message: 'Çok fazla deneme yaptın! Lütfen 30 saniye bekleyip tekrar dene.' });
+      return;
+    }
     const uname = normalizeUsername(msg.username);
     const pw = String(msg.password || '');
     if (!isValidUsername(uname)) {
@@ -763,19 +1107,30 @@ function handleMessage(client, msg) {
     }
     const salt = crypto.randomBytes(8).toString('hex');
     const uid = 'u_' + crypto.randomBytes(8).toString('hex');
+    const pwHash = await hashPasswordAsync(pw, salt);
+    if (client.closed) return;
+    if (findAccountByUsername(uname)) {
+      sendTo(client, { type: 'auth_error', message: 'Bu kullanıcı adı zaten alınmış! Başka bir ad seç.' });
+      return;
+    }
     accounts[key] = {
       username: uname,
       usernameLower: key,
       salt,
-      passwordHash: hashPassword(pw, salt),
+      hashAlgo: 'scrypt',
+      passwordHash: pwHash,
       uid,
+      profile: createDefaultProfile(),
       createdAt: Date.now()
     };
-    saveAccountsNow();
+    const sessionToken = issueSessionToken(accounts[key]);
+    const prof = ensureProfile(accounts[key]);
     client.name = uname;
     client.uid = uid;
     client.authed = true;
-    sendTo(client, { type: 'auth_ok', username: uname, uid, lobby: buildWorldLobbyPayload(client) });
+    client.equipped = Object.assign({}, prof.equipped);
+    client.skinTone = prof.skinTone;
+    sendTo(client, { type: 'auth_ok', username: uname, uid, sessionToken, profile: prof, lobby: buildWorldLobbyPayload(client) });
     return;
   }
 
@@ -792,6 +1147,13 @@ function handleMessage(client, msg) {
   };
 
   if (msg.type === 'logout') {
+    if (client.uid) {
+      const accOut = findAccountByUid(client.uid);
+      if (accOut && accOut.sessionTokenHash) {
+        accOut.sessionTokenHash = null;
+        saveAccountsNow();
+      }
+    }
     if (client.worldName) {
       broadcastToWorld(client.worldName, { type: 'player_left', playerId: client.id }, client.id);
     }
@@ -802,12 +1164,19 @@ function handleMessage(client, msg) {
     return;
   }
 
-  if (msg.type === 'login') {
+  if (msg.type === 'login' || msg.type === 'login_token') {
+    if (!checkAuthRateLimit(client.ip)) {
+      sendTo(client, { type: 'auth_error', message: 'Çok fazla deneme yaptın! Lütfen 30 saniye bekleyip tekrar dene.' });
+      return;
+    }
     const uname = normalizeUsername(msg.username);
-    const pw = String(msg.password || '');
     const acc = findAccountByUsername(uname);
-    if (!acc || hashPassword(pw, acc.salt) !== acc.passwordHash) {
-      sendTo(client, { type: 'auth_error', message: 'Kullanıcı adı veya parola hatalı!' });
+    const valid = msg.type === 'login_token'
+      ? verifySessionToken(msg.token, acc)
+      : await verifyPasswordAsync(String(msg.password || ''), acc);
+    if (client.closed) return;
+    if (!acc || !valid) {
+      sendTo(client, { type: 'auth_error', message: msg.type === 'login_token' ? 'Oturum süresi doldu, lütfen tekrar giriş yap.' : 'Kullanıcı adı veya parola hatalı!' });
       return;
     }
     const activeClient = findActiveClientForAccount(acc.uid, acc.username, client.id);
@@ -819,67 +1188,83 @@ function handleMessage(client, msg) {
       });
       return;
     }
+    const sessionToken = issueSessionToken(acc);
+    const prof = ensureProfile(acc);
     client.name = acc.username;
     client.uid = acc.uid;
     client.authed = true;
-    sendTo(client, { type: 'auth_ok', username: acc.username, uid: acc.uid, lobby: buildWorldLobbyPayload(client) });
+    client.equipped = Object.assign({}, prof.equipped);
+    client.skinTone = prof.skinTone;
+    sendTo(client, { type: 'auth_ok', username: acc.username, uid: acc.uid, sessionToken, profile: prof, lobby: buildWorldLobbyPayload(client) });
     return;
   }
 
   if (msg.type === 'rename') {
+    if (!client.authed || !client.uid) {
+      sendTo(client, { type: 'rename_error', message: 'İsim değiştirmek için önce giriş yapmalısın.' });
+      return;
+    }
     const newName = normalizeUsername(msg.newUsername);
     if (!isValidUsername(newName)) {
       sendTo(client, { type: 'rename_error', message: 'Yeni ad 3-16 karakter (harf, rakam, _, .) olmalıdır.' });
       return;
     }
-    const uid = client.uid || (msg.uid ? String(msg.uid).slice(0, 48) : '');
+    const uid = client.uid;
     const newKey = toUsernameKey(newName);
     const existingAcc = findAccountByUsername(newName);
     if (existingAcc && existingAcc.uid !== uid) {
       sendTo(client, { type: 'rename_error', message: 'Bu kullanıcı adı başka bir oyuncuya ait veya zaten kullanılıyor!' });
       return;
     }
-    let acc = findAccountByUid(uid) || findAccountByUsername(client.name);
-    if (acc) {
-      if (acc.usernameLower && accounts[acc.usernameLower] === acc) {
-        delete accounts[acc.usernameLower];
-      }
-      acc.username = newName;
-      acc.usernameLower = newKey;
-      accounts[newKey] = acc;
-      saveAccountsNow();
-    } else {
-      const salt = crypto.randomBytes(8).toString('hex');
-      const finalUid = uid || ('u_' + crypto.randomBytes(6).toString('hex'));
-      accounts[newKey] = {
-        username: newName,
-        usernameLower: newKey,
-        salt,
-        passwordHash: hashPassword(crypto.randomBytes(8).toString('hex'), salt),
-        uid: finalUid,
-        createdAt: Date.now()
-      };
-      saveAccountsNow();
+    const acc = findAccountByUid(uid);
+    if (!acc) {
+      sendTo(client, { type: 'rename_error', message: 'Hesap bulunamadı.' });
+      return;
     }
+    const prof = ensureProfile(acc);
+    if (prof.gems < 50000) {
+      sendTo(client, { type: 'rename_error', message: 'Yetersiz Gem! İsim değiştirmek için 50.000 💎 gerekli.' });
+      sendProfileSync(client, acc);
+      return;
+    }
+    prof.gems -= 50000;
+    if (acc.usernameLower && accounts[acc.usernameLower] === acc) {
+      delete accounts[acc.usernameLower];
+    }
+    acc.username = newName;
+    acc.usernameLower = newKey;
+    accounts[newKey] = acc;
+    saveAccountsNow();
     client.name = newName;
-    if (uid) {
-      for (const w of Object.values(worlds)) {
-        if (w.lockOwnerId === uid) { w.lockOwner = newName; dirty = true; }
-        if (Array.isArray(w.locks)) {
-          for (const lk of w.locks) {
-            if (lk && lk.ownerId === uid) { lk.owner = newName; dirty = true; }
+    for (const w of Object.values(worlds)) {
+      if (w.lockOwnerId === uid) { w.lockOwner = newName; dirty = true; }
+      if (Array.isArray(w.lockAdmins)) {
+        for (const adm of w.lockAdmins) {
+          if (adm && adm.uid === uid) { adm.name = newName; dirty = true; }
+        }
+      }
+      if (Array.isArray(w.locks)) {
+        for (const lk of w.locks) {
+          if (!lk) continue;
+          if (lk.ownerId === uid) { lk.owner = newName; dirty = true; }
+          if (Array.isArray(lk.admins)) {
+            for (const adm of lk.admins) {
+              if (adm && adm.uid === uid) { adm.name = newName; dirty = true; }
+            }
           }
         }
       }
     }
-    broadcastToWorld(client.worldName, {
-      type: 'player_cosmetics',
-      playerId: client.id,
-      name: client.name,
-      equipped: client.equipped,
-      skinTone: client.skinTone
-    }, client.id);
-    sendTo(client, { type: 'rename_ok', username: newName });
+    if (client.worldName) {
+      broadcastToWorld(client.worldName, {
+        type: 'player_cosmetics',
+        playerId: client.id,
+        name: client.name,
+        equipped: client.equipped,
+        skinTone: client.skinTone
+      }, client.id);
+    }
+    sendTo(client, { type: 'rename_ok', username: newName, profile: prof });
     return;
   }
 
@@ -898,41 +1283,41 @@ function handleMessage(client, msg) {
   }
 
   if (msg.type === 'join_world') {
+    if (!client.authed || !client.uid) {
+      sendTo(client, { type: 'auth_error', message: 'Dünyaya girmek için önce giriş yapmalısın.' });
+      return;
+    }
     const prevWorld = client.worldName;
     const targetWorld = String(msg.worldName || 'START').toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 14) || 'START';
-    const nextUid = msg.uid ? String(msg.uid).slice(0, 48) : (client.uid || client.id);
-    const regAcc = findAccountByUid(nextUid);
-    const nextName = regAcc ? regAcc.username : (msg.name ? String(msg.name).slice(0, 18) : client.name);
-    if (!regAcc && msg.name) {
-      const takenAcc = findAccountByUsername(msg.name);
-      if (takenAcc && takenAcc.uid !== nextUid) {
-        sendTo(client, { type: 'auth_error', message: 'Bu kullanıcı adı kayıtlı bir hesaba ait! Lütfen giriş yap veya başka bir ad seç.' });
-        return;
-      }
+    const activeDup = findActiveClientForAccount(client.uid, client.name, client.id);
+    if (activeDup) {
+      sendTo(client, {
+        type: 'session_kicked',
+        reason: 'Bu hesap şu anda başka bir cihazda oyunda! Aynı anda birden fazla kişi giremez.'
+      });
+      setTimeout(() => { try { client.socket.end(); } catch (_) {} }, 120);
+      return;
     }
-    if (regAcc || client.authed) {
-      const activeDup = findActiveClientForAccount(regAcc ? regAcc.uid : nextUid, nextName, client.id);
-      if (activeDup) {
-        sendTo(client, {
-          type: 'session_kicked',
-          reason: 'Bu hesap şu anda başka bir cihazda oyunda! Aynı anda birden fazla kişi giremez.'
-        });
-        setTimeout(() => { try { client.socket.end(); } catch (_) {} }, 120);
-        return;
-      }
+    const accJoin = findAccountByUid(client.uid);
+    if (accJoin) {
+      const pJoin = ensureProfile(accJoin);
+      client.equipped = Object.assign({}, pJoin.equipped);
+      client.skinTone = pJoin.skinTone;
     }
-    client.uid = nextUid;
-    if (regAcc) {
-      client.name = regAcc.username;
-      client.authed = true;
-    } else if (msg.name) {
-      client.name = nextName;
-    }
-    if (msg.equipped && typeof msg.equipped === 'object') client.equipped = msg.equipped;
-    if (msg.skinTone) client.skinTone = String(msg.skinTone);
 
     if (prevWorld && prevWorld !== targetWorld) {
       broadcastToWorld(prevWorld, { type: 'player_left', playerId: client.id }, client.id);
+    }
+    const nowJoin = Date.now();
+    if (!worlds[targetWorld]) {
+      if (!client._worldCreateWindow || nowJoin > client._worldCreateWindow.resetAt) {
+        client._worldCreateWindow = { count: 0, resetAt: nowJoin + 60000 };
+      }
+      if (client._worldCreateWindow.count >= 12) {
+        sendTo(client, { type: 'shop_error', message: 'Çok hızlı yeni dünya oluşturuyorsun! Lütfen biraz bekle.' });
+        return;
+      }
+      client._worldCreateWindow.count++;
     }
     client.worldName = targetWorld;
     const w = getOrCreateWorld(targetWorld);
@@ -973,17 +1358,18 @@ function handleMessage(client, msg) {
   }
 
   if (msg.type === 'move') {
-    if (typeof msg.x === 'number') client.x = msg.x;
-    if (typeof msg.y === 'number') client.y = msg.y;
+    if (!client.authed || !client.worldName) return;
+    if (Number.isFinite(msg.x)) client.x = Math.max(0, Math.min(WORLD_W * 32, msg.x));
+    if (Number.isFinite(msg.y)) client.y = Math.max(0, Math.min(WORLD_H * 32, msg.y));
     if (msg.facing === 1 || msg.facing === -1) client.facing = msg.facing;
     if (typeof msg.onGround === 'boolean') client.onGround = msg.onGround;
-    if (typeof msg.punchAnim === 'number') client.punchAnim = msg.punchAnim;
-    if (typeof msg.punchAngle === 'number') client.punchAngle = msg.punchAngle;
-    if (typeof msg.punchDist === 'number') client.punchDist = msg.punchDist;
-    if (typeof msg.walkPhase === 'number') client.walkPhase = msg.walkPhase;
-    if (typeof msg.vx === 'number') client.vx = msg.vx;
-    if (typeof msg.hp === 'number') client.hp = msg.hp;
-    if (typeof msg.maxHp === 'number') client.maxHp = msg.maxHp;
+    if (Number.isFinite(msg.punchAnim)) client.punchAnim = Math.max(0, Math.min(1, msg.punchAnim));
+    if (Number.isFinite(msg.punchAngle)) client.punchAngle = msg.punchAngle;
+    if (Number.isFinite(msg.punchDist)) client.punchDist = Math.max(0, Math.min(200, msg.punchDist));
+    if (Number.isFinite(msg.walkPhase)) client.walkPhase = msg.walkPhase;
+    if (Number.isFinite(msg.vx)) client.vx = Math.max(-1500, Math.min(1500, msg.vx));
+    if (Number.isFinite(msg.hp)) client.hp = Math.max(0, Math.min(100, msg.hp));
+    if (Number.isFinite(msg.maxHp)) client.maxHp = Math.max(1, Math.min(100, msg.maxHp));
 
     broadcastToWorld(client.worldName, {
       type: 'player_moved',
@@ -1004,82 +1390,480 @@ function handleMessage(client, msg) {
   }
 
   if (msg.type === 'cosmetics') {
-    if (msg.equipped && typeof msg.equipped === 'object') client.equipped = msg.equipped;
-    if (msg.skinTone) client.skinTone = String(msg.skinTone);
-    if (msg.name) client.name = String(msg.name).slice(0, 18);
-    broadcastToWorld(client.worldName, {
-      type: 'player_cosmetics',
-      playerId: client.id,
-      name: client.name,
-      equipped: client.equipped,
-      skinTone: client.skinTone
-    }, client.id);
+    if (!client.authed || !client.uid) return;
+    const acc = findAccountByUid(client.uid);
+    if (!acc) return;
+    const prof = ensureProfile(acc);
+    if (msg.equipped && typeof msg.equipped === 'object') {
+      const cleanEq = {};
+      for (const sl of EQUIP_SLOTS) {
+        const cid = msg.equipped[sl];
+        if (cid && CATALOG.CLOTHING_META[cid] && CATALOG.CLOTHING_META[cid].slot === sl && prof.ownedClothes.includes(cid)) {
+          cleanEq[sl] = cid;
+        } else {
+          cleanEq[sl] = null;
+        }
+      }
+      prof.equipped = cleanEq;
+      client.equipped = Object.assign({}, cleanEq);
+      scheduleAccountsSave();
+    }
+    if (typeof msg.skinTone === 'string' && msg.skinTone.length <= 24) {
+      prof.skinTone = msg.skinTone;
+      client.skinTone = prof.skinTone;
+      scheduleAccountsSave();
+    }
+    if (client.worldName) {
+      broadcastToWorld(client.worldName, {
+        type: 'player_cosmetics',
+        playerId: client.id,
+        name: client.name,
+        equipped: client.equipped,
+        skinTone: client.skinTone
+      }, client.id);
+    }
+    return;
+  }
+
+  if (msg.type === 'shop_buy') {
+    if (!client.authed || !client.uid) return;
+    const acc = findAccountByUid(client.uid);
+    if (!acc) return;
+    const prof = ensureProfile(acc);
+    const offerId = msg.offerId ? String(msg.offerId) : null;
+    const clothId = msg.clothId ? String(msg.clothId) : null;
+    let offer = offerId ? CATALOG.SHOP_OFFERS[offerId] : null;
+    if (!offer && clothId && CATALOG.CLOTHING_META[clothId]) {
+      const cm = CATALOG.CLOTHING_META[clothId];
+      offer = { title: cm.name, price: cm.price, clothId };
+    }
+    if (!offer) {
+      sendTo(client, { type: 'shop_error', message: 'Geçersiz mağaza ürünü!' });
+      return;
+    }
+    if (offer.clothId) {
+      const cm = CATALOG.CLOTHING_META[offer.clothId];
+      if (!cm) return;
+      if (prof.ownedClothes.includes(offer.clothId)) {
+        sendTo(client, { type: 'shop_error', message: 'Bu kıyafete zaten sahipsin!' });
+        sendProfileSync(client, acc);
+        return;
+      }
+      if (prof.gems < offer.price) {
+        sendTo(client, { type: 'shop_error', message: 'Yetersiz Gem!' });
+        sendProfileSync(client, acc);
+        return;
+      }
+      prof.gems -= offer.price;
+      prof.ownedClothes.push(offer.clothId);
+      prof.equipped[cm.slot] = offer.clothId;
+      client.equipped = Object.assign({}, prof.equipped);
+      saveAccountsNow();
+      if (client.worldName) {
+        broadcastToWorld(client.worldName, {
+          type: 'player_cosmetics',
+          playerId: client.id,
+          name: client.name,
+          equipped: client.equipped,
+          skinTone: client.skinTone
+        }, client.id);
+      }
+      sendTo(client, { type: 'shop_buy_ok', title: cm.name, clothId: offer.clothId, price: offer.price, profile: prof });
+      return;
+    }
+    if (Array.isArray(offer.items) && offer.items.length > 0) {
+      if (prof.gems < offer.price) {
+        sendTo(client, { type: 'shop_error', message: 'Yetersiz Gem!' });
+        sendProfileSync(client, acc);
+        return;
+      }
+      const hasRoom = offer.items.some(([id]) => (prof.inventory[id] || 0) < MAX_ITEM_STACK);
+      if (!hasRoom) {
+        sendTo(client, { type: 'shop_error', message: `Çantanda bu eşya zaten maksimum (${MAX_ITEM_STACK}) adette!` });
+        sendProfileSync(client, acc);
+        return;
+      }
+      prof.gems -= offer.price;
+      for (const [id, qty] of offer.items) {
+        addProfileInv(acc, id, qty);
+      }
+      saveAccountsNow();
+      sendTo(client, { type: 'shop_buy_ok', title: offer.title, price: offer.price, profile: prof });
+      return;
+    }
+    return;
+  }
+
+  if (msg.type === 'convert_locks') {
+    if (!client.authed || !client.uid) return;
+    const acc = findAccountByUid(client.uid);
+    if (!acc) return;
+    const prof = ensureProfile(acc);
+    const wls = prof.inventory.world_lock || 0;
+    const dls = prof.inventory.diamond_lock || 0;
+    const gls = prof.inventory.gem_lock || 0;
+    let message = null;
+    if (dls >= 100) {
+      if (gls + 1 > MAX_ITEM_STACK) { sendTo(client, { type: 'shop_error', message: `Gem Lock yığını dolu (Maks ${MAX_ITEM_STACK})!` }); return; }
+      addProfileInv(acc, 'diamond_lock', -100);
+      addProfileInv(acc, 'gem_lock', 1);
+      message = '💎 100 Diamond Lock → 1 Gem Lock dönüştürüldü!';
+    } else if (wls >= 100) {
+      if (dls + 1 > MAX_ITEM_STACK) { sendTo(client, { type: 'shop_error', message: `Diamond Lock yığını dolu (Maks ${MAX_ITEM_STACK})!` }); return; }
+      addProfileInv(acc, 'world_lock', -100);
+      addProfileInv(acc, 'diamond_lock', 1);
+      message = '💠 100 World Lock → 1 Diamond Lock dönüştürüldü!';
+    } else if (dls >= 1) {
+      if (wls + 100 > MAX_ITEM_STACK) { sendTo(client, { type: 'shop_error', message: `World Lock için yer yok (Maks ${MAX_ITEM_STACK})!` }); return; }
+      addProfileInv(acc, 'diamond_lock', -1);
+      addProfileInv(acc, 'world_lock', 100);
+      message = '🔒 1 Diamond Lock → 100 World Lock bozduruldu!';
+    } else if (gls >= 1) {
+      if (dls + 100 > MAX_ITEM_STACK) { sendTo(client, { type: 'shop_error', message: `Diamond Lock için yer yok (Maks ${MAX_ITEM_STACK})!` }); return; }
+      addProfileInv(acc, 'gem_lock', -1);
+      addProfileInv(acc, 'diamond_lock', 100);
+      message = '💠 1 Gem Lock → 100 Diamond Lock bozduruldu!';
+    } else {
+      sendTo(client, { type: 'shop_error', message: 'Dönüştürmek için 100 WL, 1 DL, 100 DL veya 1 GL gerekiyor.' });
+      return;
+    }
+    saveAccountsNow();
+    sendTo(client, { type: 'convert_ok', message, profile: prof });
+    return;
+  }
+
+  if (msg.type === 'trash_item') {
+    if (!client.authed || !client.uid) return;
+    const acc = findAccountByUid(client.uid);
+    if (!acc) return;
+    const itemId = String(msg.itemId || '').slice(0, 48);
+    const amount = Math.max(1, Math.min(MAX_ITEM_STACK, msg.amount | 0));
+    if (!itemId || itemId === 'fist' || itemId === 'wrench') return;
+    const prof = ensureProfile(acc);
+    if ((prof.inventory[itemId] || 0) <= 0) return;
+    addProfileInv(acc, itemId, -amount);
+    sendProfileSync(client, acc);
     return;
   }
 
   if (msg.type === 'tile_update') {
+    if (!client.authed || !client.worldName) return;
     const w = getOrCreateWorld(client.worldName);
     const tx = msg.tx | 0;
     const ty = msg.ty | 0;
     if (tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return;
 
+    const accTile = findAccountByUid(client.uid);
+    const layer = msg.layer === 'bg' ? 'bg' : 'fg';
+    const nextTileId = msg.tileId | 0;
     const curFg = (w.fg[ty] && w.fg[ty][tx]) || 0;
-    const isLockTarget = LOCK_TILE_IDS.has(curFg) || LOCK_TILE_IDS.has(msg.tileId | 0) || ('lockOwner' in msg) || ('lockOwnerId' in msg) || Array.isArray(msg.locks);
+    const curLayerTile = layer === 'bg' ? ((w.bg[ty] && w.bg[ty][tx]) || 0) : curFg;
+    const isLockTarget = (layer === 'fg') && (LOCK_TILE_IDS.has(curFg) || LOCK_TILE_IDS.has(nextTileId));
 
     // Enforce World Lock / Small / Big / Huge Lock permissions (admins cannot break/modify locks)
-    if (!canEditTileServer(w, tx, ty, client, isLockTarget)) return;
-
-    // Protect entrance door & bedrock underneath
-    if (tx === w.spawnX && ty === w.spawnY) return;
-    if (tx === w.spawnX && ty === w.spawnY + 1) return;
-
-    if (msg.layer === 'bg') {
-      w.bg[ty][tx] = msg.tileId | 0;
-    } else {
-      w.fg[ty][tx] = msg.tileId | 0;
+    if (!canEditTileServer(w, tx, ty, client, isLockTarget)) {
+      sendTileRollback(client, w, layer, tx, ty, accTile);
+      return;
     }
 
-    if (typeof msg.signText === 'string') {
-      w.signs[`${tx},${ty}`] = msg.signText.slice(0, 120);
-    } else if ((msg.tileId | 0) === 0 && msg.layer !== 'bg') {
+    // Enforce reach distance (~7 tiles max to prevent cross-map griefing)
+    if (!isWithinTileReach(client, tx, ty, 240)) {
+      sendTileRollback(client, w, layer, tx, ty, accTile);
+      return;
+    }
+
+    // Protect entrance door & bedrock layer
+    if (layer === 'fg') {
+      if ((tx === w.spawnX && ty === w.spawnY) || (tx === w.spawnX && ty === w.spawnY + 1) || curFg === T.BEDROCK || ty >= WORLD_H - 3) {
+        sendTileRollback(client, w, layer, tx, ty, accTile);
+        return;
+      }
+    }
+
+    const isPlacing = (nextTileId !== 0 && curLayerTile !== nextTileId);
+    const isBreaking = (nextTileId === 0 && curLayerTile !== 0);
+
+    // Disallow overwriting an existing non-air tile directly (prevents lock/block corruption)
+    if (isPlacing && curLayerTile !== 0) {
+      sendTileRollback(client, w, layer, tx, ty, accTile);
+      return;
+    }
+    // Disallow placing a foreground tile onto an existing tree
+    if (layer === 'fg' && isPlacing && w.trees && w.trees[`${tx},${ty}`]) {
+      sendTileRollback(client, w, layer, tx, ty, accTile);
+      return;
+    }
+
+    // Pre-validate world lock & area lock conflicts before deducting inventory
+    if (layer === 'fg' && isPlacing) {
+      if (WORLD_LOCK_META[nextTileId]) {
+        const hasOtherAreaLock = Array.isArray(w.locks) && w.locks.some((lk) => lk && (lk.ownerId ? lk.ownerId !== client.uid : (lk.owner && lk.owner !== client.name)));
+        if (w.lockOwnerId || w.lockOwner || hasOtherAreaLock) {
+          sendTileRollback(client, w, layer, tx, ty, accTile);
+          return;
+        }
+      } else if (AREA_LOCK_META[nextTileId]) {
+        const meta = AREA_LOCK_META[nextTileId];
+        if (areaLockOverlapsOther(w, tx, ty, meta.radius, client.uid, client.name)) {
+          sendTileRollback(client, w, layer, tx, ty, accTile);
+          return;
+        }
+      }
+    }
+
+    // Verify layer match & deduct placed item from server-side inventory BEFORE mutating world/lock state
+    let placeMeta = null;
+    if (accTile && isPlacing) {
+      placeMeta = CATALOG.TILE_TO_ITEM[nextTileId] || null;
+      const validLayerType = placeMeta && (
+        layer === 'bg'
+          ? placeMeta.type === 'bg'
+          : (placeMeta.type === 'block' || placeMeta.type === 'lock' || placeMeta.type === 'weather')
+      );
+      const profTile = ensureProfile(accTile);
+      if (!validLayerType || (profTile.inventory[placeMeta.id] || 0) < 1) {
+        sendTileRollback(client, w, layer, tx, ty, accTile);
+        return;
+      }
+      addProfileInv(accTile, placeMeta.id, -1);
+    }
+
+    // Server-authoritative Lock state transitions
+    let locksChanged = false;
+    if (layer === 'fg') {
+      if (WORLD_LOCK_META[nextTileId] && curFg === T.AIR) {
+        w.lockOwner = client.name;
+        w.lockOwnerId = client.uid;
+        w.lockType = WORLD_LOCK_META[nextTileId].id;
+        w.lockAdmins = [];
+        locksChanged = true;
+      } else if (WORLD_LOCK_META[curFg] && nextTileId === T.AIR) {
+        w.lockOwner = null;
+        w.lockOwnerId = null;
+        w.lockType = null;
+        w.lockAdmins = [];
+        locksChanged = true;
+      } else if (AREA_LOCK_META[nextTileId] && curFg === T.AIR) {
+        const meta = AREA_LOCK_META[nextTileId];
+        if (!Array.isArray(w.locks)) w.locks = [];
+        w.locks.push({ x: tx, y: ty, id: meta.id, radius: meta.radius, color: meta.color, owner: client.name, ownerId: client.uid, admins: [] });
+        locksChanged = true;
+      } else if (AREA_LOCK_META[curFg] && nextTileId === T.AIR) {
+        if (Array.isArray(w.locks)) {
+          w.locks = w.locks.filter((lk) => !(lk && lk.x === tx && lk.y === ty));
+        }
+        locksChanged = true;
+      }
+    }
+
+    if (layer === 'bg') {
+      w.bg[ty][tx] = nextTileId;
+    } else {
+      w.fg[ty][tx] = nextTileId;
+    }
+
+    if (accTile && isBreaking) {
+      const brokenMeta = CATALOG.TILE_TO_ITEM[curLayerTile];
+      const profTile = ensureProfile(accTile);
+      if (brokenMeta) {
+        if (brokenMeta.type === 'lock' || brokenMeta.type === 'weather') {
+          addProfileInv(accTile, brokenMeta.id, 1);
+          sendProfileSync(client, accTile);
+        } else if (layer === 'bg') {
+          const loot = [];
+          if (brokenMeta.seedId && Math.random() < 0.42) {
+            const added = addProfileInv(accTile, brokenMeta.seedId, 1);
+            if (added > 0) loot.push({ kind: 'item', itemId: brokenMeta.seedId, amount: added });
+          }
+          if (loot.length > 0) sendTo(client, { type: 'loot_grant', tx, ty, loot, profile: profTile });
+        } else {
+          const loot = [];
+          const seedChance = brokenMeta.farmable ? 0.52 : 0.42;
+          const roll = Math.random();
+          if (brokenMeta.seedId && roll < seedChance) {
+            const added = addProfileInv(accTile, brokenMeta.seedId, 1);
+            if (added > 0) loot.push({ kind: 'item', itemId: brokenMeta.seedId, amount: added });
+          } else if (roll < seedChance + 0.22) {
+            const added = addProfileInv(accTile, brokenMeta.id, 1);
+            if (added > 0) loot.push({ kind: 'item', itemId: brokenMeta.id, amount: added });
+          }
+          const gMin = brokenMeta.gems[0] || 0;
+          const gMax = brokenMeta.gems[1] || 0;
+          const rawGem = gMin + Math.floor(Math.random() * (gMax - gMin + 1));
+          const gemDrop = Math.round(rawGem * getProfileGemMult(profTile));
+          if (gemDrop > 0 && Math.random() < (brokenMeta.farmable ? 0.92 : 0.72)) {
+            profTile.gems += gemDrop;
+            scheduleAccountsSave();
+            loot.push({ kind: 'gem', amount: gemDrop });
+          }
+          if (loot.length > 0) sendTo(client, { type: 'loot_grant', tx, ty, loot, profile: profTile });
+        }
+      }
+    } else if (accTile && isPlacing) {
+      sendProfileSync(client, accTile);
+    }
+
+    let cleanSignText;
+    if (typeof msg.signText === 'string' && layer === 'fg' && nextTileId === T.SIGN) {
+      cleanSignText = msg.signText.slice(0, 120);
+      w.signs[`${tx},${ty}`] = cleanSignText;
+    } else if (nextTileId === 0 && layer !== 'bg') {
       delete w.signs[`${tx},${ty}`];
       if (w.gates) delete w.gates[`${tx},${ty}`];
+      if (w.trees) delete w.trees[`${tx},${ty}`];
     }
 
-    if (msg.weather) w.weather = String(msg.weather);
-    if ('lockOwner' in msg) w.lockOwner = msg.lockOwner;
-    if ('lockOwnerId' in msg) {
-      w.lockOwnerId = msg.lockOwnerId;
-      if (!w.lockOwnerId) w.lockAdmins = [];
-    }
-    if ('lockType' in msg) w.lockType = msg.lockType;
-    if (Array.isArray(msg.locks)) {
-      w.locks = msg.locks;
+    // Server-authoritative weather: only valid when placing an actual weather machine tile
+    let nextWeather;
+    if (layer === 'fg' && isPlacing && placeMeta && placeMeta.type === 'weather' && placeMeta.weatherId) {
+      nextWeather = placeMeta.weatherId;
+      w.weather = nextWeather;
     }
 
     dirty = true;
-    broadcastToWorld(client.worldName, {
+    const out = {
       type: 'tile_updated',
       worldName: client.worldName,
-      layer: msg.layer === 'bg' ? 'bg' : 'fg',
+      layer,
       tx, ty,
-      tileId: msg.tileId | 0,
-      signText: msg.signText,
-      weather: msg.weather,
-      lockOwner: msg.lockOwner,
-      lockOwnerId: msg.lockOwnerId,
-      lockType: msg.lockType,
-      locks: Array.isArray(msg.locks) ? msg.locks : undefined,
-      lockKey: msg.lockKey,
-      lockVal: msg.lockVal,
+      tileId: nextTileId,
+      signText: cleanSignText,
+      weather: nextWeather,
       by: client.id
+    };
+    if (locksChanged) {
+      out.lockOwner = w.lockOwner;
+      out.lockOwnerId = w.lockOwnerId;
+      out.lockType = w.lockType;
+      out.locks = w.locks;
+    }
+    broadcastToWorld(client.worldName, out, client.id);
+    return;
+  }
+
+  if (msg.type === 'tree_update') {
+    if (!client.authed || !client.worldName) return;
+    const accTree = findAccountByUid(client.uid);
+    if (!accTree) return;
+    const profTree = ensureProfile(accTree);
+    const w = getOrCreateWorld(client.worldName);
+    const tx = msg.tx | 0;
+    const ty = msg.ty | 0;
+    if (tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return;
+    if (!canEditTileServer(w, tx, ty, client, false)) return;
+    if (!w.trees || typeof w.trees !== 'object') w.trees = {};
+    const key = `${tx},${ty}`;
+    if (msg.action === 'harvest') {
+      const tree = w.trees[key];
+      if (!tree) return;
+      if (Date.now() < tree.plantedAt + tree.duration - 500) return;
+      delete w.trees[key];
+      const meta = CATALOG.ITEMS_META[tree.grows];
+      const loot = [];
+      if (meta) {
+        const maxF = meta.maxFruit || 4;
+        const minF = meta.farmable ? 4 : 2;
+        const blockCount = minF + Math.floor(Math.random() * (maxF - minF + 1));
+        const addedB = addProfileInv(accTree, tree.grows, blockCount);
+        if (addedB > 0) loot.push({ kind: 'item', itemId: tree.grows, amount: addedB });
+        if (meta.seedId) {
+          let seedCount = 0;
+          if (meta.farmable) seedCount = Math.random() < 0.35 ? 2 : 1;
+          else if (Math.random() < 0.72) seedCount = 1;
+          if (seedCount > 0) {
+            const addedS = addProfileInv(accTree, meta.seedId, seedCount);
+            if (addedS > 0) loot.push({ kind: 'item', itemId: meta.seedId, amount: addedS });
+          }
+        }
+        const gMin = meta.gems[0] || 0;
+        const gMax = meta.gems[1] || 0;
+        const baseGem = gMin + Math.floor(Math.random() * (gMax - gMin + 1));
+        const gemAmt = Math.round(baseGem * getProfileGemMult(profTree));
+        if (gemAmt > 0) {
+          profTree.gems += gemAmt;
+          scheduleAccountsSave();
+          loot.push({ kind: 'gem', amount: gemAmt });
+        }
+      }
+      sendTo(client, { type: 'loot_grant', tx, ty, loot, profile: profTree });
+    } else if (msg.action === 'spray') {
+      if (!w.trees[key] || (profTree.inventory.spray || 0) < 1) {
+        sendProfileSync(client, accTree);
+        return;
+      }
+      addProfileInv(accTree, 'spray', -1);
+      w.trees[key].plantedAt = Date.now() - (Number(w.trees[key].duration) || 1000) - 100;
+      sendProfileSync(client, accTree);
+    } else if (msg.action === 'plant' && msg.tree && typeof msg.tree === 'object') {
+      const usedSeedId = String(msg.usedSeedId || msg.tree.seedId || '').slice(0, 48);
+      const usedSeedMeta = CATALOG.ITEMS_META[usedSeedId];
+      if (!isWithinTileReach(client, tx, ty, 240) || !usedSeedMeta || usedSeedMeta.type !== 'seed' || (profTree.inventory[usedSeedId] || 0) < 1) {
+        sendTo(client, { type: 'tree_updated', worldName: client.worldName, tx, ty, tree: w.trees[key] || null });
+        sendProfileSync(client, accTree);
+        return;
+      }
+      const existingTree = w.trees[key];
+      let resolvedGrows = null;
+      let resolvedSeedId = usedSeedId;
+      if (existingTree) {
+        // Authoritative splice validation
+        if (!existingTree.seedId || existingTree.seedId === usedSeedId) {
+          sendTo(client, { type: 'tree_updated', worldName: client.worldName, tx, ty, tree: existingTree });
+          sendProfileSync(client, accTree);
+          return;
+        }
+        const spliceKey = [existingTree.seedId, usedSeedId].sort().join('|');
+        const spliceRes = CATALOG.SPLICE_MAP && CATALOG.SPLICE_MAP[spliceKey];
+        if (!spliceRes || !CATALOG.ITEMS_META[spliceRes]) {
+          sendTo(client, { type: 'tree_updated', worldName: client.worldName, tx, ty, tree: existingTree });
+          sendProfileSync(client, accTree);
+          return;
+        }
+        resolvedGrows = spliceRes;
+        resolvedSeedId = CATALOG.ITEMS_META[spliceRes].seedId || usedSeedId;
+      } else {
+        // Authoritative normal planting validation
+        const belowTile = (ty + 1 < WORLD_H && w.fg[ty + 1]) ? w.fg[ty + 1][tx] : 0;
+        if (!w.fg[ty] || w.fg[ty][tx] !== T.AIR || !belowTile) {
+          sendTo(client, { type: 'tree_updated', worldName: client.worldName, tx, ty, tree: null });
+          sendProfileSync(client, accTree);
+          return;
+        }
+        resolvedGrows = usedSeedMeta.grows;
+        resolvedSeedId = usedSeedId;
+      }
+      const growsMeta = resolvedGrows ? CATALOG.ITEMS_META[resolvedGrows] : null;
+      if (!growsMeta) {
+        sendTo(client, { type: 'tree_updated', worldName: client.worldName, tx, ty, tree: w.trees[key] || null });
+        sendProfileSync(client, accTree);
+        return;
+      }
+      const duration = Math.max(5000, Math.round((Number(growsMeta.growTime) || 15) * 1000));
+      addProfileInv(accTree, usedSeedId, -1);
+      w.trees[key] = { grows: resolvedGrows, seedId: resolvedSeedId, plantedAt: Date.now(), duration };
+      sendTo(client, { type: 'tree_updated', worldName: client.worldName, tx, ty, tree: w.trees[key] });
+      sendProfileSync(client, accTree);
+    } else {
+      return;
+    }
+    dirty = true;
+    broadcastToWorld(client.worldName, {
+      type: 'tree_updated',
+      worldName: client.worldName,
+      tx, ty,
+      tree: w.trees[key] || null
     }, client.id);
     return;
   }
 
   if (msg.type === 'knockback' && msg.targetId) {
+    if (!client.authed || !client.worldName) return;
+    const nowKb = Date.now();
+    if (nowKb - (client._lastKbAt || 0) < 350) return;
     const target = clients.get(String(msg.targetId));
     if (target && target.worldName === client.worldName && target.id !== client.id) {
+      if (Math.hypot((client.x || 0) - (target.x || 0), (client.y || 0) - (target.y || 0)) > 140) return;
+      client._lastKbAt = nowKb;
       const fromBelow = Boolean(msg.fromBelow);
       const dirX = msg.dirX === -1 ? -1 : (msg.dirX === 1 ? 1 : 0);
       const kbVx = dirX * (fromBelow ? 120 : 275);
@@ -1098,6 +1882,7 @@ function handleMessage(client, msg) {
   }
 
   if (msg.type === 'gate_config') {
+    if (!client.authed || !client.worldName) return;
     const w = getOrCreateWorld(client.worldName);
     const tx = msg.tx | 0;
     const ty = msg.ty | 0;
@@ -1118,13 +1903,18 @@ function handleMessage(client, msg) {
   }
 
   if (msg.type === 'lock_admin_toggle') {
+    if (!client.authed || !client.worldName) return;
     const w = getOrCreateWorld(client.worldName);
     const tx = msg.tx | 0;
     const ty = msg.ty | 0;
+    if (tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return;
     const targetUid = String(msg.targetUid || '').slice(0, 48);
     const targetName = String(msg.targetName || '').slice(0, 18);
     const action = msg.action === 'remove' ? 'remove' : 'add';
     if (!targetUid && !targetName) return;
+    const verifiedAcc = targetUid ? findAccountByUid(targetUid) : findAccountByUsername(targetName);
+    const resolvedUid = verifiedAcc ? verifiedAcc.uid : targetUid;
+    const resolvedName = verifiedAcc ? verifiedAcc.username : (targetName || 'Oyuncu');
 
     const fgTile = (w.fg[ty] && w.fg[ty][tx]) || 0;
     const isWorldLockTile = (fgTile === 43 || fgTile === 44 || fgTile === 45 || fgTile === 46);
@@ -1132,11 +1922,11 @@ function handleMessage(client, msg) {
       const isOwner = w.lockOwnerId ? (w.lockOwnerId === client.uid) : (w.lockOwner === client.name);
       if (!isOwner) return;
       if (!Array.isArray(w.lockAdmins)) w.lockAdmins = [];
-      const idx = w.lockAdmins.findIndex((a) => a && ((targetUid && a.uid === targetUid) || (targetName && a.name === targetName)));
+      const idx = w.lockAdmins.findIndex((a) => a && ((resolvedUid && a.uid === resolvedUid) || (resolvedName && a.name === resolvedName)));
       if (action === 'remove') {
         if (idx >= 0) w.lockAdmins.splice(idx, 1);
-      } else if (idx < 0 && targetUid !== client.uid) {
-        w.lockAdmins.push({ uid: targetUid, name: targetName || 'Oyuncu' });
+      } else if (idx < 0 && resolvedUid !== client.uid && verifiedAcc && w.lockAdmins.length < 20) {
+        w.lockAdmins.push({ uid: resolvedUid, name: resolvedName });
       }
       dirty = true;
       broadcastToWorld(client.worldName, {
@@ -1155,11 +1945,11 @@ function handleMessage(client, msg) {
       const isOwner = lk.ownerId ? (lk.ownerId === client.uid) : (lk.owner === client.name);
       if (!isOwner) return;
       if (!Array.isArray(lk.admins)) lk.admins = [];
-      const idx = lk.admins.findIndex((a) => a && ((targetUid && a.uid === targetUid) || (targetName && a.name === targetName)));
+      const idx = lk.admins.findIndex((a) => a && ((resolvedUid && a.uid === resolvedUid) || (resolvedName && a.name === resolvedName)));
       if (action === 'remove') {
         if (idx >= 0) lk.admins.splice(idx, 1);
-      } else if (idx < 0 && targetUid !== client.uid) {
-        lk.admins.push({ uid: targetUid, name: targetName || 'Oyuncu' });
+      } else if (idx < 0 && resolvedUid !== client.uid && verifiedAcc && lk.admins.length < 20) {
+        lk.admins.push({ uid: resolvedUid, name: resolvedName });
       }
       dirty = true;
       broadcastToWorld(client.worldName, {
@@ -1174,60 +1964,122 @@ function handleMessage(client, msg) {
   }
 
   if (msg.type === 'drop_spawn') {
+    if (!client.authed || !client.worldName) return;
+    const accDrop = findAccountByUid(client.uid);
+    if (!accDrop) return;
+    const profDrop = ensureProfile(accDrop);
     const itemId = String(msg.itemId || '').slice(0, 40);
-    const amount = Math.max(1, Math.min(9999, msg.amount | 0));
-    if (!itemId || itemId === 'fist' || itemId === 'wrench') return;
+    const amount = Math.max(1, Math.min(MAX_ITEM_STACK, msg.amount | 0));
+    if (!itemId || itemId === 'fist' || itemId === 'wrench' || !CATALOG.ITEMS_META[itemId]) return;
+    if ((profDrop.inventory[itemId] || 0) < amount) {
+      sendProfileSync(client, accDrop);
+      return;
+    }
+    if (!worldDrops.has(client.worldName)) worldDrops.set(client.worldName, new Map());
+    const existingWorldDrops = worldDrops.get(client.worldName);
+    if (existingWorldDrops.size >= 200) {
+      sendTo(client, { type: 'shop_error', message: 'Bu dünyada yerde çok fazla eşya var!' });
+      sendProfileSync(client, accDrop);
+      return;
+    }
+    addProfileInv(accDrop, itemId, -amount);
+    sendProfileSync(client, accDrop);
+    const w = getOrCreateWorld(client.worldName);
+    const rawX = Number.isFinite(msg.x) ? msg.x : (client.x + 12);
+    const rawY = Number.isFinite(msg.y) ? msg.y : (client.y + 16);
+    const maxDropOffset = 96;
+    const clampedX = Math.max(client.x + 12 - maxDropOffset, Math.min(client.x + 12 + maxDropOffset, rawX));
+    const clampedY = Math.max(client.y + 16 - maxDropOffset, Math.min(client.y + 16 + maxDropOffset, rawY));
+    const dropX = Math.max(6, Math.min(WORLD_W * 32 - 6, clampedX));
+    const dropY = Math.max(6, Math.min(WORLD_H * 32 - 6, clampedY));
+    // Estimate landing tile for BG_SAFE protection checks
+    const landTx = Math.max(0, Math.min(WORLD_W - 1, Math.floor(dropX / 32)));
+    let landTy = Math.max(0, Math.min(WORLD_H - 1, Math.floor(dropY / 32)));
+    while (landTy + 1 < WORLD_H && w.fg[landTy + 1] && w.fg[landTy + 1][landTx] === 0) {
+      landTy++;
+    }
     const dropId = 'd' + (nextDropId++);
     const drop = {
       netDropId: dropId,
-      x: Number(msg.x) || client.x,
-      y: Number(msg.y) || client.y,
-      vx: Number(msg.vx) || 0,
-      vy: Number(msg.vy) || -90,
+      x: dropX,
+      y: dropY,
+      landTx,
+      landTy,
+      vx: Number.isFinite(msg.vx) ? Math.max(-400, Math.min(400, msg.vx)) : 0,
+      vy: Number.isFinite(msg.vy) ? Math.max(-400, Math.min(400, msg.vy)) : -90,
       kind: 'item',
       itemId,
       amount,
-      noVacuum: true
+      noVacuum: true,
+      createdAt: Date.now()
     };
-    if (!worldDrops.has(client.worldName)) worldDrops.set(client.worldName, new Map());
-    worldDrops.get(client.worldName).set(dropId, drop);
+    existingWorldDrops.set(dropId, drop);
+    dirty = true;
     broadcastToWorld(client.worldName, { type: 'drop_spawned', drop });
     return;
   }
 
   if (msg.type === 'drop_pickup' && msg.netDropId) {
+    if (!client.authed || !client.worldName) return;
     const map = worldDrops.get(client.worldName);
     if (!map) return;
     const dropId = String(msg.netDropId);
     const drop = map.get(dropId);
     if (!drop) return;
 
-    // Check Korumali Seffaf Arka Plan (BG_SAFE = 105): only world owner can pick up drops on it
+    // Prevent remote drop stealing across the map (check against drop spawn & landed position)
+    const landPxX = ((typeof drop.landTx === 'number' ? drop.landTx : Math.floor((drop.x || 0) / 32)) + 0.5) * 32;
+    const landPxY = ((typeof drop.landTy === 'number' ? drop.landTy : Math.floor((drop.y || 0) / 32)) + 0.5) * 32;
+    const distSpawn = Math.hypot((client.x + 12) - (drop.x || 0), (client.y + 16) - (drop.y || 0));
+    const distLand = Math.hypot((client.x + 12) - landPxX, (client.y + 16) - landPxY);
+    if (Math.min(distSpawn, distLand) > 192) return;
+
+    // Check Korumali Seffaf Arka Plan (BG_SAFE = 105): check both spawn & dynamic landing tile
     const w = getOrCreateWorld(client.worldName);
-    const dtx = Math.max(0, Math.min(WORLD_W - 1, Math.floor((drop.x || 0) / 32)));
-    const dty = Math.max(0, Math.min(WORLD_H - 1, Math.floor((drop.y || 0) / 32)));
-    if (w.bg && w.bg[dty] && w.bg[dty][dtx] === 105 && (w.lockOwnerId || w.lockOwner)) {
+    const stx = Math.max(0, Math.min(WORLD_W - 1, Math.floor((drop.x || 0) / 32)));
+    const sty = Math.max(0, Math.min(WORLD_H - 1, Math.floor((drop.y || 0) / 32)));
+    let curLandTy = sty;
+    while (curLandTy + 1 < WORLD_H && w.fg[curLandTy + 1] && w.fg[curLandTy + 1][stx] === 0) {
+      curLandTy++;
+    }
+    const isSafeBg = Boolean(
+      w.bg && (
+        (w.bg[sty] && w.bg[sty][stx] === 105) ||
+        (w.bg[curLandTy] && w.bg[curLandTy][stx] === 105)
+      )
+    );
+    if (isSafeBg && (w.lockOwnerId || w.lockOwner)) {
       const isWorldOwner = w.lockOwnerId ? (w.lockOwnerId === client.uid) : (w.lockOwner === client.name);
       if (!isWorldOwner) return;
     }
 
-    const maxTake = (typeof msg.maxTake === 'number' && msg.maxTake > 0) ? Math.min(300, msg.maxTake | 0) : drop.amount;
-    const take = Math.min(drop.amount, maxTake);
+    const accPick = findAccountByUid(client.uid);
+    if (!accPick) return;
+    const profPick = ensureProfile(accPick);
+    const curAmt = profPick.inventory[drop.itemId] || 0;
+    const availSpace = Math.max(0, MAX_ITEM_STACK - curAmt);
+    const take = Math.min(drop.amount, availSpace);
     if (take <= 0) return;
 
+    addProfileInv(accPick, drop.itemId, take);
+    dirty = true;
     if (take < drop.amount) {
       drop.amount -= take;
-      sendTo(client, { type: 'drop_grant', netDropId: dropId, itemId: drop.itemId, amount: take, partial: true, x: drop.x, y: drop.y });
+      sendTo(client, { type: 'drop_grant', netDropId: dropId, itemId: drop.itemId, amount: take, partial: true, x: drop.x, y: drop.y, profile: profPick });
       broadcastToWorld(client.worldName, { type: 'drop_updated', netDropId: dropId, amount: drop.amount });
     } else {
       map.delete(dropId);
-      sendTo(client, { type: 'drop_grant', netDropId: dropId, itemId: drop.itemId, amount: take, x: drop.x, y: drop.y });
+      sendTo(client, { type: 'drop_grant', netDropId: dropId, itemId: drop.itemId, amount: take, x: drop.x, y: drop.y, profile: profPick });
       broadcastToWorld(client.worldName, { type: 'drop_removed', netDropId: dropId }, client.id);
     }
     return;
   }
 
   if (msg.type === 'chat') {
+    if (!client.authed || !client.worldName) return;
+    const nowChat = Date.now();
+    if (nowChat - (client._lastChatAt || 0) < 450) return;
+    client._lastChatAt = nowChat;
     const text = String(msg.text || '').trim().slice(0, 100);
     if (!text) return;
     broadcastToWorld(client.worldName, {
@@ -1239,14 +2091,7 @@ function handleMessage(client, msg) {
   }
 }
 
-setInterval(() => {
-  const ping = Buffer.from([0x89, 0x00]);
-  for (const c of clients.values()) {
-    if (!c.closed && !c.socket.destroyed) {
-      try { c.socket.write(ping); } catch (_) {}
-    }
-  }
-}, 25000);
+
 
 async function startServer() {
   loadWorlds();
