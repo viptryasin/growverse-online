@@ -616,6 +616,10 @@ server.on('upgrade', (req, socket) => {
     id,
     socket,
     closed: false,
+    lastActivityAt: Date.now(),
+    hiddenSince: null,
+    afkWarned: false,
+    activeTradeId: null,
     worldName: 'START',
     name: 'Oyuncu_' + id,
     x: Math.floor(WORLD_W / 2) * 32,
@@ -639,6 +643,7 @@ server.on('upgrade', (req, socket) => {
   const cleanup = () => {
     if (client.closed) return;
     client.closed = true;
+    cancelActiveTradeFor(client, 'Oyuncu bağlantısı kapandığı için açık takas güvenle iptal edildi.');
     clients.delete(id);
     if (client.worldName) {
       broadcastToWorld(client.worldName, { type: 'player_left', playerId: id }, id);
@@ -679,7 +684,48 @@ server.on('upgrade', (req, socket) => {
   socket.on('error', cleanup);
 });
 
-// Heartbeat: detect offline/disconnected clients within ~7s and immediately kick them out of the world!
+// Session Idle / Background Tolerance & Safe Trade Cancel
+const BG_TIMEOUT_MS = 75 * 1000;        // 75 saniye arka plan toleransı (60-90 sn orta yol)
+const AFK_TIMEOUT_MS = 5 * 60 * 1000;   // 5 dakika genel AFK süresi
+const AFK_WARN_MS = 270 * 1000;         // 4 dk 30 sn (30 sn kala uyarı)
+const activeTrades = new Map();
+
+function cancelActiveTradeFor(client, reason) {
+  if (!client || !client.activeTradeId) return;
+  const tid = client.activeTradeId;
+  const tr = activeTrades.get(tid);
+  client.activeTradeId = null;
+  if (!tr) return;
+  activeTrades.delete(tid);
+  const msg = { type: 'trade_cancelled', tradeId: tid, reason: reason || 'Takas güvenle iptal edildi.' };
+  for (const pid of [tr.aId, tr.bId]) {
+    if (!pid) continue;
+    const peer = clients.get(pid);
+    if (peer) {
+      if (peer.activeTradeId === tid) peer.activeTradeId = null;
+      if (!peer.closed) sendTo(peer, msg);
+    }
+  }
+}
+
+function gracefulKickClient(client, reason, code) {
+  if (!client || client.closed) return;
+  cancelActiveTradeFor(client, 'Otomatik oturum kapatma nedeniyle açık takas güvenle iptal edildi.');
+  try { saveAccountsNow(); } catch (_) {}
+  try { saveWorldsNow(); } catch (_) {}
+  sendTo(client, {
+    type: 'session_kicked',
+    code: code || 'afk_timeout',
+    saveFirst: true,
+    reason
+  });
+  setTimeout(() => {
+    if (typeof client.cleanup === 'function') client.cleanup();
+    try { if (client.socket && !client.socket.destroyed) client.socket.end(); } catch (_) {}
+  }, 150);
+}
+
+// Heartbeat + Background (75s) + AFK (5m) Guard
 setInterval(() => {
   const now = Date.now();
   for (const c of Array.from(clients.values())) {
@@ -688,6 +734,23 @@ setInterval(() => {
       if (typeof c.cleanup === 'function') c.cleanup();
       try { if (c.socket) c.socket.destroy(); } catch (_) {}
       continue;
+    }
+    if (c.hiddenSince && (now - c.hiddenSince) >= BG_TIMEOUT_MS) {
+      gracefulKickClient(c, 'Sekme 75 saniyeden uzun süre arka planda kaldığı için verilerin kaydedilip oturumun güvenle kapatıldı.', 'bg_timeout');
+      continue;
+    }
+    const idleMs = now - (c.lastActivityAt || now);
+    if (idleMs >= AFK_TIMEOUT_MS) {
+      gracefulKickClient(c, '5 dakika hareketsiz (AFK) kaldığın için verilerin kaydedilip oturumun güvenle kapatıldı.', 'afk_timeout');
+      continue;
+    }
+    if (!c.afkWarned && idleMs >= AFK_WARN_MS) {
+      c.afkWarned = true;
+      sendTo(c, {
+        type: 'afk_warning',
+        remainingSec: Math.max(5, Math.ceil((AFK_TIMEOUT_MS - idleMs) / 1000)),
+        message: '⏱️ 30 saniye içinde hareket etmezsen verilerin kaydedilip AFK nedeniyle oturumun güvenle kapatılacak.'
+      });
     }
     try { c.socket.write(encodePingFrame()); } catch (_) {
       if (typeof c.cleanup === 'function') c.cleanup();
@@ -744,6 +807,59 @@ function canEditTileServer(w, tx, ty, client, isLockTileTarget) {
 
 function handleMessage(client, msg) {
   if (!msg || typeof msg.type !== 'string') return;
+
+  if (msg.type === 'tab_visibility') {
+    if (msg.hidden) {
+      if (!client.hiddenSince) client.hiddenSince = Date.now();
+    } else {
+      client.hiddenSince = null;
+      client.lastActivityAt = Date.now();
+      client.afkWarned = false;
+    }
+    return;
+  }
+
+  if (msg.type === 'activity') {
+    client.lastActivityAt = Date.now();
+    client.afkWarned = false;
+    return;
+  }
+
+  if (msg.type === 'save_profile') {
+    if (client.uid) {
+      const acc = findAccountByUid(client.uid);
+      if (acc) {
+        acc.profile = {
+          gems: typeof msg.gems === 'number' ? msg.gems : (acc.profile ? acc.profile.gems : 0),
+          inventory: (msg.inventory && typeof msg.inventory === 'object') ? msg.inventory : (acc.profile ? acc.profile.inventory : {}),
+          equipped: (msg.equipped && typeof msg.equipped === 'object') ? msg.equipped : (acc.profile ? acc.profile.equipped : {}),
+          skinTone: msg.skinTone ? String(msg.skinTone) : (acc.profile ? acc.profile.skinTone : 'classic'),
+          updatedAt: Date.now()
+        };
+        saveAccountsNow();
+      }
+    }
+    return;
+  }
+
+  if (msg.type === 'trade_cancel') {
+    cancelActiveTradeFor(client, msg.reason || 'Takas iptal edildi.');
+    return;
+  }
+
+  // Real gameplay actions reset the 5-minute AFK timer
+  if (msg.type !== 'move') {
+    client.lastActivityAt = Date.now();
+    client.afkWarned = false;
+  } else {
+    const moved = (typeof msg.x === 'number' && Math.abs(msg.x - client.x) > 0.5)
+      || (typeof msg.y === 'number' && Math.abs(msg.y - client.y) > 0.5)
+      || (typeof msg.punchAnim === 'number' && msg.punchAnim > 0);
+    if (moved) {
+      client.lastActivityAt = Date.now();
+      client.afkWarned = false;
+    }
+  }
 
   if (msg.type === 'register') {
     const uname = normalizeUsername(msg.username);
