@@ -1833,6 +1833,30 @@
       font-family: var(--tg-font);
       font-weight: 900 !important;
     }
+    .top-right-stack > div.hud-gem-pill {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 5px !important;
+      padding: 5px 10px !important;
+      font-family: var(--tg-font) !important;
+      font-size: 12.5px !important;
+      font-weight: 900 !important;
+      color: #7ee0ff !important;
+      text-shadow: 1.5px 1.5px 0 #261409;
+      white-space: nowrap;
+      user-select: none;
+      cursor: default;
+    }
+    .top-right-stack > div.hud-gem-pill #gem-count {
+      color: #fff6c2 !important;
+    }
+    @media (pointer: coarse) {
+      .top-right-stack > div.hud-gem-pill {
+        padding: 4px 8px !important;
+        font-size: 11px !important;
+      }
+    }
 
     /* Mobile Touch Controls (Exact 1:1 Option 1 Oak Square Arrows + Round Fist/Jump) */
     .touch-btn {
@@ -1992,6 +2016,28 @@
       border-radius: 0 !important;
       background: linear-gradient(180deg, #965d2c 0%, #6e3f19 100%) !important;
       color: #fff6c2 !important;
+    }
+    .inv-pull-handle {
+      height: 24px !important;
+      padding: 0 10px !important;
+      gap: 6px !important;
+      font-family: var(--tg-font) !important;
+      font-size: 11px !important;
+      text-shadow: 1px 1px 0 #261409;
+    }
+    .inv-pull-icon {
+      width: 16px;
+      height: 16px;
+      image-rendering: pixelated;
+      flex-shrink: 0;
+    }
+    .inv-pull-name {
+      max-width: 190px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #fff6c2;
+      font-weight: 800;
     }
     .inv-slot {
       border: 2.5px solid #261409 !important;
@@ -2315,6 +2361,7 @@
       </div>
       <button id="btn-shop" class="hud-pill hud-btn tr-icon-btn" title="Mağaza"><svg class="pixel-hud-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="7" y="1" width="4" height="1" fill="#09131f"/><rect x="6" y="2" width="6" height="3" fill="#09131f"/><rect x="7" y="2" width="4" height="1" fill="#a5f3fc"/><rect x="7" y="3" width="4" height="2" fill="#22d3ee"/><rect x="10" y="3" width="1" height="2" fill="#0891b2"/><rect x="1" y="2" width="3" height="2" fill="#09131f"/><rect x="1" y="3" width="2" height="1" fill="#e2e8f0"/><rect x="2" y="4" width="2" height="2" fill="#09131f"/><rect x="3" y="4" width="1" height="2" fill="#cbd5e1"/><rect x="3" y="5" width="12" height="6" fill="#09131f"/><rect x="4" y="5" width="10" height="1" fill="#f8fafc"/><rect x="4" y="6" width="10" height="3" fill="#cbd5e1"/><rect x="5" y="7" width="2" height="1" fill="#64748b"/><rect x="8" y="7" width="2" height="1" fill="#64748b"/><rect x="11" y="7" width="2" height="1" fill="#64748b"/><rect x="4" y="9" width="9" height="1" fill="#94a3b8"/><rect x="13" y="6" width="1" height="3" fill="#64748b"/><rect x="4" y="10" width="9" height="2" fill="#09131f"/><rect x="5" y="10" width="7" height="1" fill="#e2e8f0"/><rect x="4" y="12" width="3" height="3" fill="#09131f"/><rect x="5" y="13" width="1" height="1" fill="#f8fafc"/><rect x="10" y="12" width="3" height="3" fill="#09131f"/><rect x="11" y="13" width="1" height="1" fill="#f8fafc"/></svg></button>
       <button id="btn-wardrobe" class="hud-pill hud-btn tr-icon-btn" title="Gardırop"><svg class="pixel-hud-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="1" width="8" height="2" fill="#09131f"/><rect x="2" y="2" width="12" height="3" fill="#09131f"/><rect x="1" y="3" width="14" height="5" fill="#09131f"/><rect x="3" y="7" width="10" height="8" fill="#09131f"/><rect x="2" y="4" width="3" height="3" fill="#60a5fa"/><rect x="3" y="3" width="2" height="4" fill="#3b82f6"/><rect x="11" y="3" width="2" height="4" fill="#2563eb"/><rect x="12" y="4" width="2" height="3" fill="#1d4ed8"/><rect x="5" y="2" width="6" height="12" fill="#3b82f6"/><rect x="4" y="3" width="1" height="11" fill="#60a5fa"/><rect x="10" y="3" width="2" height="11" fill="#2563eb"/><rect x="11" y="7" width="1" height="7" fill="#1d4ed8"/><rect x="6" y="1" width="4" height="2" fill="#09131f"/><rect x="6" y="2" width="4" height="1" fill="#fbbf24"/><rect x="7" y="3" width="2" height="1" fill="#f59e0b"/><rect x="4" y="13" width="8" height="1" fill="#1d4ed8"/><rect x="6" y="6" width="4" height="2" fill="#fef08a"/><rect x="7" y="7" width="2" height="1" fill="#fbbf24"/></svg></button>
+      <div id="hud-gem-pill" class="hud-pill hud-gem-pill" title="Mevcut Elmas (Gem)">💎 <span id="gem-count">0</span></div>
       <button id="btn-mobile-chat" class="hud-pill hud-btn tr-icon-btn mobile-chat-btn" title="Sohbet"><svg class="pixel-hud-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="2" width="10" height="10" fill="#09131f"/><rect x="2" y="3" width="12" height="8" fill="#09131f"/><rect x="3" y="11" width="4" height="2" fill="#09131f"/><rect x="2" y="12" width="3" height="2" fill="#09131f"/><rect x="2" y="14" width="2" height="1" fill="#09131f"/><rect x="3" y="3" width="10" height="1" fill="#ffffff"/><rect x="3" y="4" width="10" height="6" fill="#f1f5f9"/><rect x="4" y="10" width="8" height="1" fill="#cbd5e1"/><rect x="4" y="11" width="2" height="1" fill="#cbd5e1"/><rect x="3" y="12" width="2" height="1" fill="#cbd5e1"/><rect x="3" y="13" width="1" height="1" fill="#94a3b8"/><rect x="4" y="6" width="2" height="2" fill="#0284c7"/><rect x="7" y="6" width="2" height="2" fill="#0284c7"/><rect x="10" y="6" width="2" height="2" fill="#0284c7"/><rect x="4" y="6" width="2" height="1" fill="#38bdf8"/><rect x="7" y="6" width="2" height="1" fill="#38bdf8"/><rect x="10" y="6" width="2" height="1" fill="#38bdf8"/></svg></button>
     </div>
 
@@ -2414,7 +2461,8 @@
     <div class="inv-dock">
       <button type="button" id="inv-pull-handle" class="inv-pull-handle" title="Envanteri yukarı çek / aç">
         <span id="inv-pull-arrow">▲</span>
-        <span class="inv-pull-grip"></span>
+        <canvas id="inv-pull-icon" class="inv-pull-icon" width="16" height="16"></canvas>
+        <span id="inv-pull-name" class="inv-pull-name">Yumruk</span>
         <span id="inv-pull-arrow-r">▲</span>
       </button>
       <div id="backpack-drawer" class="backpack-drawer">
@@ -5514,6 +5562,7 @@
         },
         inventory: buildMaxInventory(),
         selectedItem: 'fist',
+        recentItems: [],
         backpackOpen: false,
         backpackFilter: 'all',
         shopTab: 'locks',
@@ -5860,6 +5909,7 @@
         state.equipped = { head: null, hair: null, face: null, shirt: null, pants: null, back: null, hand: null, feet: null };
         state.skinTone = 'classic';
         state.selectedItem = 'fist';
+        state.recentItems = [];
       }
 
       function saveGame() {
@@ -6099,11 +6149,34 @@
         }
       }
 
+      function getItemCategory(id) {
+        const it = ITEMS[id];
+        if (!it) return 'blocks';
+        if (it.type === 'tool') return 'tools';
+        if (it.type === 'lock') return 'locks';
+        if (it.type === 'bg') return 'wallpapers';
+        if (it.type === 'seed' || it.type === 'consumable') return 'seeds';
+        if (it.type === 'weather' || id === 'magplant' || id === 'unstable_tesseract' || id === 'pinball' || it.bouncePad || id === 'laser_grid' || id === 'spikes') return 'machines';
+        if (id.includes('_fence') || id.includes('fence') || id.includes('_door') || id === 'door' || id === 'wood_gate') return 'fences';
+        if (id.includes('_lamp') || id === 'torch' || id === 'chandelier' || id.includes('_hearth') || id.includes('_chest') || id.includes('_throne') || id.includes('_banner') || id.includes('_statue') || id.includes('_bed') || id.includes('_bookshelf') || id.includes('_plant') || id === 'sign' || id === 'pine_tree' || it.sitChair || it.tallTree || it.tallDecor) return 'decor';
+        return 'blocks';
+      }
+
+      function selectInventoryItem(id) {
+        if (!id || !ITEMS[id]) return;
+        state.selectedItem = id;
+        if (id !== 'fist' && id !== 'wrench') {
+          if (!Array.isArray(state.recentItems)) state.recentItems = [];
+          state.recentItems = [id, ...state.recentItems.filter((x) => x !== id)].slice(0, 12);
+        }
+        renderInventory();
+      }
+
       function getSortedInventoryKeys(filter = 'all', query = '') {
         let keys = Object.keys(state.inventory).filter((k) => state.inventory[k] > 0 && ITEMS[k]);
-        if (filter === 'blocks') keys = keys.filter((k) => ['block', 'bg'].includes(ITEMS[k].type));
-        else if (filter === 'seeds') keys = keys.filter((k) => ITEMS[k].type === 'seed');
-        else if (filter === 'locks') keys = keys.filter((k) => ['lock', 'weather', 'consumable'].includes(ITEMS[k].type));
+        if (filter && filter !== 'all') {
+          keys = keys.filter((k) => getItemCategory(k) === filter);
+        }
         if (query) {
           const q = query.toLowerCase();
           keys = keys.filter((k) => ITEMS[k].name.toLowerCase().includes(q) || k.toLowerCase().includes(q));
@@ -6118,6 +6191,30 @@
           return (order[ITEMS[a].type] - order[ITEMS[b].type]) || ITEMS[a].name.localeCompare(ITEMS[b].name, 'tr');
         });
         return keys;
+      }
+
+      function getHotbarKeys() {
+        const allKeys = getSortedInventoryKeys('all');
+        const hotbar = [];
+        const addIfAvail = (id) => {
+          if (id && state.inventory[id] > 0 && ITEMS[id] && !hotbar.includes(id)) hotbar.push(id);
+        };
+        addIfAvail('fist');
+        addIfAvail('wrench');
+        if (state.selectedItem && state.selectedItem !== 'fist' && state.selectedItem !== 'wrench') {
+          addIfAvail(state.selectedItem);
+        }
+        if (Array.isArray(state.recentItems)) {
+          for (const rid of state.recentItems) {
+            if (hotbar.length >= 14) break;
+            addIfAvail(rid);
+          }
+        }
+        for (const k of allKeys) {
+          if (hotbar.length >= 14) break;
+          addIfAvail(k);
+        }
+        return hotbar;
       }
 
       let miaItemId = null;
@@ -6285,8 +6382,7 @@
             ev.stopPropagation();
             return;
           }
-          state.selectedItem = id;
-          renderInventory();
+          selectInventoryItem(id);
         });
         return slot;
       }
@@ -6300,10 +6396,7 @@
         bpTabs.innerHTML = '';
 
         const allKeys = getSortedInventoryKeys('all');
-        const hotbarKeys = allKeys.slice(0, 14);
-        if (!hotbarKeys.includes(state.selectedItem) && allKeys.includes(state.selectedItem)) {
-          hotbarKeys[hotbarKeys.length - 1] = state.selectedItem;
-        }
+        const hotbarKeys = getHotbarKeys();
         hotbarKeys.forEach((id, idx) => bar.appendChild(createSlotEl(id, idx < 9 ? idx + 1 : null)));
 
         const bpBtn = document.createElement('button');
@@ -6318,7 +6411,16 @@
         });
         bar.appendChild(bpBtn);
 
-        [['all', 'Tümü'], ['blocks', 'Bloklar'], ['seeds', 'Tohumlar'], ['locks', 'Kilit & Hava']].forEach(([f, lbl]) => {
+        [
+          ['all', 'Tümü'],
+          ['blocks', '🧱 Bloklar'],
+          ['wallpapers', '🖼️ Duvar Kağıtları'],
+          ['locks', '🔒 Kilitler'],
+          ['machines', '⚙️ Makineler'],
+          ['fences', '🚧 Çit & Kapı'],
+          ['decor', '🪑 Dekor & Işık'],
+          ['seeds', '🌱 Tohumlar']
+        ].forEach(([f, lbl]) => {
           const t = document.createElement('button');
           t.className = 'bp-tab' + (state.backpackFilter === f ? ' active' : '');
           t.textContent = lbl;
@@ -6347,6 +6449,19 @@
         const pullR = document.getElementById('inv-pull-arrow-r');
         if (pullL) pullL.textContent = state.backpackOpen ? '▼' : '▲';
         if (pullR) pullR.textContent = state.backpackOpen ? '▼' : '▲';
+        const pullIcon = document.getElementById('inv-pull-icon');
+        if (pullIcon) {
+          const pctx = pullIcon.getContext('2d');
+          pctx.clearRect(0, 0, 16, 16);
+          pctx.imageSmoothingEnabled = false;
+          try { pctx.drawImage(getItemIconCanvas(sel.id), 0, 0, 16, 16); } catch (_) {}
+        }
+        const pullName = document.getElementById('inv-pull-name');
+        if (pullName) {
+          const isToolSel = (sel.id === 'fist' || sel.id === 'wrench');
+          const selCnt = state.inventory[sel.id] || 0;
+          pullName.textContent = isToolSel ? sel.name : `${sel.name} (×${selCnt})`;
+        }
 
         const actName = document.getElementById('bp-act-name');
         const actCount = document.getElementById('bp-act-count');
@@ -7059,11 +7174,6 @@
             if (fgTile === T.BEDROCK) {
               SFX.punch();
               spawnParticles(tx * TILE + 16, ty * TILE + 16, '#555', 3);
-              return;
-            }
-            if (ty > 0 && w.trees && w.trees[`${tx},${ty - 1}`]) {
-              SFX.punch();
-              showToast('🌱 Üstünde ağaç varken bu blok kırılamaz!');
               return;
             }
             const itemDef = TILE_TO_ITEM[fgTile];
@@ -12205,7 +12315,7 @@
             document.getElementById('btn-zoom-reset').textContent = Math.round(state.camera.zoom * 100) + '%';
           }
           if (e.key >= '1' && e.key <= '9') {
-            const keys = getSortedInventoryKeys('all');
+            const keys = getHotbarKeys();
             const pick = keys[Number(e.key) - 1];
             if (pick) { state.selectedItem = pick; renderInventory(); }
           }

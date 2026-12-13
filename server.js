@@ -1841,11 +1841,6 @@ async function handleMessage(client, msg) {
       sendTileRollback(client, w, layer, tx, ty, accTile);
       return;
     }
-    // Disallow breaking a foreground block that directly supports a planted tree above it
-    if (layer === 'fg' && isBreaking && ty > 0 && w.trees && w.trees[`${tx},${ty - 1}`]) {
-      sendTileRollback(client, w, layer, tx, ty, accTile);
-      return;
-    }
 
     // Pre-validate world lock & area lock conflicts before deducting inventory
     if (layer === 'fg' && isPlacing) {
