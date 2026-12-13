@@ -109,6 +109,60 @@ let remoteSyncInFlight = false;
 let remoteSyncQueued = false;
 let remoteSyncPromise = null;
 
+function makeFetchSignal(ms = 8000) {
+  return (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function')
+    ? AbortSignal.timeout(ms)
+    : undefined;
+}
+
+function buildSerializableWorlds() {
+  const now = Date.now();
+  const out = {};
+  for (const [k, w] of Object.entries(worlds)) {
+    if (!w) continue;
+    const map = worldDrops.get(k);
+    const liveDrops = [];
+    if (map && map.size > 0) {
+      for (const dr of map.values()) {
+        if (now - (dr.createdAt || now) <= DROP_TTL_MS) liveDrops.push(dr);
+      }
+    }
+    const keep = (
+      k === 'START' ||
+      w._modified ||
+      Boolean(w.lockOwner || w.lockOwnerId) ||
+      (Array.isArray(w.locks) && w.locks.length > 0) ||
+      (w.trees && Object.keys(w.trees).length > 0) ||
+      liveDrops.length > 0 ||
+      (w.weather && w.weather !== 'sunny')
+    );
+    if (keep) {
+      const copy = Object.assign({}, w);
+      delete copy._modified;
+      if (liveDrops.length > 0) copy.drops = liveDrops;
+      else delete copy.drops;
+      out[k] = copy;
+    }
+  }
+  return out;
+}
+
+async function readGistFileContent(fileObj) {
+  if (!fileObj) return null;
+  if (fileObj.truncated && fileObj.raw_url) {
+    const r = await fetch(fileObj.raw_url, {
+      headers: {
+        Authorization: `Bearer ${GITHUB_TOKEN}`,
+        'User-Agent': 'GrowVerse-Online'
+      },
+      signal: makeFetchSignal(10000)
+    });
+    if (!r.ok) throw new Error('Gist raw_url HTTP ' + r.status);
+    return await r.text();
+  }
+  return typeof fileObj.content === 'string' ? fileObj.content : null;
+}
+
 async function pushRemoteKey(filename, contentStr) {
   if (UPSTASH_URL && UPSTASH_TOKEN) {
     const key = filename === 'accounts.json' ? 'growverse_accounts' : 'growverse_worlds';
@@ -118,7 +172,8 @@ async function pushRemoteKey(filename, contentStr) {
         Authorization: `Bearer ${UPSTASH_TOKEN}`,
         'Content-Type': 'application/json'
       },
-      body: contentStr
+      body: contentStr,
+      signal: makeFetchSignal(8000)
     });
     if (!res.ok) throw new Error('Upstash HTTP ' + res.status);
   }
@@ -131,7 +186,8 @@ async function pushRemoteKey(filename, contentStr) {
         'User-Agent': 'GrowVerse-Online',
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ files: { [filename]: { content: contentStr } } })
+      body: JSON.stringify({ files: { [filename]: { content: contentStr } } }),
+      signal: makeFetchSignal(8000)
     });
     if (!res.ok) throw new Error('Gist HTTP ' + res.status);
   }
@@ -147,7 +203,7 @@ async function syncAllRemoteNow() {
   remoteSyncPromise = (async () => {
     try {
       const accStr = JSON.stringify(accounts, null, 2);
-      const wStr = JSON.stringify(worlds);
+      const wStr = JSON.stringify(buildSerializableWorlds());
       if (GITHUB_TOKEN && GIST_ID) {
         const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
           method: 'PATCH',
@@ -162,7 +218,8 @@ async function syncAllRemoteNow() {
               'accounts.json': { content: accStr },
               'worlds.json': { content: wStr }
             }
-          })
+          }),
+          signal: makeFetchSignal(8000)
         });
         if (!res.ok) throw new Error('Gist HTTP ' + res.status);
       }
@@ -444,6 +501,25 @@ function syncDropsIntoWorldsForSave() {
   }
 }
 
+function sanitizeLoadedWorld(k, w) {
+  if (!w || typeof w !== 'object') return null;
+  if (!Array.isArray(w.fg) || w.fg.length !== WORLD_H || !Array.isArray(w.fg[0]) || w.fg[0].length !== WORLD_W) return null;
+  if (!Array.isArray(w.bg) || w.bg.length !== WORLD_H || !Array.isArray(w.bg[0]) || w.bg[0].length !== WORLD_W) {
+    w.bg = Array.from({ length: WORLD_H }, (_, y) => new Array(WORLD_W).fill(y >= SURFACE_Y ? T.BG_CAVE : 0));
+  }
+  if (!Array.isArray(w.locks)) w.locks = [];
+  if (!Array.isArray(w.lockAdmins)) w.lockAdmins = [];
+  if (!w.signs || typeof w.signs !== 'object' || Array.isArray(w.signs)) w.signs = {};
+  if (!w.trees || typeof w.trees !== 'object' || Array.isArray(w.trees)) w.trees = {};
+  if (!w.gates || typeof w.gates !== 'object' || Array.isArray(w.gates)) w.gates = {};
+  if (typeof w.weather !== 'string' || !w.weather) w.weather = 'sunny';
+  if (!Number.isInteger(w.spawnX) || w.spawnX < 0 || w.spawnX >= WORLD_W) w.spawnX = Math.floor(WORLD_W / 2);
+  if (!Number.isInteger(w.spawnY) || w.spawnY < 0 || w.spawnY >= WORLD_H) w.spawnY = SURFACE_Y - 1;
+  if (!w.name) w.name = k;
+  w._modified = true;
+  return w;
+}
+
 function loadWorlds() {
   try {
     if (fs.existsSync(WORLDS_FILE)) {
@@ -452,9 +528,10 @@ function loadWorlds() {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
           for (const [k, w] of Object.entries(parsed)) {
-            if (w && Array.isArray(w.fg) && w.fg.length === WORLD_H && Array.isArray(w.fg[0]) && w.fg[0].length === WORLD_W && Array.isArray(w.locks)) {
-              worlds[k] = w;
-              hydrateWorldDrops(k, w);
+            const cleanW = sanitizeLoadedWorld(k, w);
+            if (cleanW) {
+              worlds[k] = cleanW;
+              hydrateWorldDrops(k, cleanW);
             }
           }
         }
@@ -469,8 +546,7 @@ function loadWorlds() {
 function saveWorldsNow() {
   if (!dirty) return;
   try {
-    syncDropsIntoWorldsForSave();
-    const payload = JSON.stringify(worlds);
+    const payload = JSON.stringify(buildSerializableWorlds());
     const tmpW = WORLDS_FILE + '.tmp';
     fs.writeFileSync(tmpW, payload, 'utf8');
     fs.renameSync(tmpW, WORLDS_FILE);
@@ -485,7 +561,8 @@ async function loadRemoteStore() {
   if (UPSTASH_URL && UPSTASH_TOKEN) {
     try {
       const rAcc = await fetch(`${UPSTASH_URL}/get/growverse_accounts`, {
-        headers: { Authorization: `Bearer ${UPSTASH_TOKEN}` }
+        headers: { Authorization: `Bearer ${UPSTASH_TOKEN}` },
+        signal: makeFetchSignal(8000)
       });
       if (rAcc.ok) {
         const j = await rAcc.json();
@@ -498,7 +575,8 @@ async function loadRemoteStore() {
         }
       }
       const rW = await fetch(`${UPSTASH_URL}/get/growverse_worlds`, {
-        headers: { Authorization: `Bearer ${UPSTASH_TOKEN}` }
+        headers: { Authorization: `Bearer ${UPSTASH_TOKEN}` },
+        signal: makeFetchSignal(8000)
       });
       if (rW.ok) {
         const j = await rW.json();
@@ -506,9 +584,10 @@ async function loadRemoteStore() {
           const parsed = typeof j.result === 'string' ? JSON.parse(j.result) : j.result;
           if (parsed && typeof parsed === 'object') {
             for (const [k, w] of Object.entries(parsed)) {
-              if (w && Array.isArray(w.fg) && w.fg.length === WORLD_H && Array.isArray(w.fg[0]) && w.fg[0].length === WORLD_W && Array.isArray(w.locks)) {
-                worlds[k] = w;
-                hydrateWorldDrops(k, w);
+              const cleanW = sanitizeLoadedWorld(k, w);
+              if (cleanW) {
+                worlds[k] = cleanW;
+                hydrateWorldDrops(k, cleanW);
               }
             }
           }
@@ -527,25 +606,29 @@ async function loadRemoteStore() {
           Authorization: `Bearer ${GITHUB_TOKEN}`,
           Accept: 'application/vnd.github+json',
           'User-Agent': 'GrowVerse-Online'
-        }
+        },
+        signal: makeFetchSignal(8000)
       });
       if (res.ok) {
         const gist = await res.json();
         const files = (gist && gist.files) || {};
-        if (files['accounts.json'] && files['accounts.json'].content) {
-          const parsed = JSON.parse(files['accounts.json'].content);
+        const accContent = await readGistFileContent(files['accounts.json']);
+        if (accContent) {
+          const parsed = JSON.parse(accContent);
           if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
             accounts = parsed;
             fs.writeFileSync(ACCOUNTS_FILE, JSON.stringify(accounts, null, 2), 'utf8');
           }
         }
-        if (files['worlds.json'] && files['worlds.json'].content) {
-          const parsed = JSON.parse(files['worlds.json'].content);
+        const worldsContent = await readGistFileContent(files['worlds.json']);
+        if (worldsContent) {
+          const parsed = JSON.parse(worldsContent);
           if (parsed && typeof parsed === 'object') {
             for (const [k, w] of Object.entries(parsed)) {
-              if (w && Array.isArray(w.fg) && w.fg.length === WORLD_H && Array.isArray(w.fg[0]) && w.fg[0].length === WORLD_W && Array.isArray(w.locks)) {
-                worlds[k] = w;
-                hydrateWorldDrops(k, w);
+              const cleanW = sanitizeLoadedWorld(k, w);
+              if (cleanW) {
+                worlds[k] = cleanW;
+                hydrateWorldDrops(k, cleanW);
               }
             }
           }
@@ -561,7 +644,10 @@ async function loadRemoteStore() {
 }
 
 setInterval(saveWorldsNow, 5000);
+let shuttingDown = false;
 async function gracefulShutdown() {
+  if (shuttingDown) return;
+  shuttingDown = true;
   saveWorldsNow();
   if (accountsDirty) saveAccountsNow();
   if (remoteSyncPromise) await remoteSyncPromise;
@@ -570,6 +656,12 @@ async function gracefulShutdown() {
 }
 process.on('SIGINT', gracefulShutdown);
 process.on('SIGTERM', gracefulShutdown);
+process.on('unhandledRejection', (reason) => {
+  console.error('Yakalanmayan Promise hatası:', reason && reason.stack ? reason.stack : reason);
+});
+process.on('uncaughtException', (err) => {
+  console.error('Yakalanmayan sunucu hatası:', err && err.stack ? err.stack : err);
+});
 
 // ============================================================
 // 2. ZERO-DEPENDENCY RFC 6455 WEBSOCKET HELPERS
@@ -619,6 +711,11 @@ function decodeWsFrames(buffer, fragState, onMessage, onPing, onClose, onPong) {
     const masked = (b1 & 0x80) !== 0;
     let payloadLen = b1 & 0x7f;
     let cursor = offset + 2;
+
+    if (!masked || (opcode >= 0x8 && (payloadLen > 125 || !fin))) {
+      onClose();
+      return Buffer.alloc(0);
+    }
 
     if (payloadLen === 126) {
       if (cursor + 2 > buffer.length) break;
@@ -700,10 +797,23 @@ const MIME = {
 };
 
 const server = http.createServer((req, res) => {
-  const urlPath = (req.url || '/').split('?')[0];
+  const method = (req.method || 'GET').toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD') {
+    res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8', Allow: 'GET, HEAD' });
+    res.end('Method Not Allowed');
+    return;
+  }
+
+  let urlPath = (req.url || '/').split('?')[0];
+  try { urlPath = decodeURIComponent(urlPath); } catch (_) { urlPath = '/'; }
   if (urlPath === '/health') {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ ok: true, players: clients.size, worlds: Object.keys(worlds).length }));
+    const body = JSON.stringify({ ok: true, players: clients.size, worlds: Object.keys(worlds).length });
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'no-store'
+    });
+    res.end(method === 'HEAD' ? undefined : body);
     return;
   }
 
@@ -713,7 +823,14 @@ const server = http.createServer((req, res) => {
   if (rel.startsWith('..') || path.isAbsolute(rel) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
     filePath = path.join(PUBLIC_DIR, 'index.html');
   }
-  const stat = fs.statSync(filePath);
+  let stat;
+  try {
+    stat = fs.statSync(filePath);
+  } catch (_) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Not Found');
+    return;
+  }
   const etag = `"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
   if (req.headers['if-none-match'] === etag) {
     res.writeHead(304, { ETag: etag });
@@ -724,17 +841,29 @@ const server = http.createServer((req, res) => {
   const headers = {
     'Content-Type': MIME[ext] || 'application/octet-stream',
     ETag: etag,
-    'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=86400'
+    'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=86400',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'SAMEORIGIN'
   };
+  if (method === 'HEAD') {
+    res.writeHead(200, headers);
+    res.end();
+    return;
+  }
   const acceptEnc = String(req.headers['accept-encoding'] || '');
+  const stream = fs.createReadStream(filePath);
+  stream.on('error', () => {
+    if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+    try { res.end(); } catch (_) {}
+  });
   if (acceptEnc.includes('gzip') && (ext === '.html' || ext === '.js' || ext === '.css' || ext === '.json' || ext === '.svg')) {
     headers['Content-Encoding'] = 'gzip';
     headers['Vary'] = 'Accept-Encoding';
     res.writeHead(200, headers);
-    fs.createReadStream(filePath).pipe(zlib.createGzip()).pipe(res);
+    stream.pipe(zlib.createGzip()).pipe(res);
   } else {
     res.writeHead(200, headers);
-    fs.createReadStream(filePath).pipe(res);
+    stream.pipe(res);
   }
 });
 
@@ -848,9 +977,24 @@ function buildWorldLobbyPayload(client) {
   };
 }
 
+const MAX_CLIENTS = 200;
+const MAX_CLIENTS_PER_IP = 8;
+const UNAUTHED_TIMEOUT_MS = 45000;
+
 server.on('upgrade', (req, socket) => {
   const key = req.headers['sec-websocket-key'];
-  if (!key) { socket.destroy(); return; }
+  if (!key || String(req.headers.upgrade || '').toLowerCase() !== 'websocket') { socket.destroy(); return; }
+  try { socket.setNoDelay(true); } catch (_) {}
+  const reqIp = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim();
+  let ipCount = 0;
+  for (const c of clients.values()) {
+    if (c && !c.closed && c.ip === reqIp) ipCount++;
+  }
+  if (clients.size >= MAX_CLIENTS || ipCount >= MAX_CLIENTS_PER_IP) {
+    try { socket.write('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n'); } catch (_) {}
+    socket.destroy();
+    return;
+  }
 
   const accept = crypto
     .createHash('sha1')
@@ -870,6 +1014,7 @@ server.on('upgrade', (req, socket) => {
   const client = {
     id,
     ip,
+    connectedAt: Date.now(),
     socket,
     closed: false,
     authed: false,
@@ -924,7 +1069,9 @@ server.on('upgrade', (req, socket) => {
           sendTo(client, { type: 'pong' });
           return;
         }
-        handleMessage(client, msg);
+        handleMessage(client, msg).catch((err) => {
+          console.error('Mesaj işleme hatası:', err && err.message ? err.message : err);
+        });
       },
       (pingPayload) => {
         client.lastSeen = Date.now();
@@ -949,7 +1096,7 @@ setInterval(() => {
   const now = Date.now();
   for (const c of Array.from(clients.values())) {
     if (!c || c.closed) continue;
-    if (!c.socket || c.socket.destroyed || (now - (c.lastSeen || now)) > 18000) {
+    if (!c.socket || c.socket.destroyed || (now - (c.lastSeen || now)) > 18000 || (!c.authed && (now - (c.connectedAt || now)) > UNAUTHED_TIMEOUT_MS)) {
       if (typeof c.cleanup === 'function') c.cleanup();
       try { if (c.socket) c.socket.destroy(); } catch (_) {}
       continue;
@@ -1084,9 +1231,30 @@ function sendTileRollback(client, w, layer, tx, ty, acc) {
 
 function spawnServerDrop(worldName, w, tx, ty, kind, itemId, amount) {
   if (!amount || amount <= 0) return null;
-  if (kind !== 'gem' && (!itemId || !CATALOG.ITEMS_META[itemId])) return null;
+  const normKind = kind === 'gem' ? 'gem' : 'item';
+  const normItemId = normKind === 'gem' ? null : itemId;
+  if (normKind !== 'gem' && (!normItemId || !CATALOG.ITEMS_META[normItemId])) return null;
   if (!worldDrops.has(worldName)) worldDrops.set(worldName, new Map());
   const map = worldDrops.get(worldName);
+  const dropX = Math.max(6, Math.min(WORLD_W * 32 - 6, (tx + 0.5) * 32 + (Math.random() - 0.5) * 10));
+  const dropY = Math.max(6, Math.min(WORLD_H * 32 - 6, (ty + 0.5) * 32));
+  const maxStack = normKind === 'gem' ? 50000 : MAX_ITEM_STACK;
+  for (const existing of map.values()) {
+    if (
+      existing &&
+      !existing.noVacuum &&
+      existing.kind === normKind &&
+      existing.itemId === normItemId &&
+      existing.amount + amount <= maxStack &&
+      Math.hypot((existing.x || 0) - dropX, (existing.y || 0) - dropY) <= 32
+    ) {
+      existing.amount += amount;
+      existing.createdAt = Date.now();
+      dirty = true;
+      broadcastToWorld(worldName, { type: 'drop_updated', netDropId: existing.netDropId, amount: existing.amount });
+      return existing;
+    }
+  }
   if (map.size >= 250) {
     const oldestKey = map.keys().next().value;
     if (oldestKey) {
@@ -1094,8 +1262,6 @@ function spawnServerDrop(worldName, w, tx, ty, kind, itemId, amount) {
       broadcastToWorld(worldName, { type: 'drop_removed', netDropId: oldestKey });
     }
   }
-  const dropX = Math.max(6, Math.min(WORLD_W * 32 - 6, (tx + 0.5) * 32 + (Math.random() - 0.5) * 10));
-  const dropY = Math.max(6, Math.min(WORLD_H * 32 - 6, (ty + 0.5) * 32));
   const landTx = Math.max(0, Math.min(WORLD_W - 1, Math.floor(dropX / 32)));
   let landTy = Math.max(0, Math.min(WORLD_H - 1, Math.floor(dropY / 32)));
   while (landTy + 1 < WORLD_H && w.fg[landTy + 1] && w.fg[landTy + 1][landTx] === 0) {
@@ -1163,6 +1329,10 @@ async function handleMessage(client, msg) {
       profile: createDefaultProfile(),
       createdAt: Date.now()
     };
+    if (client.worldName) {
+      broadcastToWorld(client.worldName, { type: 'player_left', playerId: client.id }, client.id);
+      client.worldName = null;
+    }
     const sessionToken = issueSessionToken(accounts[key]);
     const prof = ensureProfile(accounts[key]);
     client.name = uname;
@@ -1221,12 +1391,22 @@ async function handleMessage(client, msg) {
     }
     const activeClient = findActiveClientForAccount(acc.uid, acc.username, client.id);
     if (activeClient) {
-      sendTo(client, {
-        type: 'auth_error',
-        code: 'already_online',
-        message: 'Bu hesap şu anda başka bir cihazda oyunda! Aynı anda birden fazla kişi giremez.'
-      });
-      return;
+      const idleMs = Date.now() - (activeClient.lastSeen || 0);
+      if (idleMs > 6000) {
+        if (typeof activeClient.cleanup === 'function') activeClient.cleanup();
+        try { if (activeClient.socket) activeClient.socket.destroy(); } catch (_) {}
+      } else {
+        sendTo(client, {
+          type: 'auth_error',
+          code: 'already_online',
+          message: 'Bu hesap şu anda başka bir cihazda oyunda! Aynı anda birden fazla kişi giremez.'
+        });
+        return;
+      }
+    }
+    if (client.worldName) {
+      broadcastToWorld(client.worldName, { type: 'player_left', playerId: client.id }, client.id);
+      client.worldName = null;
     }
     const sessionToken = issueSessionToken(acc);
     const prof = ensureProfile(acc);
@@ -1277,19 +1457,19 @@ async function handleMessage(client, msg) {
     saveAccountsNow();
     client.name = newName;
     for (const w of Object.values(worlds)) {
-      if (w.lockOwnerId === uid) { w.lockOwner = newName; dirty = true; }
+      if (w.lockOwnerId === uid) { w.lockOwner = newName; w._modified = true; dirty = true; }
       if (Array.isArray(w.lockAdmins)) {
         for (const adm of w.lockAdmins) {
-          if (adm && adm.uid === uid) { adm.name = newName; dirty = true; }
+          if (adm && adm.uid === uid) { adm.name = newName; w._modified = true; dirty = true; }
         }
       }
       if (Array.isArray(w.locks)) {
         for (const lk of w.locks) {
           if (!lk) continue;
-          if (lk.ownerId === uid) { lk.owner = newName; dirty = true; }
+          if (lk.ownerId === uid) { lk.owner = newName; w._modified = true; dirty = true; }
           if (Array.isArray(lk.admins)) {
             for (const adm of lk.admins) {
-              if (adm && adm.uid === uid) { adm.name = newName; dirty = true; }
+              if (adm && adm.uid === uid) { adm.name = newName; w._modified = true; dirty = true; }
             }
           }
         }
@@ -1303,6 +1483,26 @@ async function handleMessage(client, msg) {
         equipped: client.equipped,
         skinTone: client.skinTone
       }, client.id);
+    }
+    for (const [wName, wObj] of Object.entries(worlds)) {
+      const touched = Boolean(
+        wObj && (
+          wObj.lockOwnerId === uid ||
+          (Array.isArray(wObj.lockAdmins) && wObj.lockAdmins.some((a) => a && a.uid === uid)) ||
+          (Array.isArray(wObj.locks) && wObj.locks.some((lk) => lk && (lk.ownerId === uid || (Array.isArray(lk.admins) && lk.admins.some((a) => a && a.uid === uid)))))
+        )
+      );
+      if (touched) {
+        broadcastToWorld(wName, {
+          type: 'world_locks_updated',
+          worldName: wName,
+          lockOwner: wObj.lockOwner,
+          lockOwnerId: wObj.lockOwnerId,
+          lockType: wObj.lockType,
+          lockAdmins: wObj.lockAdmins || [],
+          locks: wObj.locks || []
+        });
+      }
     }
     sendTo(client, { type: 'rename_ok', username: newName, profile: prof });
     return;
@@ -1517,9 +1717,9 @@ async function handleMessage(client, msg) {
         sendProfileSync(client, acc);
         return;
       }
-      const hasRoom = offer.items.some(([id]) => (prof.inventory[id] || 0) < MAX_ITEM_STACK);
+      const hasRoom = offer.items.every(([id, qty]) => (prof.inventory[id] || 0) + (Number(qty) || 1) <= MAX_ITEM_STACK);
       if (!hasRoom) {
-        sendTo(client, { type: 'shop_error', message: `Çantanda bu eşya zaten maksimum (${MAX_ITEM_STACK}) adette!` });
+        sendTo(client, { type: 'shop_error', message: `Çantanda bu paket için yeterli yer yok (Eşya başı maks ${MAX_ITEM_STACK})!` });
         sendProfileSync(client, acc);
         return;
       }
@@ -1633,6 +1833,11 @@ async function handleMessage(client, msg) {
       sendTileRollback(client, w, layer, tx, ty, accTile);
       return;
     }
+    // Disallow breaking a foreground block that directly supports a planted tree above it
+    if (layer === 'fg' && isBreaking && ty > 0 && w.trees && w.trees[`${tx},${ty - 1}`]) {
+      sendTileRollback(client, w, layer, tx, ty, accTile);
+      return;
+    }
 
     // Pre-validate world lock & area lock conflicts before deducting inventory
     if (layer === 'fg' && isPlacing) {
@@ -1707,7 +1912,10 @@ async function handleMessage(client, msg) {
       const profTile = ensureProfile(accTile);
       if (brokenMeta) {
         if (brokenMeta.type === 'lock' || brokenMeta.type === 'weather') {
-          addProfileInv(accTile, brokenMeta.id, 1);
+          const added = addProfileInv(accTile, brokenMeta.id, 1);
+          if (added <= 0) {
+            spawnServerDrop(client.worldName, w, tx, ty, 'item', brokenMeta.id, 1);
+          }
           sendProfileSync(client, accTile);
         } else if (layer === 'bg') {
           if (brokenMeta.seedId && Math.random() < 0.42) {
@@ -1744,13 +1952,28 @@ async function handleMessage(client, msg) {
       if (w.trees) delete w.trees[`${tx},${ty}`];
     }
 
-    // Server-authoritative weather: only valid when placing an actual weather machine tile
+    // Server-authoritative weather: placing, toggling by punch, or breaking a weather machine
     let nextWeather;
-    if (layer === 'fg' && isPlacing && placeMeta && placeMeta.type === 'weather' && placeMeta.weatherId) {
-      nextWeather = placeMeta.weatherId;
-      w.weather = nextWeather;
+    if (layer === 'fg') {
+      if (isPlacing && placeMeta && placeMeta.type === 'weather' && placeMeta.weatherId) {
+        nextWeather = placeMeta.weatherId;
+        w.weather = nextWeather;
+      } else if (!isPlacing && !isBreaking && curFg === nextTileId) {
+        const curFgMeta = CATALOG.TILE_TO_ITEM[curFg];
+        if (curFgMeta && curFgMeta.type === 'weather' && curFgMeta.weatherId) {
+          nextWeather = (w.weather === curFgMeta.weatherId) ? 'sunny' : curFgMeta.weatherId;
+          w.weather = nextWeather;
+        }
+      } else if (isBreaking) {
+        const brokenFgMeta = CATALOG.TILE_TO_ITEM[curLayerTile];
+        if (brokenFgMeta && brokenFgMeta.type === 'weather' && brokenFgMeta.weatherId && w.weather === brokenFgMeta.weatherId) {
+          nextWeather = 'sunny';
+          w.weather = nextWeather;
+        }
+      }
     }
 
+    w._modified = true;
     dirty = true;
     const out = {
       type: 'tile_updated',
@@ -1816,12 +2039,14 @@ async function handleMessage(client, msg) {
       if (!tree || !isWithinTileReach(client, tx, ty, 240)) return;
       delete w.trees[key];
     } else if (msg.action === 'spray') {
-      if (!w.trees[key] || (profTree.inventory.spray || 0) < 1) {
+      const spTree = w.trees[key];
+      const spAlreadyRipe = spTree && Date.now() >= (Number(spTree.plantedAt) || 0) + (Number(spTree.duration) || 0);
+      if (!spTree || spAlreadyRipe || !isWithinTileReach(client, tx, ty, 240) || (profTree.inventory.spray || 0) < 1) {
         sendProfileSync(client, accTree);
         return;
       }
       addProfileInv(accTree, 'spray', -1);
-      w.trees[key].plantedAt = Date.now() - (Number(w.trees[key].duration) || 1000) - 100;
+      spTree.plantedAt = Date.now() - (Number(spTree.duration) || 1000) - 100;
       sendProfileSync(client, accTree);
     } else if (msg.action === 'plant' && msg.tree && typeof msg.tree === 'object') {
       const usedSeedId = String(msg.usedSeedId || msg.tree.seedId || '').slice(0, 48);
@@ -1875,6 +2100,7 @@ async function handleMessage(client, msg) {
     } else {
       return;
     }
+    w._modified = true;
     dirty = true;
     broadcastToWorld(client.worldName, {
       type: 'tree_updated',
@@ -1917,10 +2143,12 @@ async function handleMessage(client, msg) {
     const ty = msg.ty | 0;
     if (tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return;
     if (!w.fg[ty] || w.fg[ty][tx] !== 48) return;
+    if (!isWithinTileReach(client, tx, ty, 260)) return;
     if (!canEditTileServer(w, tx, ty, client, false)) return;
     if (!w.gates || typeof w.gates !== 'object') w.gates = {};
     const ownerOnly = !!msg.ownerOnly;
     w.gates[`${tx},${ty}`] = { ownerOnly };
+    w._modified = true;
     dirty = true;
     broadcastToWorld(client.worldName, {
       type: 'gate_updated',
@@ -1957,6 +2185,7 @@ async function handleMessage(client, msg) {
       } else if (idx < 0 && resolvedUid !== client.uid && verifiedAcc && w.lockAdmins.length < 20) {
         w.lockAdmins.push({ uid: resolvedUid, name: resolvedName });
       }
+      w._modified = true;
       dirty = true;
       broadcastToWorld(client.worldName, {
         type: 'lock_admins_updated',
@@ -1980,6 +2209,7 @@ async function handleMessage(client, msg) {
       } else if (idx < 0 && resolvedUid !== client.uid && verifiedAcc && lk.admins.length < 20) {
         lk.admins.push({ uid: resolvedUid, name: resolvedName });
       }
+      w._modified = true;
       dirty = true;
       broadcastToWorld(client.worldName, {
         type: 'lock_admins_updated',
@@ -2019,8 +2249,15 @@ async function handleMessage(client, msg) {
     const maxDropOffset = 96;
     const clampedX = Math.max(client.x + 12 - maxDropOffset, Math.min(client.x + 12 + maxDropOffset, rawX));
     const clampedY = Math.max(client.y + 16 - maxDropOffset, Math.min(client.y + 16 + maxDropOffset, rawY));
-    const dropX = Math.max(6, Math.min(WORLD_W * 32 - 6, clampedX));
-    const dropY = Math.max(6, Math.min(WORLD_H * 32 - 6, clampedY));
+    let dropX = Math.max(6, Math.min(WORLD_W * 32 - 6, clampedX));
+    let dropY = Math.max(6, Math.min(WORLD_H * 32 - 6, clampedY));
+    const checkTx = Math.max(0, Math.min(WORLD_W - 1, Math.floor(dropX / 32)));
+    const checkTy = Math.max(0, Math.min(WORLD_H - 1, Math.floor(dropY / 32)));
+    const targetFg = (w.fg[checkTy] && w.fg[checkTy][checkTx]) || 0;
+    if (targetFg !== 0 && targetFg !== T.DOOR && targetFg !== T.SIGN && targetFg !== 48) {
+      dropX = Math.max(6, Math.min(WORLD_W * 32 - 6, (Number.isFinite(client.x) ? client.x : 0) + 12));
+      dropY = Math.max(6, Math.min(WORLD_H * 32 - 6, (Number.isFinite(client.y) ? client.y : 0) + 16));
+    }
     // Estimate landing tile for BG_SAFE protection checks
     const landTx = Math.max(0, Math.min(WORLD_W - 1, Math.floor(dropX / 32)));
     let landTy = Math.max(0, Math.min(WORLD_H - 1, Math.floor(dropY / 32)));
