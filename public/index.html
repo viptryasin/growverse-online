@@ -5853,53 +5853,23 @@
 
       const DEV_MAX_MODE = false;
 
+      function resetClientProfileState() {
+        state.gems = 0;
+        state.inventory = { fist: 1, wrench: 1 };
+        state.ownedClothes = [];
+        state.equipped = { head: null, hair: null, face: null, shirt: null, pants: null, back: null, hand: null, feet: null };
+        state.skinTone = 'classic';
+        state.selectedItem = 'fist';
+      }
+
       function saveGame() {
-        try {
-          const worldsToSave = NET.connected ? {} : state.worlds;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            worldName: state.worldName,
-            worlds: worldsToSave,
-            gems: state.gems,
-            ownedClothes: state.ownedClothes,
-            skinTone: state.skinTone,
-            equipped: state.equipped,
-            inventory: state.inventory,
-            playerName: state.player.name
-          }));
-        } catch (e) {}
+        // Strictly online: profile & worlds are persisted authoritatively on the server.
       }
 
       function loadGame() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return false;
-          const d = JSON.parse(raw);
-          if (d && typeof d === 'object') {
-            if (d.worlds && d.worldName && d.worlds[d.worldName]) {
-              state.worlds = d.worlds;
-              state.worldName = d.worldName;
-            }
-            state.gems = typeof d.gems === 'number' ? d.gems : 300;
-            state.ownedClothes = Array.isArray(d.ownedClothes) ? d.ownedClothes.filter((id) => Boolean(CLOTHING[id])) : Object.keys(CLOTHING);
-            if (d.skinTone) state.skinTone = d.skinTone;
-            state.equipped = Object.assign(state.equipped, d.equipped || {});
-            for (const sl of Object.keys(state.equipped)) {
-              if (state.equipped[sl] && !CLOTHING[state.equipped[sl]]) state.equipped[sl] = null;
-            }
-            state.inventory = Object.assign({ fist: 1, wrench: 1 }, d.inventory || {});
-            if (DEV_MAX_MODE) {
-              state.ownedClothes = Object.keys(CLOTHING);
-              Object.values(ITEMS).forEach((it) => {
-                if (it.themePack && !state.inventory[it.id]) state.inventory[it.id] = 200;
-              });
-            }
-            for (const ik of Object.keys(state.inventory)) {
-              if (ik !== 'fist' && ik !== 'wrench' && state.inventory[ik] > 300) state.inventory[ik] = 300;
-            }
-            if (d.playerName) state.player.name = d.playerName;
-            return Boolean(state.worlds && state.worldName && state.worlds[state.worldName]);
-          }
-        } catch (e) {}
+        // Strictly online: do not load stale local inventory/clothes/gems cache on startup.
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        resetClientProfileState();
         return false;
       }
 
@@ -7031,9 +7001,25 @@
               saveGame();
               return;
             } else {
-              const rem = Math.ceil((tree.plantedAt + tree.duration - Date.now()) / 1000);
-              spawnFloatingText(tx * TILE + 16, ty * TILE, `${rem}sn kaldı`, '#ffd166');
-              SFX.punch();
+              const tKey = 'tree:' + key;
+              const cur = state.damageMap[tKey] || { dmg: 0, lastHit: 0 };
+              cur.dmg += stats.breakDmg;
+              cur.lastHit = Date.now();
+              state.damageMap[tKey] = cur;
+              const targetItem = ITEMS[tree.grows];
+              spawnParticles(tx * TILE + 16, ty * TILE + 16, targetItem ? targetItem.color : '#6ef2a0', 5);
+              spawnGtPuff(tx * TILE + 16, ty * TILE + 16, 'hit');
+              if (cur.dmg >= 3) {
+                delete state.damageMap[tKey];
+                delete w.trees[key];
+                SFX.break();
+                spawnGtPuff(tx * TILE + 16, ty * TILE + 16, 'break');
+                if (NET.connected) NET.send({ type: 'tree_update', action: 'break', tx, ty });
+              } else {
+                const rem = Math.ceil((tree.plantedAt + tree.duration - Date.now()) / 1000);
+                spawnFloatingText(tx * TILE + 16, ty * TILE, `${rem}sn kaldı`, '#ffd166');
+                SFX.punch();
+              }
               return;
             }
           }
@@ -7696,8 +7682,10 @@
             : (d.age > 0.18 && dist < 21));
           if (pickupReady) {
             if (d.netDropId && NET.connected) {
-              if (!d.pickupSent) {
+              const nowMs = Date.now();
+              if (!d.pickupSent || (nowMs - (d.pickupSentAt || 0) > 1200)) {
                 d.pickupSent = true;
+                d.pickupSentAt = nowMs;
                 NET.send({ type: 'drop_pickup', netDropId: d.netDropId, maxTake: itemSpace });
               }
             } else {
@@ -10982,7 +10970,8 @@
             pendingRenameName = null;
             showToast('❌ ' + (msg.message || 'İsim değiştirilemedi!'));
           } else if (msg.type === 'drop_spawned' && msg.drop) {
-            state.drops.push(Object.assign({ age: -0.9 }, msg.drop));
+            const initAge = msg.drop.noVacuum ? -0.9 : 0;
+            state.drops.push(Object.assign({ age: initAge }, msg.drop));
           } else if (msg.type === 'drop_removed' && msg.netDropId) {
             const idx = state.drops.findIndex((d) => d.netDropId === msg.netDropId);
             if (idx >= 0) state.drops.splice(idx, 1);
@@ -11017,7 +11006,7 @@
               dr.pickupSent = false;
               dr.age = -0.35;
             }
-          } else if (msg.type === 'drop_grant' && msg.itemId) {
+          } else if (msg.type === 'drop_grant') {
             const idx = state.drops.findIndex((d) => d.netDropId === msg.netDropId);
             if (idx >= 0) {
               if (msg.partial) {
@@ -11028,10 +11017,16 @@
               }
             }
             if (msg.profile) applyServerProfile(msg.profile);
-            else addInv(msg.itemId, msg.amount || 1);
-            SFX.place();
-            const it = ITEMS[msg.itemId];
-            spawnFloatingText(state.player.x + state.player.w / 2, state.player.y - 6, `+${msg.amount || 1} ${it ? it.name : msg.itemId}`, '#fff');
+            if (msg.kind === 'gem') {
+              if (!msg.profile) addGems(msg.amount || 1);
+              SFX.gem();
+              spawnFloatingText(state.player.x + state.player.w / 2, state.player.y - 6, `+${msg.amount || 1} 💎`, '#64e9ff');
+            } else if (msg.itemId) {
+              if (!msg.profile) addInv(msg.itemId, msg.amount || 1);
+              SFX.place();
+              const it = ITEMS[msg.itemId];
+              spawnFloatingText(state.player.x + state.player.w / 2, state.player.y - 6, `+${msg.amount || 1} ${it ? it.name : msg.itemId}`, '#fff');
+            }
             saveGame();
           } else if (msg.type === 'chat') {
             if (msg.playerId !== this.playerId) {
@@ -12958,8 +12953,13 @@
           if (NET.connected) {
             NET.send({ type: 'logout' });
           }
+          resetClientProfileState();
+          state.worlds = {};
+          state.drops = [];
           remotePlayers.clear();
           setInWorldState(false);
+          updateTopHud();
+          renderInventory();
           closeAllModals();
           closeWorldLobby();
           openAuthOverlay();

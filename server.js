@@ -418,7 +418,7 @@ function hydrateWorldDrops(worldName, w) {
   const now = Date.now();
   const map = new Map();
   for (const dr of w.drops) {
-    if (!dr || !dr.itemId || !CATALOG.ITEMS_META[dr.itemId]) continue;
+    if (!dr || (dr.kind !== 'gem' && (!dr.itemId || !CATALOG.ITEMS_META[dr.itemId]))) continue;
     if (now - (dr.createdAt || now) > DROP_TTL_MS) continue;
     const dropId = 'd' + (nextDropId++);
     map.set(dropId, Object.assign({}, dr, { netDropId: dropId }));
@@ -1082,6 +1082,46 @@ function sendTileRollback(client, w, layer, tx, ty, acc) {
   if (acc) sendProfileSync(client, acc);
 }
 
+function spawnServerDrop(worldName, w, tx, ty, kind, itemId, amount) {
+  if (!amount || amount <= 0) return null;
+  if (kind !== 'gem' && (!itemId || !CATALOG.ITEMS_META[itemId])) return null;
+  if (!worldDrops.has(worldName)) worldDrops.set(worldName, new Map());
+  const map = worldDrops.get(worldName);
+  if (map.size >= 250) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey) {
+      map.delete(oldestKey);
+      broadcastToWorld(worldName, { type: 'drop_removed', netDropId: oldestKey });
+    }
+  }
+  const dropX = Math.max(6, Math.min(WORLD_W * 32 - 6, (tx + 0.5) * 32 + (Math.random() - 0.5) * 10));
+  const dropY = Math.max(6, Math.min(WORLD_H * 32 - 6, (ty + 0.5) * 32));
+  const landTx = Math.max(0, Math.min(WORLD_W - 1, Math.floor(dropX / 32)));
+  let landTy = Math.max(0, Math.min(WORLD_H - 1, Math.floor(dropY / 32)));
+  while (landTy + 1 < WORLD_H && w.fg[landTy + 1] && w.fg[landTy + 1][landTx] === 0) {
+    landTy++;
+  }
+  const dropId = 'd' + (nextDropId++);
+  const drop = {
+    netDropId: dropId,
+    x: dropX,
+    y: dropY,
+    landTx,
+    landTy,
+    vx: (Math.random() - 0.5) * 85,
+    vy: -120 - Math.random() * 55,
+    kind: kind === 'gem' ? 'gem' : 'item',
+    itemId: kind === 'gem' ? null : itemId,
+    amount,
+    noVacuum: false,
+    createdAt: Date.now()
+  };
+  map.set(dropId, drop);
+  dirty = true;
+  broadcastToWorld(worldName, { type: 'drop_spawned', drop });
+  return drop;
+}
+
 async function handleMessage(client, msg) {
   if (!msg || typeof msg.type !== 'string') return;
 
@@ -1670,33 +1710,24 @@ async function handleMessage(client, msg) {
           addProfileInv(accTile, brokenMeta.id, 1);
           sendProfileSync(client, accTile);
         } else if (layer === 'bg') {
-          const loot = [];
           if (brokenMeta.seedId && Math.random() < 0.42) {
-            const added = addProfileInv(accTile, brokenMeta.seedId, 1);
-            if (added > 0) loot.push({ kind: 'item', itemId: brokenMeta.seedId, amount: added });
+            spawnServerDrop(client.worldName, w, tx, ty, 'item', brokenMeta.seedId, 1);
           }
-          if (loot.length > 0) sendTo(client, { type: 'loot_grant', tx, ty, loot, profile: profTile });
         } else {
-          const loot = [];
           const seedChance = brokenMeta.farmable ? 0.52 : 0.42;
           const roll = Math.random();
           if (brokenMeta.seedId && roll < seedChance) {
-            const added = addProfileInv(accTile, brokenMeta.seedId, 1);
-            if (added > 0) loot.push({ kind: 'item', itemId: brokenMeta.seedId, amount: added });
+            spawnServerDrop(client.worldName, w, tx, ty, 'item', brokenMeta.seedId, 1);
           } else if (roll < seedChance + 0.22) {
-            const added = addProfileInv(accTile, brokenMeta.id, 1);
-            if (added > 0) loot.push({ kind: 'item', itemId: brokenMeta.id, amount: added });
+            spawnServerDrop(client.worldName, w, tx, ty, 'item', brokenMeta.id, 1);
           }
           const gMin = brokenMeta.gems[0] || 0;
           const gMax = brokenMeta.gems[1] || 0;
           const rawGem = gMin + Math.floor(Math.random() * (gMax - gMin + 1));
           const gemDrop = Math.round(rawGem * getProfileGemMult(profTile));
           if (gemDrop > 0 && Math.random() < (brokenMeta.farmable ? 0.92 : 0.72)) {
-            profTile.gems += gemDrop;
-            scheduleAccountsSave();
-            loot.push({ kind: 'gem', amount: gemDrop });
+            spawnServerDrop(client.worldName, w, tx, ty, 'gem', null, gemDrop);
           }
-          if (loot.length > 0) sendTo(client, { type: 'loot_grant', tx, ty, loot, profile: profTile });
         }
       }
     } else if (accTile && isPlacing) {
@@ -1755,24 +1786,21 @@ async function handleMessage(client, msg) {
     const key = `${tx},${ty}`;
     if (msg.action === 'harvest') {
       const tree = w.trees[key];
-      if (!tree) return;
+      if (!tree || !isWithinTileReach(client, tx, ty, 240)) return;
       if (Date.now() < tree.plantedAt + tree.duration - 500) return;
       delete w.trees[key];
       const meta = CATALOG.ITEMS_META[tree.grows];
-      const loot = [];
       if (meta) {
         const maxF = meta.maxFruit || 4;
         const minF = meta.farmable ? 4 : 2;
         const blockCount = minF + Math.floor(Math.random() * (maxF - minF + 1));
-        const addedB = addProfileInv(accTree, tree.grows, blockCount);
-        if (addedB > 0) loot.push({ kind: 'item', itemId: tree.grows, amount: addedB });
+        spawnServerDrop(client.worldName, w, tx, ty, 'item', tree.grows, blockCount);
         if (meta.seedId) {
           let seedCount = 0;
           if (meta.farmable) seedCount = Math.random() < 0.35 ? 2 : 1;
           else if (Math.random() < 0.72) seedCount = 1;
           if (seedCount > 0) {
-            const addedS = addProfileInv(accTree, meta.seedId, seedCount);
-            if (addedS > 0) loot.push({ kind: 'item', itemId: meta.seedId, amount: addedS });
+            spawnServerDrop(client.worldName, w, tx, ty, 'item', meta.seedId, seedCount);
           }
         }
         const gMin = meta.gems[0] || 0;
@@ -1780,12 +1808,13 @@ async function handleMessage(client, msg) {
         const baseGem = gMin + Math.floor(Math.random() * (gMax - gMin + 1));
         const gemAmt = Math.round(baseGem * getProfileGemMult(profTree));
         if (gemAmt > 0) {
-          profTree.gems += gemAmt;
-          scheduleAccountsSave();
-          loot.push({ kind: 'gem', amount: gemAmt });
+          spawnServerDrop(client.worldName, w, tx, ty, 'gem', null, gemAmt);
         }
       }
-      sendTo(client, { type: 'loot_grant', tx, ty, loot, profile: profTree });
+    } else if (msg.action === 'break') {
+      const tree = w.trees[key];
+      if (!tree || !isWithinTileReach(client, tx, ty, 240)) return;
+      delete w.trees[key];
     } else if (msg.action === 'spray') {
       if (!w.trees[key] || (profTree.inventory.spray || 0) < 1) {
         sendProfileSync(client, accTree);
@@ -2056,6 +2085,18 @@ async function handleMessage(client, msg) {
     const accPick = findAccountByUid(client.uid);
     if (!accPick) return;
     const profPick = ensureProfile(accPick);
+
+    if (drop.kind === 'gem') {
+      const gemAmt = Math.max(1, drop.amount | 0);
+      profPick.gems += gemAmt;
+      scheduleAccountsSave();
+      map.delete(dropId);
+      dirty = true;
+      sendTo(client, { type: 'drop_grant', netDropId: dropId, kind: 'gem', itemId: null, amount: gemAmt, x: drop.x, y: drop.y, profile: profPick });
+      broadcastToWorld(client.worldName, { type: 'drop_removed', netDropId: dropId }, client.id);
+      return;
+    }
+
     const curAmt = profPick.inventory[drop.itemId] || 0;
     const availSpace = Math.max(0, MAX_ITEM_STACK - curAmt);
     const take = Math.min(drop.amount, availSpace);
@@ -2065,11 +2106,11 @@ async function handleMessage(client, msg) {
     dirty = true;
     if (take < drop.amount) {
       drop.amount -= take;
-      sendTo(client, { type: 'drop_grant', netDropId: dropId, itemId: drop.itemId, amount: take, partial: true, x: drop.x, y: drop.y, profile: profPick });
+      sendTo(client, { type: 'drop_grant', netDropId: dropId, kind: 'item', itemId: drop.itemId, amount: take, partial: true, x: drop.x, y: drop.y, profile: profPick });
       broadcastToWorld(client.worldName, { type: 'drop_updated', netDropId: dropId, amount: drop.amount });
     } else {
       map.delete(dropId);
-      sendTo(client, { type: 'drop_grant', netDropId: dropId, itemId: drop.itemId, amount: take, x: drop.x, y: drop.y, profile: profPick });
+      sendTo(client, { type: 'drop_grant', netDropId: dropId, kind: 'item', itemId: drop.itemId, amount: take, x: drop.x, y: drop.y, profile: profPick });
       broadcastToWorld(client.worldName, { type: 'drop_removed', netDropId: dropId }, client.id);
     }
     return;
