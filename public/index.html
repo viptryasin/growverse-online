@@ -2603,6 +2603,24 @@
           <div style="font-size:11.5px;color:#cbd5e1;background:rgba(15,36,58,0.75);border:1px solid var(--ui-border-soft);border-radius:8px;padding:8px 10px;">
             Adminler dünyada blok kırıp koyabilir; ancak <strong>kilitleri kıramaz</strong> ve <strong>kilit ayarlarını değiştiremez</strong>.
           </div>
+          <div id="lock-wrap-section" style="display:none;flex-direction:column;gap:8px;padding:9px 10px;background:rgba(15,36,58,0.82);border:1px solid var(--ui-border-soft);border-radius:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <span style="font-size:12px;font-weight:800;color:var(--ui-gold);">🧲 Alan Sarma</span>
+              <span id="lock-wrap-status" style="font-size:11px;color:#93c5fd;">Standart Kare</span>
+            </div>
+            <label style="display:flex;align-items:center;gap:7px;font-size:11.5px;color:#cbd5e1;cursor:pointer;user-select:none;">
+              <input type="checkbox" id="lock-wrap-include-air" style="accent-color:#60a5fa;width:14px;height:14px;cursor:pointer;" />
+              <span>Boş havayı da sar (oda içi boşluklar için)</span>
+            </label>
+            <div style="display:flex;gap:6px;">
+              <button type="button" id="btn-wrap-lock-area" class="buy-btn" style="flex:1;margin-top:0;padding:8px 10px;">
+                🧲 Etrafındaki Blokları Sar
+              </button>
+              <button type="button" id="btn-reset-lock-area" class="bp-act-btn" style="display:none;width:auto;padding:8px 10px;font-size:11.5px;">
+                ⬜ Kareye Dön
+              </button>
+            </div>
+          </div>
           <button type="button" id="btn-pick-lock-admin" class="buy-btn" style="margin-top:0;padding:8px 12px;">
             👑 Dünyadaki Arkadaşa Tıkla &amp; Admin Ekle
           </button>
@@ -6824,12 +6842,37 @@
         return p.x < rx + TILE - 2 && p.x + p.w > rx + 2 && p.y < ry + TILE - 2 && p.y + p.h > ry + 2;
       }
 
+      const _lockTileSetCache = new WeakMap();
+      function getLockTileSet(lk) {
+        if (!lk || !Array.isArray(lk.tiles) || lk.tiles.length === 0) return null;
+        let set = _lockTileSetCache.get(lk.tiles);
+        if (!set) {
+          set = new Set();
+          for (const pair of lk.tiles) {
+            if (Array.isArray(pair) && pair.length >= 2) {
+              set.add((pair[1] | 0) * WORLD_W + (pair[0] | 0));
+            }
+          }
+          _lockTileSetCache.set(lk.tiles, set);
+        }
+        return set;
+      }
+
+      function isTileCoveredByLock(w, lk, tx, ty) {
+        if (!w || !lk) return false;
+        if (tx === w.spawnX && ty === w.spawnY) return false;
+        const set = getLockTileSet(lk);
+        if (set) return set.has(ty * WORLD_W + tx);
+        const r = Number(lk.radius || 0);
+        return Math.abs(tx - lk.x) <= r && Math.abs(ty - lk.y) <= r;
+      }
+
       function getTileLockOwner(w, tx, ty) {
         if (!w) return null;
         if (w.lockOwner) return w.lockOwner;
         if (Array.isArray(w.locks)) {
           for (const lk of w.locks) {
-            if (lk && lk.owner && Math.abs(tx - lk.x) <= (lk.radius || 0) && Math.abs(ty - lk.y) <= (lk.radius || 0)) {
+            if (lk && lk.owner && isTileCoveredByLock(w, lk, tx, ty)) {
               return lk.owner;
             }
           }
@@ -6911,14 +6954,23 @@
         if (!w) return true;
         const uid = (playerUid !== undefined) ? playerUid : state.playerUid;
         if (w.lockOwnerId || w.lockOwner) {
-          const isOwner = w.lockOwnerId ? (w.lockOwnerId === uid) : (w.lockOwner === playerName);
-          if (isOwner) return true;
+          const isWorldOwner = w.lockOwnerId ? (w.lockOwnerId === uid) : (w.lockOwner === playerName);
+          if (isWorldOwner) return true;
           if (isLockTarget) return false;
-          return isAdminInLockList(w.lockAdmins, playerName, uid);
+          if (isAdminInLockList(w.lockAdmins, playerName, uid)) return true;
+          if (Array.isArray(w.locks)) {
+            for (const lk of w.locks) {
+              if (lk && (lk.ownerId || lk.owner) && isTileCoveredByLock(w, lk, tx, ty)) {
+                const isAreaOwner = lk.ownerId ? (lk.ownerId === uid) : (lk.owner === playerName);
+                if (isAreaOwner || isAdminInLockList(lk.admins, playerName, uid)) return true;
+              }
+            }
+          }
+          return false;
         }
         if (Array.isArray(w.locks)) {
           for (const lk of w.locks) {
-            if (lk && (lk.ownerId || lk.owner) && Math.abs(tx - lk.x) <= (lk.radius || 0) && Math.abs(ty - lk.y) <= (lk.radius || 0)) {
+            if (lk && (lk.ownerId || lk.owner) && isTileCoveredByLock(w, lk, tx, ty)) {
               const isOwner = lk.ownerId ? (lk.ownerId === uid) : (lk.owner === playerName);
               if (isOwner) return true;
               if (isLockTarget) return false;
@@ -6934,14 +6986,12 @@
         if (x === w.spawnX && y === w.spawnY) return false;
         const lk = w.locks[lockIdx];
         if (!lk) return false;
-        const r = lk.radius || 0;
-        if (Math.abs(x - lk.x) > r || Math.abs(y - lk.y) > r) return false;
+        if (!isTileCoveredByLock(w, lk, x, y)) return false;
         for (let j = 0; j < lockIdx; j++) {
           const prev = w.locks[j];
           const diffOwner = (prev && lk) ? ((prev.ownerId && lk.ownerId) ? (prev.ownerId !== lk.ownerId) : (prev.owner !== lk.owner)) : false;
           if (prev && (prev.ownerId || prev.owner) && diffOwner) {
-            const pr = prev.radius || 0;
-            if (Math.abs(x - prev.x) <= pr && Math.abs(y - prev.y) <= pr) return false;
+            if (isTileCoveredByLock(w, prev, x, y)) return false;
           }
         }
         return true;
@@ -7345,6 +7395,9 @@
               if (!lk) return false;
               const isMine = lk.ownerId ? (lk.ownerId === state.playerUid) : (lk.owner && lk.owner === state.player.name);
               if (isMine) return false;
+              if (Array.isArray(lk.tiles) && lk.tiles.length > 0) {
+                return lk.tiles.some((pair) => Array.isArray(pair) && Math.abs((pair[0] | 0) - tx) <= newRad && Math.abs((pair[1] | 0) - ty) <= newRad);
+              }
               const rSum = newRad + Number(lk.radius || 0);
               return Math.abs(tx - lk.x) <= rSum && Math.abs(ty - lk.y) <= rSum;
             })) {
@@ -7368,7 +7421,7 @@
             addChat(`${sel.name} yerleştirildi! ${state.worldName} dünyasının sahibi oldun.`, 'rare');
             NET.sendTile('fg', tx, ty, sel.tile, { lockOwner: w.lockOwner, lockOwnerId: w.lockOwnerId, lockType: w.lockType, locks: w.locks });
           } else if (sel.type === 'lock') {
-            w.locks.push({ x: tx, y: ty, id: sel.id, radius: sel.lockRadius, color: sel.color, owner: state.player.name, ownerId: state.playerUid });
+            w.locks.push({ x: tx, y: ty, id: sel.id, radius: sel.lockRadius, maxTiles: sel.lockTiles, color: sel.color, owner: state.player.name, ownerId: state.playerUid });
             SFX.lock();
             showToast(`🔒 ${sel.name} yerleştirildi (${sel.lockTiles} blok alan korundu).`);
             NET.sendTile('fg', tx, ty, sel.tile, { lockOwner: w.lockOwner, lockOwnerId: w.lockOwnerId, lockType: w.lockType, locks: w.locks });
@@ -7394,10 +7447,7 @@
         // 6. PLACING BACKGROUNDS
         if (sel.type === 'bg') {
           if ((state.inventory[selId] || 0) <= 0) return;
-          if (w.bg[ty][tx] !== T.BG_NONE) {
-            if (w.bg[ty][tx] !== sel.tile) showToast('Önce mevcut arka planı kır!');
-            return;
-          }
+          if (w.bg[ty][tx] === sel.tile) return;
           w.bg[ty][tx] = sel.tile; NET.sendTile('bg', tx, ty, sel.tile);
           addInv(selId, -1);
           SFX.place();
@@ -11200,7 +11250,21 @@
               if (Array.isArray(msg.lockAdmins)) w.lockAdmins = msg.lockAdmins;
               if (Array.isArray(msg.locks)) w.locks = msg.locks;
               updateTopHud();
+              if (state.activeLockModal) renderLockAdminModal();
             }
+          } else if (msg.type === 'lock_wrap_result' && msg.worldName === state.worldName) {
+            if (!msg.ok) {
+              showToast(`⚠️ ${msg.error || 'Alan sarma işlemi başarısız.'}`);
+            } else if (msg.mode === 'reset') {
+              SFX.lock();
+              showToast('⬜ Kilit standart kare alan moduna döndürüldü.');
+            } else if (msg.count <= 1 && !msg.includeAir) {
+              showToast('ℹ️ Kilidin bitişiğinde sarılacak blok yok. Boş alanı sarmak için "Boş havayı da sar" kutusunu işaretle.');
+            } else {
+              SFX.lock();
+              showToast(`🧲 Kilit ${msg.count} / ${msg.maxTiles} blok alanı sardı!`);
+            }
+            if (state.activeLockModal) renderLockAdminModal();
           } else if (msg.type === 'lock_admins_updated' && msg.worldName === state.worldName) {
             const w = getWorld();
             if (w) {
@@ -11590,14 +11654,27 @@
           w.locks.forEach((lk, idx) => {
             const col = lk.color || '#60a5fa';
             ctx.fillStyle = col + '22';
-            const minX = Math.max(startX, lk.x - lk.radius);
-            const maxX = Math.min(endX, lk.x + lk.radius);
-            const minY = Math.max(startY, lk.y - lk.radius);
-            const maxY = Math.min(endY, lk.y + lk.radius);
-            for (let y = minY; y <= maxY; y++) {
-              for (let x = minX; x <= maxX; x++) {
+            if (Array.isArray(lk.tiles) && lk.tiles.length > 0) {
+              for (let i = 0; i < lk.tiles.length; i++) {
+                const pair = lk.tiles[i];
+                if (!Array.isArray(pair)) continue;
+                const x = pair[0] | 0;
+                const y = pair[1] | 0;
+                if (x < startX || x > endX || y < startY || y > endY) continue;
                 if (isTileOwnedByLockIndex(w, idx, x, y)) {
                   ctx.fillRect(x * TILE - state.camera.x, y * TILE - state.camera.y, TILE, TILE);
+                }
+              }
+            } else {
+              const minX = Math.max(startX, lk.x - lk.radius);
+              const maxX = Math.min(endX, lk.x + lk.radius);
+              const minY = Math.max(startY, lk.y - lk.radius);
+              const maxY = Math.min(endY, lk.y + lk.radius);
+              for (let y = minY; y <= maxY; y++) {
+                for (let x = minX; x <= maxX; x++) {
+                  if (isTileOwnedByLockIndex(w, idx, x, y)) {
+                    ctx.fillRect(x * TILE - state.camera.x, y * TILE - state.camera.y, TILE, TILE);
+                  }
                 }
               }
             }
@@ -11898,29 +11975,39 @@
         if (w.locks && w.locks.length > 0) {
           w.locks.forEach((lk, idx) => {
             const col = lk.color || '#60a5fa';
-            const minX = Math.max(0, lk.x - lk.radius);
-            const maxX = Math.min(WORLD_W - 1, lk.x + lk.radius);
-            const minY = Math.max(0, lk.y - lk.radius);
-            const maxY = Math.min(WORLD_H - 1, lk.y + lk.radius);
             const perimeter = new Path2D();
             let badgeAnchor = null;
-            for (let y = minY; y <= maxY; y++) {
-              for (let x = minX; x <= maxX; x++) {
-                if (!isTileOwnedByLockIndex(w, idx, x, y)) continue;
-                const sx = x * TILE - state.camera.x;
-                const sy = y * TILE - state.camera.y;
-                if (!badgeAnchor) badgeAnchor = { sx, sy };
-                if (!isTileOwnedByLockIndex(w, idx, x, y - 1)) {
-                  perimeter.moveTo(sx, sy); perimeter.lineTo(sx + TILE, sy);
-                }
-                if (!isTileOwnedByLockIndex(w, idx, x, y + 1)) {
-                  perimeter.moveTo(sx, sy + TILE); perimeter.lineTo(sx + TILE, sy + TILE);
-                }
-                if (!isTileOwnedByLockIndex(w, idx, x - 1, y)) {
-                  perimeter.moveTo(sx, sy); perimeter.lineTo(sx, sy + TILE);
-                }
-                if (!isTileOwnedByLockIndex(w, idx, x + 1, y)) {
-                  perimeter.moveTo(sx + TILE, sy); perimeter.lineTo(sx + TILE, sy + TILE);
+            const traceTile = (x, y) => {
+              if (!isTileOwnedByLockIndex(w, idx, x, y)) return;
+              const sx = x * TILE - state.camera.x;
+              const sy = y * TILE - state.camera.y;
+              if (!badgeAnchor) badgeAnchor = { sx, sy };
+              if (!isTileOwnedByLockIndex(w, idx, x, y - 1)) {
+                perimeter.moveTo(sx, sy); perimeter.lineTo(sx + TILE, sy);
+              }
+              if (!isTileOwnedByLockIndex(w, idx, x, y + 1)) {
+                perimeter.moveTo(sx, sy + TILE); perimeter.lineTo(sx + TILE, sy + TILE);
+              }
+              if (!isTileOwnedByLockIndex(w, idx, x - 1, y)) {
+                perimeter.moveTo(sx, sy); perimeter.lineTo(sx, sy + TILE);
+              }
+              if (!isTileOwnedByLockIndex(w, idx, x + 1, y)) {
+                perimeter.moveTo(sx + TILE, sy); perimeter.lineTo(sx + TILE, sy + TILE);
+              }
+            };
+            if (Array.isArray(lk.tiles) && lk.tiles.length > 0) {
+              for (let i = 0; i < lk.tiles.length; i++) {
+                const pair = lk.tiles[i];
+                if (Array.isArray(pair)) traceTile(pair[0] | 0, pair[1] | 0);
+              }
+            } else {
+              const minX = Math.max(0, lk.x - lk.radius);
+              const maxX = Math.min(WORLD_W - 1, lk.x + lk.radius);
+              const minY = Math.max(0, lk.y - lk.radius);
+              const maxY = Math.min(WORLD_H - 1, lk.y + lk.radius);
+              for (let y = minY; y <= maxY; y++) {
+                for (let x = minX; x <= maxX; x++) {
+                  traceTile(x, y);
                 }
               }
             }
@@ -12088,7 +12175,7 @@
         const lk = Array.isArray(w.locks) ? w.locks.find((l) => l && l.x === tx && l.y === ty) : null;
         if (!lk) return null;
         if (!Array.isArray(lk.admins)) lk.admins = [];
-        return { scope: 'area', item: it, owner: lk.owner || 'Sahipsiz', admins: lk.admins };
+        return { scope: 'area', item: it, owner: lk.owner || 'Sahipsiz', admins: lk.admins, lockObj: lk };
       }
 
       function toggleLockAdmin(tx, ty, targetUid, targetName, action) {
@@ -12115,6 +12202,28 @@
         if (!ctxLock) { closeAllModals(); return; }
         document.getElementById('lock-admin-title').textContent = `🔒 ${ctxLock.item.name} Ayarları`;
         document.getElementById('lock-admin-owner').textContent = ctxLock.owner;
+        const wrapSection = document.getElementById('lock-wrap-section');
+        if (wrapSection) {
+          if (ctxLock.scope === 'area' && ctxLock.lockObj) {
+            wrapSection.style.display = 'flex';
+            const maxTiles = ctxLock.lockObj.maxTiles || ctxLock.item.lockTiles || 10;
+            const isWrapped = Array.isArray(ctxLock.lockObj.tiles) && ctxLock.lockObj.tiles.length > 0;
+            const statusEl = document.getElementById('lock-wrap-status');
+            if (statusEl) {
+              statusEl.textContent = isWrapped
+                ? `${ctxLock.lockObj.tiles.length} / ${maxTiles} blok sarılı`
+                : `Standart Kare (Limit: ${maxTiles} blok)`;
+            }
+            const airChk = document.getElementById('lock-wrap-include-air');
+            if (airChk && ctxLock.lockObj.wrapMode) {
+              airChk.checked = (ctxLock.lockObj.wrapMode === 'air');
+            }
+            const resetBtn = document.getElementById('btn-reset-lock-area');
+            if (resetBtn) resetBtn.style.display = isWrapped ? 'inline-flex' : 'none';
+          } else {
+            wrapSection.style.display = 'none';
+          }
+        }
         const listEl = document.getElementById('lock-admin-list');
         listEl.innerHTML = '';
         if (ctxLock.admins.length === 0) {
@@ -12709,6 +12818,30 @@
           if (banner) banner.style.display = 'block';
         });
         document.getElementById('admin-pick-banner')?.addEventListener('click', () => stopAdminPickMode(true));
+        document.getElementById('btn-wrap-lock-area')?.addEventListener('click', () => {
+          if (!state.activeLockModal) return;
+          const includeAir = Boolean(document.getElementById('lock-wrap-include-air')?.checked);
+          if (NET.connected) {
+            NET.send({
+              type: 'lock_wrap_area',
+              tx: state.activeLockModal.tx,
+              ty: state.activeLockModal.ty,
+              mode: 'wrap',
+              includeAir
+            });
+          }
+        });
+        document.getElementById('btn-reset-lock-area')?.addEventListener('click', () => {
+          if (!state.activeLockModal) return;
+          if (NET.connected) {
+            NET.send({
+              type: 'lock_wrap_area',
+              tx: state.activeLockModal.tx,
+              ty: state.activeLockModal.ty,
+              mode: 'reset'
+            });
+          }
+        });
 
         // Modal closes
         document.querySelectorAll('[data-close]').forEach((btn) => btn.addEventListener('click', closeAllModals));

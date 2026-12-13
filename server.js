@@ -520,6 +520,29 @@ function sanitizeLoadedWorld(k, w) {
     w.bg = Array.from({ length: WORLD_H }, (_, y) => new Array(WORLD_W).fill(y >= SURFACE_Y ? T.BG_CAVE : 0));
   }
   if (!Array.isArray(w.locks)) w.locks = [];
+  w.locks = w.locks.filter((lk) => lk && typeof lk === 'object' && Number.isInteger(lk.x) && Number.isInteger(lk.y));
+  for (const lk of w.locks) {
+    if (Array.isArray(lk.tiles)) {
+      const cleaned = [];
+      const seen = new Set();
+      for (const pair of lk.tiles) {
+        if (Array.isArray(pair) && pair.length >= 2) {
+          const px = pair[0] | 0;
+          const py = pair[1] | 0;
+          if (px >= 0 && px < WORLD_W && py >= 0 && py < WORLD_H) {
+            const key = py * WORLD_W + px;
+            if (!seen.has(key)) {
+              seen.add(key);
+              cleaned.push([px, py]);
+              if (cleaned.length >= 200) break;
+            }
+          }
+        }
+      }
+      lk.tiles = cleaned.length > 0 ? cleaned : undefined;
+      if (!lk.tiles) delete lk.tiles;
+    }
+  }
   if (!Array.isArray(w.lockAdmins)) w.lockAdmins = [];
   if (!w.signs || typeof w.signs !== 'object' || Array.isArray(w.signs)) w.signs = {};
   if (!w.trees || typeof w.trees !== 'object' || Array.isArray(w.trees)) w.trees = {};
@@ -1143,10 +1166,105 @@ const WORLD_LOCK_META = {
   46: { id: 'emerald_lock' }
 };
 const AREA_LOCK_META = {
-  40: { id: 'small_lock', radius: 2, color: '#60a5fa' },
-  41: { id: 'big_lock', radius: 4, color: '#a78bfa' },
-  42: { id: 'huge_lock', radius: 6, color: '#fbbf24' }
+  40: { id: 'small_lock', radius: 2, maxTiles: 10, color: '#60a5fa' },
+  41: { id: 'big_lock', radius: 4, maxTiles: 48, color: '#4ade80' },
+  42: { id: 'huge_lock', radius: 7, maxTiles: 200, color: '#c084fc' }
 };
+const AREA_LOCK_MAX_BY_ID = { small_lock: 10, big_lock: 48, huge_lock: 200 };
+const _lockTileSetCache = new WeakMap();
+
+function getLockTileSet(lk) {
+  if (!lk || !Array.isArray(lk.tiles) || lk.tiles.length === 0) return null;
+  let set = _lockTileSetCache.get(lk.tiles);
+  if (!set) {
+    set = new Set();
+    for (const pair of lk.tiles) {
+      if (Array.isArray(pair) && pair.length >= 2) {
+        set.add((pair[1] | 0) * WORLD_W + (pair[0] | 0));
+      }
+    }
+    _lockTileSetCache.set(lk.tiles, set);
+  }
+  return set;
+}
+
+function isTileCoveredByLock(w, lk, tx, ty) {
+  if (!w || !lk) return false;
+  if (tx === w.spawnX && ty === w.spawnY) return false;
+  const set = getLockTileSet(lk);
+  if (set) return set.has(ty * WORLD_W + tx);
+  const r = Number(lk.radius || 0);
+  return Math.abs(tx - lk.x) <= r && Math.abs(ty - lk.y) <= r;
+}
+
+function getLockMaxTiles(w, lk) {
+  if (!lk) return 10;
+  if (lk.maxTiles && Number(lk.maxTiles) > 0) return Math.min(200, Math.max(1, Number(lk.maxTiles) | 0));
+  if (lk.id && AREA_LOCK_MAX_BY_ID[lk.id]) return AREA_LOCK_MAX_BY_ID[lk.id];
+  const fg = (w && w.fg && w.fg[lk.y]) ? w.fg[lk.y][lk.x] : 0;
+  if (AREA_LOCK_META[fg]) return AREA_LOCK_META[fg].maxTiles;
+  return 10;
+}
+
+function computeLockWrapTiles(w, lk, includeAir) {
+  const maxTiles = getLockMaxTiles(w, lk);
+  const blocked = new Set();
+  if (Array.isArray(w.locks)) {
+    for (const other of w.locks) {
+      if (!other || other === lk || (other.x === lk.x && other.y === lk.y)) continue;
+      if (Array.isArray(other.tiles) && other.tiles.length > 0) {
+        for (const pair of other.tiles) {
+          if (Array.isArray(pair) && pair.length >= 2) {
+            blocked.add((pair[1] | 0) * WORLD_W + (pair[0] | 0));
+          }
+        }
+      } else {
+        const r = Number(other.radius || 0);
+        const minX = Math.max(0, other.x - r);
+        const maxX = Math.min(WORLD_W - 1, other.x + r);
+        const minY = Math.max(0, other.y - r);
+        const maxY = Math.min(WORLD_H - 1, other.y + r);
+        for (let y = minY; y <= maxY; y++) {
+          for (let x = minX; x <= maxX; x++) {
+            blocked.add(y * WORLD_W + x);
+          }
+        }
+      }
+    }
+  }
+
+  const startKey = lk.y * WORLD_W + lk.x;
+  const visited = new Set([startKey]);
+  const result = [[lk.x, lk.y]];
+  const queue = [[lk.x, lk.y]];
+  const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+  let head = 0;
+
+  while (head < queue.length && result.length < maxTiles) {
+    const [cx, cy] = queue[head++];
+    for (let d = 0; d < dirs.length && result.length < maxTiles; d++) {
+      const nx = cx + dirs[d][0];
+      const ny = cy + dirs[d][1];
+      if (nx < 0 || nx >= WORLD_W || ny < 0 || ny >= WORLD_H) continue;
+      if (ny >= WORLD_H - 3) continue;
+      if (nx === w.spawnX && (ny === w.spawnY || ny === w.spawnY + 1)) continue;
+      const key = ny * WORLD_W + nx;
+      if (visited.has(key) || blocked.has(key)) continue;
+      const fg = (w.fg[ny] && w.fg[ny][nx]) || 0;
+      if (fg === T.BEDROCK) continue;
+      if (WORLD_LOCK_META[fg] || AREA_LOCK_META[fg]) continue;
+      if (!includeAir) {
+        if (fg === T.AIR) continue;
+      } else {
+        if (fg !== T.AIR) continue;
+      }
+      visited.add(key);
+      result.push([nx, ny]);
+      queue.push([nx, ny]);
+    }
+  }
+  return result;
+}
 
 function isAdminInList(admins, client) {
   if (!Array.isArray(admins) || !client) return false;
@@ -1159,21 +1277,27 @@ function isAdminInList(admins, client) {
 
 function canEditTileServer(w, tx, ty, client, isLockTileTarget) {
   if (w.lockOwnerId || w.lockOwner) {
-    const isOwner = w.lockOwnerId ? (w.lockOwnerId === client.uid) : (w.lockOwner === client.name);
-    if (isOwner) return true;
+    const isWorldOwner = w.lockOwnerId ? (w.lockOwnerId === client.uid) : (w.lockOwner === client.name);
+    if (isWorldOwner) return true;
     if (isLockTileTarget) return false;
-    return isAdminInList(w.lockAdmins, client);
+    if (isAdminInList(w.lockAdmins, client)) return true;
+    if (Array.isArray(w.locks)) {
+      for (const lk of w.locks) {
+        if (lk && (lk.ownerId || lk.owner) && isTileCoveredByLock(w, lk, tx, ty)) {
+          const isAreaOwner = lk.ownerId ? (lk.ownerId === client.uid) : (lk.owner === client.name);
+          if (isAreaOwner || isAdminInList(lk.admins, client)) return true;
+        }
+      }
+    }
+    return false;
   }
   if (Array.isArray(w.locks)) {
     for (const lk of w.locks) {
-      if (lk && (lk.ownerId || lk.owner)) {
-        const r = Number(lk.radius || 0);
-        if (Math.abs(tx - lk.x) <= r && Math.abs(ty - lk.y) <= r) {
-          const isOwner = lk.ownerId ? (lk.ownerId === client.uid) : (lk.owner === client.name);
-          if (isOwner) return true;
-          if (isLockTileTarget) return false;
-          return isAdminInList(lk.admins, client);
-        }
+      if (lk && (lk.ownerId || lk.owner) && isTileCoveredByLock(w, lk, tx, ty)) {
+        const isOwner = lk.ownerId ? (lk.ownerId === client.uid) : (lk.owner === client.name);
+        if (isOwner) return true;
+        if (isLockTileTarget) return false;
+        return isAdminInList(lk.admins, client);
       }
     }
   }
@@ -1205,9 +1329,17 @@ function areaLockOverlapsOther(w, tx, ty, radius, myUid, myName) {
     if (!lk) continue;
     const isMine = lk.ownerId ? (lk.ownerId === myUid) : (lk.owner && lk.owner === myName);
     if (isMine) continue;
-    const rSum = radius + Number(lk.radius || 0);
-    if (Math.abs(tx - lk.x) <= rSum && Math.abs(ty - lk.y) <= rSum) {
-      return true;
+    if (Array.isArray(lk.tiles) && lk.tiles.length > 0) {
+      for (const pair of lk.tiles) {
+        if (Array.isArray(pair) && Math.abs((pair[0] | 0) - tx) <= radius && Math.abs((pair[1] | 0) - ty) <= radius) {
+          return true;
+        }
+      }
+    } else {
+      const rSum = radius + Number(lk.radius || 0);
+      if (Math.abs(tx - lk.x) <= rSum && Math.abs(ty - lk.y) <= rSum) {
+        return true;
+      }
     }
   }
   return false;
@@ -1831,8 +1963,8 @@ async function handleMessage(client, msg) {
     const isPlacing = (nextTileId !== 0 && curLayerTile !== nextTileId);
     const isBreaking = (nextTileId === 0 && curLayerTile !== 0);
 
-    // Disallow overwriting an existing non-air tile directly (prevents lock/block corruption)
-    if (isPlacing && curLayerTile !== 0) {
+    // Disallow overwriting an existing non-air foreground tile directly (prevents lock/block corruption); wallpapers (bg) may replace existing bg
+    if (layer === 'fg' && isPlacing && curLayerTile !== 0) {
       sendTileRollback(client, w, layer, tx, ty, accTile);
       return;
     }
@@ -1894,7 +2026,7 @@ async function handleMessage(client, msg) {
       } else if (AREA_LOCK_META[nextTileId] && curFg === T.AIR) {
         const meta = AREA_LOCK_META[nextTileId];
         if (!Array.isArray(w.locks)) w.locks = [];
-        w.locks.push({ x: tx, y: ty, id: meta.id, radius: meta.radius, color: meta.color, owner: client.name, ownerId: client.uid, admins: [] });
+        w.locks.push({ x: tx, y: ty, id: meta.id, radius: meta.radius, maxTiles: meta.maxTiles, color: meta.color, owner: client.name, ownerId: client.uid, admins: [] });
         locksChanged = true;
       } else if (AREA_LOCK_META[curFg] && nextTileId === T.AIR) {
         if (Array.isArray(w.locks)) {
@@ -2222,6 +2354,106 @@ async function handleMessage(client, msg) {
         admins: lk.admins
       });
     }
+    return;
+  }
+
+  if (msg.type === 'lock_wrap_area') {
+    if (!client.authed || !client.worldName) return;
+    const w = getOrCreateWorld(client.worldName);
+    const tx = msg.tx | 0;
+    const ty = msg.ty | 0;
+    if (tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return;
+    if (!Array.isArray(w.locks)) return;
+    const lk = w.locks.find((l) => l && l.x === tx && l.y === ty);
+    if (!lk) return;
+    const isOwner = lk.ownerId ? (lk.ownerId === client.uid) : (lk.owner === client.name);
+    if (!isOwner) return;
+    const maxTiles = getLockMaxTiles(w, lk);
+    const mode = msg.mode === 'reset' ? 'reset' : 'wrap';
+    const includeAir = Boolean(msg.includeAir);
+
+    if (mode === 'reset') {
+      const r = Number(lk.radius || 0);
+      let conflict = false;
+      for (const other of w.locks) {
+        if (!other || other === lk) continue;
+        const isMine = other.ownerId ? (other.ownerId === client.uid) : (other.owner && other.owner === client.name);
+        if (isMine) continue;
+        if (Array.isArray(other.tiles) && other.tiles.length > 0) {
+          for (const pair of other.tiles) {
+            if (Array.isArray(pair) && Math.abs((pair[0] | 0) - lk.x) <= r && Math.abs((pair[1] | 0) - lk.y) <= r) {
+              conflict = true;
+              break;
+            }
+          }
+        } else {
+          const rSum = r + Number(other.radius || 0);
+          if (Math.abs(lk.x - other.x) <= rSum && Math.abs(lk.y - other.y) <= rSum) {
+            conflict = true;
+          }
+        }
+        if (conflict) break;
+      }
+      if (conflict) {
+        sendTo(client, {
+          type: 'lock_wrap_result',
+          worldName: client.worldName,
+          tx, ty,
+          ok: false,
+          error: 'Kare alan başka bir oyuncunun kilidiyle çakıştığı için sıfırlanamadı.'
+        });
+        return;
+      }
+      delete lk.tiles;
+      delete lk.wrapMode;
+      w._modified = true;
+      dirty = true;
+      broadcastToWorld(client.worldName, {
+        type: 'world_locks_updated',
+        worldName: client.worldName,
+        lockOwner: w.lockOwner,
+        lockOwnerId: w.lockOwnerId,
+        lockType: w.lockType,
+        lockAdmins: w.lockAdmins || [],
+        locks: w.locks
+      });
+      sendTo(client, {
+        type: 'lock_wrap_result',
+        worldName: client.worldName,
+        tx, ty,
+        ok: true,
+        mode: 'reset',
+        count: 0,
+        maxTiles
+      });
+      return;
+    }
+
+    const wrappedTiles = computeLockWrapTiles(w, lk, includeAir);
+    lk.tiles = wrappedTiles;
+    lk.maxTiles = maxTiles;
+    lk.wrapMode = includeAir ? 'air' : 'blocks';
+    w._modified = true;
+    dirty = true;
+    broadcastToWorld(client.worldName, {
+      type: 'world_locks_updated',
+      worldName: client.worldName,
+      lockOwner: w.lockOwner,
+      lockOwnerId: w.lockOwnerId,
+      lockType: w.lockType,
+      lockAdmins: w.lockAdmins || [],
+      locks: w.locks
+    });
+    sendTo(client, {
+      type: 'lock_wrap_result',
+      worldName: client.worldName,
+      tx, ty,
+      ok: true,
+      mode: 'wrap',
+      includeAir,
+      count: wrappedTiles.length,
+      maxTiles
+    });
     return;
   }
 
