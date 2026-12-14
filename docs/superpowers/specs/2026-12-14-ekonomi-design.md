@@ -110,7 +110,7 @@ Tablolar (taslak, ayrıntı uygulayıcıya bırakıldı):
 - En az **10 saat aktif oyun** olacak. Aktif: son 60 saniyede en az bir kırma, koyma, hasat, ya da hareket mesajı göndermiş olmak. Bir dünyada AFK durmak sayılmaz.
 - E-posta/telefon doğrulaması **şimdilik yok**. Bunun için e-posta gönderme altyapısı gerekiyor. Ödeme sistemiyle birlikte eklenmesi önerilir.
 - Sayılar panelde gösterilir ve `catalog.js`'teki bir sabitten ayarlanır.
-- **Mevcut hesaplar (tasarımcının kararı):** Taşıma sırasında 3 günden eski hesaplara ticaret hakkı otomatik verilir (`createdAt` alanına göre). Geçmiş oyun süresi kaydı olmadığı için bunlara 10 saat şartı uygulanmaz. Daha yeni hesaplar şartları normal yoldan tamamlar.
+- **Mevcut hesaplar:** Gerçek oyuncu olmadığı için istisna yok. Tüm hesaplar şartları normal yoldan tamamlar. `ADMIN_USERNAMES` içindeki hesaplar test için ticaret kilidinden muaftır.
 
 **Ticaret hakkı olmayan hesap:**
 - Yere **hiçbir eşya atamaz** (`drop_spawn` reddedilir, istemcide "Ticaret hakkın X saat sonra açılacak" mesajı gösterilir).
@@ -165,7 +165,7 @@ Neden 1.000: Günlük eşik altında aktif bir oyuncu farmdan günde ~2.000–2.
 
 **Kural:** Bundan sonra katalogdaki her kilit fiyatı ve her paket, `WL_PRICE` sabitinden hesaplanır. Hiçbir paket, içindekilerin tek tek fiyatından ucuz olamaz (indirimli paket = arbitraj).
 
-**Mevcut oyuncular:** Gem bakiyelerine ve envanterlerine dokunulmaz (bkz. bölüm 10, açık soru).
+**Mevcut oyuncular:** Oyunda gerçek oyuncu yok (oyun sahibi teyit etti). Yeni ekonomiye geçerken **ekonomi sıfırlanır**: tüm hesapların gem'i başlangıç değerine (1.000) çekilir, envanterlerdeki kilitler ve mağaza eşyaları silinir. Dünyalar ve yerleştirilmiş bloklar kalır. Yerleştirilmiş dünya kilitleri sahipliği korur.
 
 ### 5.6 Kayıt ve `admin_giveall`
 
@@ -182,6 +182,20 @@ Neden 1.000: Günlük eşik altında aktif bir oyuncu farmdan günde ~2.000–2.
   - Şüpheli hesaplar: art arda günlerde eşiğe ulaşanlar, hız sınırına takılanlar, aynı IP'den çok hesap, hareket denetiminde sapma.
   - Ticaret kilidi bekleyen/açılmış hesap sayısı.
 - Panel `public/admin.html` olarak tek dosya, veriyi `GET /admin/api/...` uç noktalarından JSON olarak alır.
+
+### 5.8 Barındırma (Render)
+
+Mevcut durum: `growverse-online` servisi Render'ın **ücretsiz** planında, `main` dalına her commit'te otomatik yayınlanıyor. Ücretsiz planda:
+- **Kalıcı disk yok:** Her yayında ve yeniden başlatmada `data/` silinir. Bu yüzden bugün Upstash/Gist yedeği kullanılıyor.
+- **15 dakika boşta kalınca uyku:** Sunucu uyur, ilk giren oyuncu ~1 dakika bekler.
+
+SQLite bu planda yine çalışır, ama veritabanı her açılışta buluttan geri yüklenir ve son yedekten sonraki her şey kaybolur.
+
+**Karar:**
+- **Geliştirme sürecinde** ücretsiz plan kalabilir. SQLite dosyası her 30 saniyede bir ve kapanış sinyalinde (`SIGTERM`) Upstash'e yedeklenir. Açılışta yerel dosya yoksa yedekten geri yüklenir.
+- **Gerçek parayla satış açılmadan önce** Render **Starter** plan ve **kalıcı disk** zorunludur. `DATA_DIR` diske bağlanır. Bulut yedeği ikincil güvenlik olarak kalır.
+- Kod, iki durumda da aynı çalışır (`DATA_DIR` ve yedek ayarları ortam değişkenlerinden).
+- Not: Kalıcı diskli Render servislerinde yayın sırasında birkaç saniyelik kesinti olur. Bu kabul edilebilir.
 
 ## 6. Değerlendirilen yaklaşımlar (veri saklama)
 
@@ -220,8 +234,7 @@ Yol haritasındaki sistemler eklendiğinde şu kurallara uyacak:
 
 ## 10. Açık sorular
 
-1. Canlı sunucuda gerçek oyuncu var mı? Mevcut gem bakiyeleri ve kilitler yeni fiyatlara göre ne olacak?
-2. Sunucu nerede çalışıyor, yeniden yüklemede silinmeyen kalıcı bir diski var mı?
+1. Render ücretli plana (Starter + kalıcı disk) ne zaman geçilecek? (bkz. 5.8)
 
 ## Notlar
 
