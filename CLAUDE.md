@@ -5,7 +5,13 @@ Kullanıcıyla Türkçe konuş. Asıl hedef: botlara ve farm hesaplarına dayan�
 
 ## Dosyalar
 - `server.js`: tek sunucu (HTTP + WebSocket). Tüm oyun mantığı burada, sunucu otoriterdir.
-- `public/index.html`: oyuncuya sunulan istemci (çok büyük; `grep` ile hedefli oku). Kökteki `index.html` kullanılmıyor, dokunma.
+- `public/index.html`: yalnızca HTML iskeleti. Stil `public/css/style.css`. Kökteki `index.html` kullanılmıyor, dokunma.
+- `public/js/*.js`: istemci kodu, sırayla yüklenen düz betikler (modül değil; üst düzey adlar ortak). Sıra `index.html`'deki `<script>` sırasıdır; yüklenirken çalışan kod yalnızca önceki dosyalardaki adları kullanabilir.
+  - `constants.js` kare kimlikleri (`T`) · `items.js` eşyalar, hp, splice tarifleri · `clothing-shop.js` kıyafetler, mağaza
+  - `audio.js` ses · `sprites.js` blok çizimleri · `state.js` durum, kayıt · `ui.js` envanter ve HUD
+  - `interaction.js` yumruk, yerleştirme, ekim · `physics.js` hareket, güncelleme
+  - `weather.js` hava ve gökyüzü · `character.js` karakter ve kıyafet çizimi · `net.js` WebSocket (`NET`)
+  - `render.js` kare çizimi · `modals-chat.js` pencereler, sohbet komutları · `main.js` döngü, başlatma
 - `public/admin.html`: salt-okunur yönetim paneli (`/admin`, API: `/admin/api/*`).
 - `catalog.js`: eşyalar, fiyatlar, `ECONOMY` sabitleri. Elle değil `scripts/catalog-io.js` ile yazılır (`Infinity` korunur).
 - `lib/store.js`: SQLite (`node:sqlite`), 1 sn'lik tek işlemli anlık kayıt. `lib/economy.js`: gem değişimi ve günlük sınır.

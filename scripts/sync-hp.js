@@ -1,11 +1,12 @@
 'use strict';
-// İstemcideki (public/index.html) blok "hp" ve el eşyası "breakDmg" değerlerini catalog.js'e yazar.
+// İstemcideki (public/js/*.js) blok "hp" ve el eşyası "breakDmg" değerlerini catalog.js'e yazar.
 // Sunucu kırma denetimi bu değerleri kullanır. İstemcide değer değişirse bu betik yeniden çalıştırılır.
 const fs = require('node:fs');
 const path = require('node:path');
 const { readCatalog, writeCatalog } = require('./catalog-io');
 
-const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+const jsDir = path.join(__dirname, '..', 'public', 'js');
+const src = fs.readdirSync(jsDir).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(jsDir, f), 'utf8')).join('\n');
 const hp = {};
 for (const m of src.matchAll(/id: '([a-z0-9_]+)'[^\n]*?\bhp: (\d+)/g)) hp[m[1]] = Number(m[2]);
 const breakDmg = {};

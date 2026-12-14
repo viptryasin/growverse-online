@@ -888,7 +888,8 @@ const server = http.createServer((req, res) => {
   const headers = {
     'Content-Type': MIME[ext] || 'application/octet-stream',
     ETag: etag,
-    'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=86400',
+    // html/js/css her istekte ETag ile doğrulanır: yayından sonra eski istemci kodu kalmaz.
+    'Cache-Control': (ext === '.html' || ext === '.js' || ext === '.css') ? 'no-cache' : 'public, max-age=86400',
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'SAMEORIGIN'
   };
