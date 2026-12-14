@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const CATALOG = require('./catalog.js');
 const { openStore } = require('./lib/store');
+const { makeChangeGems, isLedgerItem } = require('./lib/economy');
 
 const PORT = Number(process.env.PORT || 3000);
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -134,6 +135,14 @@ function markWorldDirty(worldName) { if (worldName) dirtyWorlds.add(String(world
 function queueGemLedger(row) { pendingGemLedger.push(row); }
 function queueItemLedger(row) { pendingItemLedger.push(row); }
 
+// Tüm gem değişimleri buradan geçer (ledger + kirli işareti).
+const changeGemsRaw = makeChangeGems({ onLedger: queueGemLedger });
+function changeGems(acc, delta, source, ref) {
+  const next = changeGemsRaw(acc, delta, source, ref);
+  markAccountDirty(acc);
+  return next;
+}
+
 // Bir dünyayı kayda uygun hale getirir. Kaydetmeye değmeyen boş dünyalar için null döner.
 function serializeWorld(k, w, now = Date.now()) {
   if (!w) return null;
@@ -203,7 +212,7 @@ const EQUIP_SLOTS = ['head', 'hair', 'face', 'shirt', 'pants', 'back', 'hand', '
 
 function createDefaultProfile() {
   return {
-    gems: 1000,
+    gems: 0,
     inventory: {
       fist: 1,
       wrench: 1,
@@ -247,7 +256,7 @@ function ensureProfile(acc) {
   return p;
 }
 
-function addProfileInv(acc, itemId, delta) {
+function addProfileInv(acc, itemId, delta, source, ref) {
   if (!acc || !itemId || !CATALOG.ITEMS_META[itemId]) return 0;
   const p = ensureProfile(acc);
   if (itemId === 'fist' || itemId === 'wrench') return 0;
@@ -261,7 +270,12 @@ function addProfileInv(acc, itemId, delta) {
   const actual = next - cur;
   if (next <= 0) delete p.inventory[itemId];
   else p.inventory[itemId] = next;
-  if (actual !== 0) scheduleAccountsSave(acc);
+  if (actual !== 0) {
+    scheduleAccountsSave(acc);
+    if (source && isLedgerItem(itemId)) {
+      queueItemLedger({ uid: acc.uid, itemId, delta: actual, source, ref: ref == null ? null : String(ref), ts: Date.now() });
+    }
+  }
   return actual;
 }
 
@@ -1312,6 +1326,7 @@ async function handleMessage(client, msg) {
       broadcastToWorld(client.worldName, { type: 'player_left', playerId: client.id }, client.id);
       client.worldName = null;
     }
+    changeGems(accounts[key], CATALOG.ECONOMY.START_GEMS, 'start_bonus');
     const sessionToken = issueSessionToken(accounts[key]);
     const prof = ensureProfile(accounts[key]);
     client.name = uname;
@@ -1426,7 +1441,7 @@ async function handleMessage(client, msg) {
       sendProfileSync(client, acc);
       return;
     }
-    prof.gems -= 50000;
+    changeGems(acc, -50000, 'rename');
     if (acc.usernameLower && accounts[acc.usernameLower] === acc) {
       delete accounts[acc.usernameLower];
     }
@@ -1673,7 +1688,7 @@ async function handleMessage(client, msg) {
         sendProfileSync(client, acc);
         return;
       }
-      prof.gems -= offer.price;
+      changeGems(acc, -offer.price, 'shop', offer.clothId);
       prof.ownedClothes.push(offer.clothId);
       prof.equipped[cm.slot] = offer.clothId;
       client.equipped = Object.assign({}, prof.equipped);
@@ -1702,9 +1717,9 @@ async function handleMessage(client, msg) {
         sendProfileSync(client, acc);
         return;
       }
-      prof.gems -= offer.price;
+      changeGems(acc, -offer.price, 'shop', offerId);
       for (const [id, qty] of offer.items) {
-        addProfileInv(acc, id, qty);
+        addProfileInv(acc, id, qty, 'shop', offerId);
       }
       saveAccountsNow(acc);
       sendTo(client, { type: 'shop_buy_ok', title: offer.title, price: offer.price, profile: prof });
@@ -1724,23 +1739,23 @@ async function handleMessage(client, msg) {
     let message = null;
     if (dls >= 100) {
       if (gls + 1 > MAX_ITEM_STACK) { sendTo(client, { type: 'shop_error', message: `Gem Lock yığını dolu (Maks ${MAX_ITEM_STACK})!` }); return; }
-      addProfileInv(acc, 'diamond_lock', -100);
-      addProfileInv(acc, 'gem_lock', 1);
+      addProfileInv(acc, 'diamond_lock', -100, 'convert');
+      addProfileInv(acc, 'gem_lock', 1, 'convert');
       message = '💎 100 Diamond Lock → 1 Gem Lock dönüştürüldü!';
     } else if (wls >= 100) {
       if (dls + 1 > MAX_ITEM_STACK) { sendTo(client, { type: 'shop_error', message: `Diamond Lock yığını dolu (Maks ${MAX_ITEM_STACK})!` }); return; }
-      addProfileInv(acc, 'world_lock', -100);
-      addProfileInv(acc, 'diamond_lock', 1);
+      addProfileInv(acc, 'world_lock', -100, 'convert');
+      addProfileInv(acc, 'diamond_lock', 1, 'convert');
       message = '💠 100 World Lock → 1 Diamond Lock dönüştürüldü!';
     } else if (dls >= 1) {
       if (wls + 100 > MAX_ITEM_STACK) { sendTo(client, { type: 'shop_error', message: `World Lock için yer yok (Maks ${MAX_ITEM_STACK})!` }); return; }
-      addProfileInv(acc, 'diamond_lock', -1);
-      addProfileInv(acc, 'world_lock', 100);
+      addProfileInv(acc, 'diamond_lock', -1, 'convert');
+      addProfileInv(acc, 'world_lock', 100, 'convert');
       message = '🔒 1 Diamond Lock → 100 World Lock bozduruldu!';
     } else if (gls >= 1) {
       if (dls + 100 > MAX_ITEM_STACK) { sendTo(client, { type: 'shop_error', message: `Diamond Lock için yer yok (Maks ${MAX_ITEM_STACK})!` }); return; }
-      addProfileInv(acc, 'gem_lock', -1);
-      addProfileInv(acc, 'diamond_lock', 100);
+      addProfileInv(acc, 'gem_lock', -1, 'convert');
+      addProfileInv(acc, 'diamond_lock', 100, 'convert');
       message = '💠 1 Gem Lock → 100 Diamond Lock bozduruldu!';
     } else {
       sendTo(client, { type: 'shop_error', message: 'Dönüştürmek için 100 WL, 1 DL, 100 DL veya 1 GL gerekiyor.' });
@@ -2515,7 +2530,7 @@ async function handleMessage(client, msg) {
 
     if (drop.kind === 'gem') {
       const gemAmt = Math.max(1, drop.amount | 0);
-      profPick.gems += gemAmt;
+      changeGems(accPick, gemAmt, 'pickup', client.worldName);
       scheduleAccountsSave(accPick);
       map.delete(dropId);
       markWorldDirty(client.worldName);
@@ -2551,7 +2566,7 @@ async function handleMessage(client, msg) {
       return;
     }
     const profAdm = ensureProfile(accAdm);
-    profAdm.gems = Math.max(profAdm.gems || 0, 999999);
+    if ((profAdm.gems || 0) < 999999) changeGems(accAdm, 999999 - (profAdm.gems || 0), 'admin');
     for (const itemId of Object.keys(CATALOG.ITEMS_META)) {
       profAdm.inventory[itemId] = (itemId === 'fist' || itemId === 'wrench') ? 1 : MAX_ITEM_STACK;
     }
