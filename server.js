@@ -9,6 +9,28 @@ const CATALOG = require('./catalog.js');
 const { openStore } = require('./lib/store');
 const { makeChangeGems, isLedgerItem } = require('./lib/economy');
 const { makeBackup } = require('./lib/backup');
+const { HitTracker, RateLimiter } = require('./lib/actionGuard');
+
+const hitTracker = new HitTracker({ minIntervalMs: CATALOG.ECONOMY.HIT_MIN_INTERVAL_MS });
+const actionLimiter = new RateLimiter({ perSec: CATALOG.ECONOMY.MAX_ACTIONS_PER_SEC });
+const TREE_HP = 3;
+
+// Elindeki eşyaya göre bir yumruğun verdiği hasar (istemcideki stats.breakDmg ile aynı).
+function getBreakDmg(profile) {
+  const hand = profile && profile.equipped && profile.equipped.hand;
+  const meta = hand && CATALOG.CLOTHING_META[hand];
+  return (meta && meta.breakDmg) || 1;
+}
+
+// Bir karenin kırılması için gereken toplam hasar.
+function getTileHp(layer, tileId) {
+  if (layer === 'tree') return TREE_HP;
+  const meta = CATALOG.TILE_TO_ITEM[tileId];
+  if (meta && Number.isInteger(meta.hp)) return meta.hp;
+  return layer === 'bg' ? 2 : 4;
+}
+
+const hitKey = (worldName, layer, tx, ty) => `${worldName}|${layer}|${tx},${ty}`;
 
 const PORT = Number(process.env.PORT || 3000);
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -1786,8 +1808,23 @@ async function handleMessage(client, msg) {
     return;
   }
 
+  if (msg.type === 'tile_hit') {
+    if (!client.authed || !client.worldName || !client.uid) return;
+    if (!actionLimiter.allow(client.uid, Date.now())) return;
+    const tx = msg.tx | 0;
+    const ty = msg.ty | 0;
+    if (tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return;
+    const layer = msg.layer === 'bg' ? 'bg' : (msg.layer === 'tree' ? 'tree' : 'fg');
+    if (!isWithinTileReach(client, tx, ty, 240)) return;
+    const accHit = findAccountByUid(client.uid);
+    if (!accHit) return;
+    hitTracker.hit(client.uid, hitKey(client.worldName, layer, tx, ty), Date.now(), getBreakDmg(ensureProfile(accHit)));
+    return;
+  }
+
   if (msg.type === 'tile_update') {
     if (!client.authed || !client.worldName) return;
+    if (!client.uid || !actionLimiter.allow(client.uid, Date.now())) return;
     const w = getOrCreateWorld(client.worldName);
     const tx = msg.tx | 0;
     const ty = msg.ty | 0;
@@ -1822,6 +1859,12 @@ async function handleMessage(client, msg) {
 
     const isPlacing = (nextTileId !== 0 && curLayerTile !== nextTileId);
     const isBreaking = (nextTileId === 0 && curLayerTile !== 0);
+
+    // Kırma, sunucunun saydığı vuruşlarla doğrulanır (script ile anında kırma engellenir).
+    if (isBreaking && !hitTracker.consume(client.uid, hitKey(client.worldName, layer, tx, ty), getTileHp(layer, curLayerTile))) {
+      sendTileRollback(client, w, layer, tx, ty, accTile);
+      return;
+    }
 
     // Disallow overwriting an existing non-air foreground tile directly (prevents lock/block corruption); wallpapers (bg) may replace existing bg
     if (layer === 'fg' && isPlacing && curLayerTile !== 0) {
@@ -2024,6 +2067,7 @@ async function handleMessage(client, msg) {
 
   if (msg.type === 'tree_update') {
     if (!client.authed || !client.worldName) return;
+    if (!client.uid || !actionLimiter.allow(client.uid, Date.now())) return;
     const accTree = findAccountByUid(client.uid);
     if (!accTree) return;
     const profTree = ensureProfile(accTree);
@@ -2064,6 +2108,7 @@ async function handleMessage(client, msg) {
     } else if (msg.action === 'break') {
       const tree = w.trees[key];
       if (!tree || !isWithinTileReach(client, tx, ty, 240)) return;
+      if (!hitTracker.consume(client.uid, hitKey(client.worldName, 'tree', tx, ty), TREE_HP)) return;
       delete w.trees[key];
     } else if (msg.action === 'spray') {
       const spTree = w.trees[key];

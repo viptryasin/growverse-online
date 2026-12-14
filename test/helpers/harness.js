@@ -128,4 +128,34 @@ function connect(port, { ip } = {}) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-module.exports = { startServer, connect, freePort, sleep, ROOT };
+// Doğma noktasına yakın, kırılabilir bir ön plan bloğu bulur.
+function findBreakableNearSpawn(world, CATALOG) {
+  const sx = world.spawnX;
+  const sy = world.spawnY;
+  for (let r = 1; r <= 4; r++) {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        const tx = sx + dx;
+        const ty = sy + dy;
+        if (tx === sx && (ty === sy || ty === sy + 1)) continue;
+        const row = world.fg[ty];
+        if (!row) continue;
+        const id = row[tx];
+        const meta = CATALOG.TILE_TO_ITEM[id];
+        if (id && id !== 4 && meta && meta.type === 'block' && ty < world.fg.length - 3) return { tx, ty, tileId: id, meta };
+      }
+    }
+  }
+  throw new Error('Doğma noktası yakınında kırılabilir blok yok');
+}
+
+// Bir bloğu 'hits' kez yumruklayıp kırmayı dener.
+async function punchAndBreak(c, tx, ty, hits, { layer = 'fg', gapMs = 210 } = {}) {
+  for (let i = 0; i < hits; i++) {
+    c.send({ type: 'tile_hit', layer, tx, ty });
+    await sleep(gapMs);
+  }
+  c.send({ type: 'tile_update', layer, tx, ty, tileId: 0 });
+}
+
+module.exports = { startServer, connect, freePort, sleep, findBreakableNearSpawn, punchAndBreak, ROOT };

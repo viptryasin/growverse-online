@@ -9,7 +9,8 @@ module.exports = {
         0,
         1
       ],
-      "growTime": 8
+      "growTime": 8,
+      "hp": 3
     },
     "2": {
       "id": "rock",
@@ -20,7 +21,8 @@ module.exports = {
         1,
         2
       ],
-      "growTime": 12
+      "growTime": 12,
+      "hp": 5
     },
     "3": {
       "id": "lava",
@@ -31,7 +33,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 14
+      "growTime": 14,
+      "hp": 6
     },
     "5": {
       "id": "door",
@@ -42,7 +45,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 14
+      "growTime": 14,
+      "hp": 4
     },
     "6": {
       "id": "grass",
@@ -53,7 +57,8 @@ module.exports = {
         1,
         2
       ],
-      "growTime": 10
+      "growTime": 10,
+      "hp": 3
     },
     "7": {
       "id": "wood",
@@ -64,7 +69,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 12
+      "growTime": 12,
+      "hp": 4
     },
     "8": {
       "id": "glass",
@@ -75,7 +81,8 @@ module.exports = {
         2,
         4
       ],
-      "growTime": 13
+      "growTime": 13,
+      "hp": 3
     },
     "9": {
       "id": "sign",
@@ -86,7 +93,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 12
+      "growTime": 12,
+      "hp": 3
     },
     "10": {
       "id": "lava_rock",
@@ -97,7 +105,8 @@ module.exports = {
         2,
         4
       ],
-      "growTime": 15
+      "growTime": 15,
+      "hp": 5
     },
     "11": {
       "id": "platform",
@@ -108,7 +117,8 @@ module.exports = {
         2,
         4
       ],
-      "growTime": 13
+      "growTime": 13,
+      "hp": 3
     },
     "12": {
       "id": "brick",
@@ -119,7 +129,8 @@ module.exports = {
         2,
         5
       ],
-      "growTime": 15
+      "growTime": 15,
+      "hp": 5
     },
     "13": {
       "id": "daisy",
@@ -130,7 +141,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 11
+      "growTime": 11,
+      "hp": 2
     },
     "14": {
       "id": "rose",
@@ -141,7 +153,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 12
+      "growTime": 12,
+      "hp": 2
     },
     "15": {
       "id": "mushroom",
@@ -152,7 +165,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 12
+      "growTime": 12,
+      "hp": 2
     },
     "16": {
       "id": "amber_glass",
@@ -163,7 +177,8 @@ module.exports = {
         2,
         4
       ],
-      "growTime": 14
+      "growTime": 14,
+      "hp": 3
     },
     "17": {
       "id": "torch",
@@ -174,7 +189,8 @@ module.exports = {
         2,
         4
       ],
-      "growTime": 14
+      "growTime": 14,
+      "hp": 2
     },
     "18": {
       "id": "crate",
@@ -185,7 +201,8 @@ module.exports = {
         2,
         4
       ],
-      "growTime": 14
+      "growTime": 14,
+      "hp": 4
     },
     "19": {
       "id": "red_block",
@@ -196,7 +213,8 @@ module.exports = {
         2,
         5
       ],
-      "growTime": 15
+      "growTime": 15,
+      "hp": 4
     },
     "20": {
       "id": "green_block",
@@ -207,7 +225,8 @@ module.exports = {
         2,
         5
       ],
-      "growTime": 15
+      "growTime": 15,
+      "hp": 4
     },
     "21": {
       "id": "aqua_block",
@@ -218,7 +237,8 @@ module.exports = {
         2,
         5
       ],
-      "growTime": 15
+      "growTime": 15,
+      "hp": 4
     },
     "22": {
       "id": "yellow_block",
@@ -229,7 +249,8 @@ module.exports = {
         2,
         5
       ],
-      "growTime": 15
+      "growTime": 15,
+      "hp": 4
     },
     "23": {
       "id": "black_block",
@@ -240,7 +261,8 @@ module.exports = {
         3,
         6
       ],
-      "growTime": 16
+      "growTime": 16,
+      "hp": 5
     },
     "24": {
       "id": "white_block",
@@ -251,7 +273,8 @@ module.exports = {
         2,
         5
       ],
-      "growTime": 15
+      "growTime": 15,
+      "hp": 4
     },
     "25": {
       "id": "window",
@@ -262,7 +285,8 @@ module.exports = {
         2,
         5
       ],
-      "growTime": 15
+      "growTime": 15,
+      "hp": 3
     },
     "26": {
       "id": "poppy",
@@ -273,7 +297,8 @@ module.exports = {
         2,
         5
       ],
-      "growTime": 14
+      "growTime": 14,
+      "hp": 2
     },
     "27": {
       "id": "sugar_cane",
@@ -284,7 +309,8 @@ module.exports = {
         3,
         6
       ],
-      "growTime": 12
+      "growTime": 12,
+      "hp": 2
     },
     "28": {
       "id": "venus",
@@ -295,7 +321,8 @@ module.exports = {
         4,
         9
       ],
-      "growTime": 15
+      "growTime": 15,
+      "hp": 4
     },
     "29": {
       "id": "fish_tank",
@@ -306,7 +333,8 @@ module.exports = {
         5,
         11
       ],
-      "growTime": 16
+      "growTime": 16,
+      "hp": 3
     },
     "30": {
       "id": "pepper",
@@ -317,7 +345,8 @@ module.exports = {
         6,
         13
       ],
-      "growTime": 17
+      "growTime": 17,
+      "hp": 4
     },
     "31": {
       "id": "pinball",
@@ -328,7 +357,8 @@ module.exports = {
         7,
         15
       ],
-      "growTime": 18
+      "growTime": 18,
+      "hp": 5
     },
     "32": {
       "id": "gold_block",
@@ -339,7 +369,8 @@ module.exports = {
         8,
         17
       ],
-      "growTime": 20
+      "growTime": 20,
+      "hp": 6
     },
     "33": {
       "id": "laser_grid",
@@ -350,7 +381,8 @@ module.exports = {
         10,
         22
       ],
-      "growTime": 21
+      "growTime": 21,
+      "hp": 5
     },
     "34": {
       "id": "chandelier",
@@ -361,7 +393,8 @@ module.exports = {
         15,
         32
       ],
-      "growTime": 24
+      "growTime": 24,
+      "hp": 7
     },
     "35": {
       "id": "sorcerer",
@@ -372,7 +405,8 @@ module.exports = {
         16,
         35
       ],
-      "growTime": 25
+      "growTime": 25,
+      "hp": 7
     },
     "36": {
       "id": "diamond_block",
@@ -383,7 +417,8 @@ module.exports = {
         22,
         48
       ],
-      "growTime": 28
+      "growTime": 28,
+      "hp": 8
     },
     "37": {
       "id": "spikes",
@@ -394,7 +429,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 14
+      "growTime": 14,
+      "hp": 4
     },
     "40": {
       "id": "small_lock",
@@ -404,7 +440,8 @@ module.exports = {
       "gems": [
         0,
         0
-      ]
+      ],
+      "hp": 5
     },
     "41": {
       "id": "big_lock",
@@ -414,7 +451,8 @@ module.exports = {
       "gems": [
         0,
         0
-      ]
+      ],
+      "hp": 6
     },
     "42": {
       "id": "huge_lock",
@@ -424,7 +462,8 @@ module.exports = {
       "gems": [
         0,
         0
-      ]
+      ],
+      "hp": 7
     },
     "43": {
       "id": "world_lock",
@@ -434,7 +473,8 @@ module.exports = {
       "gems": [
         0,
         0
-      ]
+      ],
+      "hp": 8
     },
     "44": {
       "id": "diamond_lock",
@@ -444,7 +484,8 @@ module.exports = {
       "gems": [
         0,
         0
-      ]
+      ],
+      "hp": 10
     },
     "45": {
       "id": "gem_lock",
@@ -454,7 +495,8 @@ module.exports = {
       "gems": [
         0,
         0
-      ]
+      ],
+      "hp": 12
     },
     "46": {
       "id": "emerald_lock",
@@ -464,7 +506,8 @@ module.exports = {
       "gems": [
         0,
         0
-      ]
+      ],
+      "hp": 12
     },
     "47": {
       "id": "pine_tree",
@@ -475,7 +518,8 @@ module.exports = {
         0,
         2
       ],
-      "growTime": 12
+      "growTime": 12,
+      "hp": 2
     },
     "48": {
       "id": "wood_gate",
@@ -486,7 +530,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 14
+      "growTime": 14,
+      "hp": 4
     },
     "49": {
       "id": "unstable_tesseract",
@@ -496,7 +541,8 @@ module.exports = {
       "gems": [
         10,
         20
-      ]
+      ],
+      "hp": 8
     },
     "56": {
       "id": "magplant",
@@ -506,7 +552,8 @@ module.exports = {
       "gems": [
         10,
         22
-      ]
+      ],
+      "hp": 8
     },
     "58": {
       "id": "wm_fireflies",
@@ -517,7 +564,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "fireflies"
+      "weatherId": "fireflies",
+      "hp": 5
     },
     "59": {
       "id": "wm_autumn",
@@ -528,7 +576,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "autumn"
+      "weatherId": "autumn",
+      "hp": 5
     },
     "60": {
       "id": "walnut_wood",
@@ -539,7 +588,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 12
+      "growTime": 12,
+      "hp": 4
     },
     "61": {
       "id": "rustic_wood",
@@ -550,7 +600,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 13
+      "growTime": 13,
+      "hp": 4
     },
     "62": {
       "id": "castle_brick",
@@ -561,7 +612,8 @@ module.exports = {
         2,
         5
       ],
-      "growTime": 15
+      "growTime": 15,
+      "hp": 5
     },
     "63": {
       "id": "sandstone_brick",
@@ -572,7 +624,8 @@ module.exports = {
         2,
         5
       ],
-      "growTime": 15
+      "growTime": 15,
+      "hp": 5
     },
     "64": {
       "id": "wm_winter_crystal",
@@ -583,7 +636,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "winter_crystal"
+      "weatherId": "winter_crystal",
+      "hp": 5
     },
     "65": {
       "id": "wm_sakura",
@@ -594,7 +648,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "sakura"
+      "weatherId": "sakura",
+      "hp": 5
     },
     "66": {
       "id": "wm_storm_mountains",
@@ -605,7 +660,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "storm_mountains"
+      "weatherId": "storm_mountains",
+      "hp": 5
     },
     "67": {
       "id": "wm_storm_temple",
@@ -616,7 +672,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "storm_temple"
+      "weatherId": "storm_temple",
+      "hp": 5
     },
     "68": {
       "id": "wm_desert_floating",
@@ -627,7 +684,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "desert_floating"
+      "weatherId": "desert_floating",
+      "hp": 5
     },
     "69": {
       "id": "wm_desert_night",
@@ -638,7 +696,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "desert_night"
+      "weatherId": "desert_night",
+      "hp": 5
     },
     "70": {
       "id": "wm_mushroom_twi",
@@ -649,7 +708,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "mushroom_twi"
+      "weatherId": "mushroom_twi",
+      "hp": 5
     },
     "71": {
       "id": "wm_mushroom_cave",
@@ -660,7 +720,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "mushroom_cave"
+      "weatherId": "mushroom_cave",
+      "hp": 5
     },
     "72": {
       "id": "wm_volcano_castle",
@@ -671,7 +732,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "volcano_castle"
+      "weatherId": "volcano_castle",
+      "hp": 5
     },
     "73": {
       "id": "wm_galaxy_trees",
@@ -682,7 +744,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "galaxy_trees"
+      "weatherId": "galaxy_trees",
+      "hp": 5
     },
     "74": {
       "id": "wm_galaxy_planets",
@@ -693,7 +756,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "galaxy_planets"
+      "weatherId": "galaxy_planets",
+      "hp": 5
     },
     "75": {
       "id": "wm_galaxy_ocean",
@@ -704,7 +768,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "galaxy_ocean"
+      "weatherId": "galaxy_ocean",
+      "hp": 5
     },
     "76": {
       "id": "wm_tropical_bio",
@@ -715,7 +780,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "tropical_bio"
+      "weatherId": "tropical_bio",
+      "hp": 5
     },
     "101": {
       "id": "bg_cave",
@@ -726,7 +792,8 @@ module.exports = {
         0,
         1
       ],
-      "growTime": 8
+      "growTime": 8,
+      "hp": 2
     },
     "102": {
       "id": "bg_wood",
@@ -737,7 +804,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 12
+      "growTime": 12,
+      "hp": 3
     },
     "103": {
       "id": "bg_rock",
@@ -748,7 +816,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 12
+      "growTime": 12,
+      "hp": 3
     },
     "104": {
       "id": "bg_brick",
@@ -759,7 +828,8 @@ module.exports = {
         2,
         4
       ],
-      "growTime": 15
+      "growTime": 15,
+      "hp": 3
     },
     "105": {
       "id": "bg_safe",
@@ -770,7 +840,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 14
+      "growTime": 14,
+      "hp": 3
     },
     "200": {
       "id": "th_winter_b1",
@@ -780,7 +851,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "201": {
       "id": "th_winter_b2",
@@ -790,7 +862,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "202": {
       "id": "th_winter_b3",
@@ -800,7 +873,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "203": {
       "id": "th_winter_t1",
@@ -810,7 +884,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "204": {
       "id": "th_winter_t2",
@@ -820,7 +895,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "205": {
       "id": "th_winter_door",
@@ -830,7 +906,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "206": {
       "id": "th_winter_pillar",
@@ -840,7 +917,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "207": {
       "id": "th_winter_lantern",
@@ -850,7 +928,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "208": {
       "id": "th_sakura_b1",
@@ -860,7 +939,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "209": {
       "id": "th_sakura_b2",
@@ -870,7 +950,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "210": {
       "id": "th_sakura_b3",
@@ -880,7 +961,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "211": {
       "id": "th_sakura_t1",
@@ -890,7 +972,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "212": {
       "id": "th_sakura_t2",
@@ -900,7 +983,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "213": {
       "id": "th_sakura_door",
@@ -910,7 +994,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "214": {
       "id": "th_sakura_pillar",
@@ -920,7 +1005,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "215": {
       "id": "th_sakura_lantern",
@@ -930,7 +1016,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "216": {
       "id": "th_autumn_b1",
@@ -940,7 +1027,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "217": {
       "id": "th_autumn_b2",
@@ -950,7 +1038,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "218": {
       "id": "th_autumn_b3",
@@ -960,7 +1049,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "219": {
       "id": "th_autumn_t1",
@@ -970,7 +1060,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "220": {
       "id": "th_autumn_t2",
@@ -980,7 +1071,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "221": {
       "id": "th_autumn_door",
@@ -990,7 +1082,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "222": {
       "id": "th_autumn_pillar",
@@ -1000,7 +1093,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "223": {
       "id": "th_autumn_lantern",
@@ -1010,7 +1104,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "224": {
       "id": "th_fireflies_b1",
@@ -1020,7 +1115,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "225": {
       "id": "th_fireflies_b2",
@@ -1030,7 +1126,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "226": {
       "id": "th_fireflies_b3",
@@ -1040,7 +1137,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "227": {
       "id": "th_fireflies_t1",
@@ -1050,7 +1148,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "228": {
       "id": "th_fireflies_t2",
@@ -1060,7 +1159,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "229": {
       "id": "th_fireflies_door",
@@ -1070,7 +1170,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "230": {
       "id": "th_fireflies_pillar",
@@ -1080,7 +1181,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "231": {
       "id": "th_fireflies_lantern",
@@ -1090,7 +1192,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "232": {
       "id": "th_storm_b1",
@@ -1100,7 +1203,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "233": {
       "id": "th_storm_b2",
@@ -1110,7 +1214,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "234": {
       "id": "th_storm_b3",
@@ -1120,7 +1225,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "235": {
       "id": "th_storm_t1",
@@ -1130,7 +1236,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "236": {
       "id": "th_storm_t2",
@@ -1140,7 +1247,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "237": {
       "id": "th_storm_door",
@@ -1150,7 +1258,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "238": {
       "id": "th_storm_pillar",
@@ -1160,7 +1269,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "239": {
       "id": "th_storm_lantern",
@@ -1170,7 +1280,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "240": {
       "id": "th_desert_b1",
@@ -1180,7 +1291,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "241": {
       "id": "th_desert_b2",
@@ -1190,7 +1302,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "242": {
       "id": "th_desert_b3",
@@ -1200,7 +1313,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "243": {
       "id": "th_desert_t1",
@@ -1210,7 +1324,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "244": {
       "id": "th_desert_t2",
@@ -1220,7 +1335,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "245": {
       "id": "th_desert_door",
@@ -1230,7 +1346,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "246": {
       "id": "th_desert_pillar",
@@ -1240,7 +1357,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "247": {
       "id": "th_desert_lantern",
@@ -1250,7 +1368,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "248": {
       "id": "th_mushroom_b1",
@@ -1260,7 +1379,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "249": {
       "id": "th_mushroom_b2",
@@ -1270,7 +1390,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "250": {
       "id": "th_mushroom_b3",
@@ -1280,7 +1401,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "251": {
       "id": "th_mushroom_t1",
@@ -1290,7 +1412,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "252": {
       "id": "th_mushroom_t2",
@@ -1300,7 +1423,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "253": {
       "id": "th_mushroom_door",
@@ -1310,7 +1434,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "254": {
       "id": "th_mushroom_pillar",
@@ -1320,7 +1445,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "255": {
       "id": "th_mushroom_lantern",
@@ -1330,7 +1456,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "256": {
       "id": "th_volcano_b1",
@@ -1340,7 +1467,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "257": {
       "id": "th_volcano_b2",
@@ -1350,7 +1478,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "258": {
       "id": "th_volcano_b3",
@@ -1360,7 +1489,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "259": {
       "id": "th_volcano_t1",
@@ -1370,7 +1500,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "260": {
       "id": "th_volcano_t2",
@@ -1380,7 +1511,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "261": {
       "id": "th_volcano_door",
@@ -1390,7 +1522,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "262": {
       "id": "th_volcano_pillar",
@@ -1400,7 +1533,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "263": {
       "id": "th_volcano_lantern",
@@ -1410,7 +1544,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "264": {
       "id": "th_galaxy_b1",
@@ -1420,7 +1555,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "265": {
       "id": "th_galaxy_b2",
@@ -1430,7 +1566,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "266": {
       "id": "th_galaxy_b3",
@@ -1440,7 +1577,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "267": {
       "id": "th_galaxy_t1",
@@ -1450,7 +1588,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "268": {
       "id": "th_galaxy_t2",
@@ -1460,7 +1599,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "269": {
       "id": "th_galaxy_door",
@@ -1470,7 +1610,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "270": {
       "id": "th_galaxy_pillar",
@@ -1480,7 +1621,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "271": {
       "id": "th_galaxy_lantern",
@@ -1490,7 +1632,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "272": {
       "id": "th_tropical_b1",
@@ -1500,7 +1643,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "273": {
       "id": "th_tropical_b2",
@@ -1510,7 +1654,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "274": {
       "id": "th_tropical_b3",
@@ -1520,7 +1665,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "275": {
       "id": "th_tropical_t1",
@@ -1530,7 +1676,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "276": {
       "id": "th_tropical_t2",
@@ -1540,7 +1687,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "277": {
       "id": "th_tropical_door",
@@ -1550,7 +1698,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "278": {
       "id": "th_tropical_pillar",
@@ -1560,7 +1709,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "279": {
       "id": "th_tropical_lantern",
@@ -1570,7 +1720,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "300": {
       "id": "bs_winter_arch",
@@ -1580,7 +1731,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "301": {
       "id": "bs_winter_ore",
@@ -1590,7 +1742,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "302": {
       "id": "bs_winter_roof",
@@ -1600,7 +1753,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "303": {
       "id": "bs_winter_treas",
@@ -1610,7 +1764,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "304": {
       "id": "bs_winter_plat",
@@ -1620,7 +1775,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "305": {
       "id": "bs_winter_bg1",
@@ -1630,7 +1786,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "306": {
       "id": "bs_winter_bg2",
@@ -1640,7 +1797,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "307": {
       "id": "bs_winter_bgwin",
@@ -1650,7 +1808,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "308": {
       "id": "bs_winter_door1",
@@ -1660,7 +1819,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "309": {
       "id": "bs_winter_fence",
@@ -1670,7 +1830,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "310": {
       "id": "bs_winter_lamp",
@@ -1680,7 +1841,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "311": {
       "id": "bs_winter_chest",
@@ -1690,7 +1852,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "312": {
       "id": "bs_sakura_arch",
@@ -1700,7 +1863,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "313": {
       "id": "bs_sakura_ore",
@@ -1710,7 +1874,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "314": {
       "id": "bs_sakura_roof",
@@ -1720,7 +1885,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "315": {
       "id": "bs_sakura_treas",
@@ -1730,7 +1896,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "316": {
       "id": "bs_sakura_plat",
@@ -1740,7 +1907,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "317": {
       "id": "bs_sakura_bg1",
@@ -1750,7 +1918,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "318": {
       "id": "bs_sakura_bg2",
@@ -1760,7 +1929,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "319": {
       "id": "bs_sakura_bgwin",
@@ -1770,7 +1940,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "320": {
       "id": "bs_sakura_door1",
@@ -1780,7 +1951,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "321": {
       "id": "bs_sakura_fence",
@@ -1790,7 +1962,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "322": {
       "id": "bs_sakura_lamp",
@@ -1800,7 +1973,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "323": {
       "id": "bs_sakura_chest",
@@ -1810,7 +1984,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "324": {
       "id": "bs_autumn_arch",
@@ -1820,7 +1995,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "325": {
       "id": "bs_autumn_ore",
@@ -1830,7 +2006,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "326": {
       "id": "bs_autumn_roof",
@@ -1840,7 +2017,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "327": {
       "id": "bs_autumn_treas",
@@ -1850,7 +2028,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "328": {
       "id": "bs_autumn_plat",
@@ -1860,7 +2039,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "329": {
       "id": "bs_autumn_bg1",
@@ -1870,7 +2050,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "330": {
       "id": "bs_autumn_bg2",
@@ -1880,7 +2061,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "331": {
       "id": "bs_autumn_bgwin",
@@ -1890,7 +2072,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "332": {
       "id": "bs_autumn_door1",
@@ -1900,7 +2083,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "333": {
       "id": "bs_autumn_fence",
@@ -1910,7 +2094,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "334": {
       "id": "bs_autumn_lamp",
@@ -1920,7 +2105,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "335": {
       "id": "bs_autumn_chest",
@@ -1930,7 +2116,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "336": {
       "id": "bs_fireflies_arch",
@@ -1940,7 +2127,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "337": {
       "id": "bs_fireflies_ore",
@@ -1950,7 +2138,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "338": {
       "id": "bs_fireflies_roof",
@@ -1960,7 +2149,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "339": {
       "id": "bs_fireflies_treas",
@@ -1970,7 +2160,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "340": {
       "id": "bs_fireflies_plat",
@@ -1980,7 +2171,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "341": {
       "id": "bs_fireflies_bg1",
@@ -1990,7 +2182,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "342": {
       "id": "bs_fireflies_bg2",
@@ -2000,7 +2193,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "343": {
       "id": "bs_fireflies_bgwin",
@@ -2010,7 +2204,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "344": {
       "id": "bs_fireflies_door1",
@@ -2020,7 +2215,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "345": {
       "id": "bs_fireflies_fence",
@@ -2030,7 +2226,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "346": {
       "id": "bs_fireflies_lamp",
@@ -2040,7 +2237,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "347": {
       "id": "bs_fireflies_chest",
@@ -2050,7 +2248,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "348": {
       "id": "bs_storm_arch",
@@ -2060,7 +2259,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "349": {
       "id": "bs_storm_ore",
@@ -2070,7 +2270,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "350": {
       "id": "bs_storm_roof",
@@ -2080,7 +2281,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "351": {
       "id": "bs_storm_treas",
@@ -2090,7 +2292,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "352": {
       "id": "bs_storm_plat",
@@ -2100,7 +2303,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "353": {
       "id": "bs_storm_bg1",
@@ -2110,7 +2314,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "354": {
       "id": "bs_storm_bg2",
@@ -2120,7 +2325,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "355": {
       "id": "bs_storm_bgwin",
@@ -2130,7 +2336,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "356": {
       "id": "bs_storm_door1",
@@ -2140,7 +2347,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "357": {
       "id": "bs_storm_fence",
@@ -2150,7 +2358,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "358": {
       "id": "bs_storm_lamp",
@@ -2160,7 +2369,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "359": {
       "id": "bs_storm_chest",
@@ -2170,7 +2380,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "360": {
       "id": "bs_desert_arch",
@@ -2180,7 +2391,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "361": {
       "id": "bs_desert_ore",
@@ -2190,7 +2402,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "362": {
       "id": "bs_desert_roof",
@@ -2200,7 +2413,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "363": {
       "id": "bs_desert_treas",
@@ -2210,7 +2424,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "364": {
       "id": "bs_desert_plat",
@@ -2220,7 +2435,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "365": {
       "id": "bs_desert_bg1",
@@ -2230,7 +2446,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "366": {
       "id": "bs_desert_bg2",
@@ -2240,7 +2457,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "367": {
       "id": "bs_desert_bgwin",
@@ -2250,7 +2468,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "368": {
       "id": "bs_desert_door1",
@@ -2260,7 +2479,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "369": {
       "id": "bs_desert_fence",
@@ -2270,7 +2490,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "370": {
       "id": "bs_desert_lamp",
@@ -2280,7 +2501,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "371": {
       "id": "bs_desert_chest",
@@ -2290,7 +2512,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "372": {
       "id": "bs_mushroom_arch",
@@ -2300,7 +2523,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "373": {
       "id": "bs_mushroom_ore",
@@ -2310,7 +2534,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "374": {
       "id": "bs_mushroom_roof",
@@ -2320,7 +2545,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "375": {
       "id": "bs_mushroom_treas",
@@ -2330,7 +2556,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "376": {
       "id": "bs_mushroom_plat",
@@ -2340,7 +2567,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "377": {
       "id": "bs_mushroom_bg1",
@@ -2350,7 +2578,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "378": {
       "id": "bs_mushroom_bg2",
@@ -2360,7 +2589,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "379": {
       "id": "bs_mushroom_bgwin",
@@ -2370,7 +2600,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "380": {
       "id": "bs_mushroom_door1",
@@ -2380,7 +2611,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "381": {
       "id": "bs_mushroom_fence",
@@ -2390,7 +2622,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "382": {
       "id": "bs_mushroom_lamp",
@@ -2400,7 +2633,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "383": {
       "id": "bs_mushroom_chest",
@@ -2410,7 +2644,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "384": {
       "id": "bs_volcano_arch",
@@ -2420,7 +2655,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "385": {
       "id": "bs_volcano_ore",
@@ -2430,7 +2666,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "386": {
       "id": "bs_volcano_roof",
@@ -2440,7 +2677,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "387": {
       "id": "bs_volcano_treas",
@@ -2450,7 +2688,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "388": {
       "id": "bs_volcano_plat",
@@ -2460,7 +2699,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "389": {
       "id": "bs_volcano_bg1",
@@ -2470,7 +2710,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "390": {
       "id": "bs_volcano_bg2",
@@ -2480,7 +2721,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "391": {
       "id": "bs_volcano_bgwin",
@@ -2490,7 +2732,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "392": {
       "id": "bs_volcano_door1",
@@ -2500,7 +2743,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "393": {
       "id": "bs_volcano_fence",
@@ -2510,7 +2754,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "394": {
       "id": "bs_volcano_lamp",
@@ -2520,7 +2765,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "395": {
       "id": "bs_volcano_chest",
@@ -2530,7 +2776,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "396": {
       "id": "bs_galaxy_arch",
@@ -2540,7 +2787,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "397": {
       "id": "bs_galaxy_ore",
@@ -2550,7 +2798,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "398": {
       "id": "bs_galaxy_roof",
@@ -2560,7 +2809,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "399": {
       "id": "bs_galaxy_treas",
@@ -2570,7 +2820,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "400": {
       "id": "bs_galaxy_plat",
@@ -2580,7 +2831,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "401": {
       "id": "bs_galaxy_bg1",
@@ -2590,7 +2842,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "402": {
       "id": "bs_galaxy_bg2",
@@ -2600,7 +2853,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "403": {
       "id": "bs_galaxy_bgwin",
@@ -2610,7 +2864,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "404": {
       "id": "bs_galaxy_door1",
@@ -2620,7 +2875,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "405": {
       "id": "bs_galaxy_fence",
@@ -2630,7 +2886,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "406": {
       "id": "bs_galaxy_lamp",
@@ -2640,7 +2897,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "407": {
       "id": "bs_galaxy_chest",
@@ -2650,7 +2908,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "408": {
       "id": "bs_tropical_arch",
@@ -2660,7 +2919,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "409": {
       "id": "bs_tropical_ore",
@@ -2670,7 +2930,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "410": {
       "id": "bs_tropical_roof",
@@ -2680,7 +2941,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "411": {
       "id": "bs_tropical_treas",
@@ -2690,7 +2952,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "412": {
       "id": "bs_tropical_plat",
@@ -2700,7 +2963,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "413": {
       "id": "bs_tropical_bg1",
@@ -2710,7 +2974,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "414": {
       "id": "bs_tropical_bg2",
@@ -2720,7 +2985,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "415": {
       "id": "bs_tropical_bgwin",
@@ -2730,7 +2996,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "416": {
       "id": "bs_tropical_door1",
@@ -2740,7 +3007,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "417": {
       "id": "bs_tropical_fence",
@@ -2750,7 +3018,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "418": {
       "id": "bs_tropical_lamp",
@@ -2760,7 +3029,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "419": {
       "id": "bs_tropical_chest",
@@ -2770,7 +3040,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "420": {
       "id": "dc_winter_throne",
@@ -2780,7 +3051,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "421": {
       "id": "dc_winter_banner",
@@ -2790,7 +3062,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "422": {
       "id": "dc_winter_statue",
@@ -2800,7 +3073,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "423": {
       "id": "dc_winter_bed",
@@ -2810,7 +3084,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "424": {
       "id": "dc_winter_bookshelf",
@@ -2820,7 +3095,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "425": {
       "id": "dc_winter_hearth",
@@ -2830,7 +3106,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "426": {
       "id": "dc_winter_plant",
@@ -2840,7 +3117,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "427": {
       "id": "dc_winter_bounce",
@@ -2850,7 +3128,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "428": {
       "id": "dc_sakura_throne",
@@ -2860,7 +3139,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "429": {
       "id": "dc_sakura_banner",
@@ -2870,7 +3150,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "430": {
       "id": "dc_sakura_statue",
@@ -2880,7 +3161,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "431": {
       "id": "dc_sakura_bed",
@@ -2890,7 +3172,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "432": {
       "id": "dc_sakura_bookshelf",
@@ -2900,7 +3183,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "433": {
       "id": "dc_sakura_hearth",
@@ -2910,7 +3194,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "434": {
       "id": "dc_sakura_plant",
@@ -2920,7 +3205,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "435": {
       "id": "dc_sakura_bounce",
@@ -2930,7 +3216,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "436": {
       "id": "dc_autumn_throne",
@@ -2940,7 +3227,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "437": {
       "id": "dc_autumn_banner",
@@ -2950,7 +3238,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "438": {
       "id": "dc_autumn_statue",
@@ -2960,7 +3249,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "439": {
       "id": "dc_autumn_bed",
@@ -2970,7 +3260,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "440": {
       "id": "dc_autumn_bookshelf",
@@ -2980,7 +3271,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "441": {
       "id": "dc_autumn_hearth",
@@ -2990,7 +3282,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "442": {
       "id": "dc_autumn_plant",
@@ -3000,7 +3293,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "443": {
       "id": "dc_autumn_bounce",
@@ -3010,7 +3304,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "444": {
       "id": "dc_fireflies_throne",
@@ -3020,7 +3315,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "445": {
       "id": "dc_fireflies_banner",
@@ -3030,7 +3326,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "446": {
       "id": "dc_fireflies_statue",
@@ -3040,7 +3337,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "447": {
       "id": "dc_fireflies_bed",
@@ -3050,7 +3348,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "448": {
       "id": "dc_fireflies_bookshelf",
@@ -3060,7 +3359,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "449": {
       "id": "dc_fireflies_hearth",
@@ -3070,7 +3370,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "450": {
       "id": "dc_fireflies_plant",
@@ -3080,7 +3381,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "451": {
       "id": "dc_fireflies_bounce",
@@ -3090,7 +3392,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "452": {
       "id": "dc_storm_throne",
@@ -3100,7 +3403,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "453": {
       "id": "dc_storm_banner",
@@ -3110,7 +3414,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "454": {
       "id": "dc_storm_statue",
@@ -3120,7 +3425,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "455": {
       "id": "dc_storm_bed",
@@ -3130,7 +3436,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "456": {
       "id": "dc_storm_bookshelf",
@@ -3140,7 +3447,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "457": {
       "id": "dc_storm_hearth",
@@ -3150,7 +3458,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "458": {
       "id": "dc_storm_plant",
@@ -3160,7 +3469,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "459": {
       "id": "dc_storm_bounce",
@@ -3170,7 +3480,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "460": {
       "id": "dc_desert_throne",
@@ -3180,7 +3491,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "461": {
       "id": "dc_desert_banner",
@@ -3190,7 +3502,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "462": {
       "id": "dc_desert_statue",
@@ -3200,7 +3513,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "463": {
       "id": "dc_desert_bed",
@@ -3210,7 +3524,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "464": {
       "id": "dc_desert_bookshelf",
@@ -3220,7 +3535,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "465": {
       "id": "dc_desert_hearth",
@@ -3230,7 +3546,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "466": {
       "id": "dc_desert_plant",
@@ -3240,7 +3557,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "467": {
       "id": "dc_desert_bounce",
@@ -3250,7 +3568,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "468": {
       "id": "dc_mushroom_throne",
@@ -3260,7 +3579,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "469": {
       "id": "dc_mushroom_banner",
@@ -3270,7 +3590,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "470": {
       "id": "dc_mushroom_statue",
@@ -3280,7 +3601,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "471": {
       "id": "dc_mushroom_bed",
@@ -3290,7 +3612,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "472": {
       "id": "dc_mushroom_bookshelf",
@@ -3300,7 +3623,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "473": {
       "id": "dc_mushroom_hearth",
@@ -3310,7 +3634,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "474": {
       "id": "dc_mushroom_plant",
@@ -3320,7 +3645,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "475": {
       "id": "dc_mushroom_bounce",
@@ -3330,7 +3656,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "476": {
       "id": "dc_volcano_throne",
@@ -3340,7 +3667,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "477": {
       "id": "dc_volcano_banner",
@@ -3350,7 +3678,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "478": {
       "id": "dc_volcano_statue",
@@ -3360,7 +3689,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "479": {
       "id": "dc_volcano_bed",
@@ -3370,7 +3700,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "480": {
       "id": "dc_volcano_bookshelf",
@@ -3380,7 +3711,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "481": {
       "id": "dc_volcano_hearth",
@@ -3390,7 +3722,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "482": {
       "id": "dc_volcano_plant",
@@ -3400,7 +3733,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "483": {
       "id": "dc_volcano_bounce",
@@ -3410,7 +3744,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "484": {
       "id": "dc_galaxy_throne",
@@ -3420,7 +3755,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "485": {
       "id": "dc_galaxy_banner",
@@ -3430,7 +3766,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "486": {
       "id": "dc_galaxy_statue",
@@ -3440,7 +3777,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "487": {
       "id": "dc_galaxy_bed",
@@ -3450,7 +3788,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "488": {
       "id": "dc_galaxy_bookshelf",
@@ -3460,7 +3799,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "489": {
       "id": "dc_galaxy_hearth",
@@ -3470,7 +3810,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "490": {
       "id": "dc_galaxy_plant",
@@ -3480,7 +3821,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "491": {
       "id": "dc_galaxy_bounce",
@@ -3490,7 +3832,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "492": {
       "id": "dc_tropical_throne",
@@ -3500,7 +3843,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "493": {
       "id": "dc_tropical_banner",
@@ -3510,7 +3854,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "494": {
       "id": "dc_tropical_statue",
@@ -3520,7 +3865,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "495": {
       "id": "dc_tropical_bed",
@@ -3530,7 +3876,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "496": {
       "id": "dc_tropical_bookshelf",
@@ -3540,7 +3887,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "497": {
       "id": "dc_tropical_hearth",
@@ -3550,7 +3898,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "498": {
       "id": "dc_tropical_plant",
@@ -3560,7 +3909,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "499": {
       "id": "dc_tropical_bounce",
@@ -3570,7 +3920,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     }
   },
   "ITEMS_META": {
@@ -3621,7 +3972,8 @@ module.exports = {
         0,
         1
       ],
-      "growTime": 8
+      "growTime": 8,
+      "hp": 3
     },
     "rock": {
       "type": "block",
@@ -3634,7 +3986,8 @@ module.exports = {
         1,
         2
       ],
-      "growTime": 12
+      "growTime": 12,
+      "hp": 5
     },
     "lava": {
       "type": "block",
@@ -3647,7 +4000,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 14
+      "growTime": 14,
+      "hp": 6
     },
     "bg_cave": {
       "type": "bg",
@@ -3660,7 +4014,8 @@ module.exports = {
         0,
         1
       ],
-      "growTime": 8
+      "growTime": 8,
+      "hp": 2
     },
     "door": {
       "type": "block",
@@ -3673,7 +4028,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 14
+      "growTime": 14,
+      "hp": 4
     },
     "wood_gate": {
       "type": "block",
@@ -3686,7 +4042,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 14
+      "growTime": 14,
+      "hp": 4
     },
     "grass": {
       "type": "block",
@@ -3699,7 +4056,8 @@ module.exports = {
         1,
         2
       ],
-      "growTime": 10
+      "growTime": 10,
+      "hp": 3
     },
     "wood": {
       "type": "block",
@@ -3712,7 +4070,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 12
+      "growTime": 12,
+      "hp": 4
     },
     "walnut_wood": {
       "type": "block",
@@ -3725,7 +4084,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 12
+      "growTime": 12,
+      "hp": 4
     },
     "rustic_wood": {
       "type": "block",
@@ -3738,7 +4098,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 13
+      "growTime": 13,
+      "hp": 4
     },
     "glass": {
       "type": "block",
@@ -3751,7 +4112,8 @@ module.exports = {
         2,
         4
       ],
-      "growTime": 13
+      "growTime": 13,
+      "hp": 3
     },
     "sign": {
       "type": "block",
@@ -3764,7 +4126,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 12
+      "growTime": 12,
+      "hp": 3
     },
     "lava_rock": {
       "type": "block",
@@ -3777,7 +4140,8 @@ module.exports = {
         2,
         4
       ],
-      "growTime": 15
+      "growTime": 15,
+      "hp": 5
     },
     "bg_wood": {
       "type": "bg",
@@ -3790,7 +4154,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 12
+      "growTime": 12,
+      "hp": 3
     },
     "bg_rock": {
       "type": "bg",
@@ -3803,7 +4168,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 12
+      "growTime": 12,
+      "hp": 3
     },
     "platform": {
       "type": "block",
@@ -3816,7 +4182,8 @@ module.exports = {
         2,
         4
       ],
-      "growTime": 13
+      "growTime": 13,
+      "hp": 3
     },
     "brick": {
       "type": "block",
@@ -3829,7 +4196,8 @@ module.exports = {
         2,
         5
       ],
-      "growTime": 15
+      "growTime": 15,
+      "hp": 5
     },
     "castle_brick": {
       "type": "block",
@@ -3842,7 +4210,8 @@ module.exports = {
         2,
         5
       ],
-      "growTime": 15
+      "growTime": 15,
+      "hp": 5
     },
     "sandstone_brick": {
       "type": "block",
@@ -3855,7 +4224,8 @@ module.exports = {
         2,
         5
       ],
-      "growTime": 15
+      "growTime": 15,
+      "hp": 5
     },
     "daisy": {
       "type": "block",
@@ -3868,7 +4238,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 11
+      "growTime": 11,
+      "hp": 2
     },
     "rose": {
       "type": "block",
@@ -3881,7 +4252,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 12
+      "growTime": 12,
+      "hp": 2
     },
     "mushroom": {
       "type": "block",
@@ -3894,7 +4266,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 12
+      "growTime": 12,
+      "hp": 2
     },
     "amber_glass": {
       "type": "block",
@@ -3907,7 +4280,8 @@ module.exports = {
         2,
         4
       ],
-      "growTime": 14
+      "growTime": 14,
+      "hp": 3
     },
     "torch": {
       "type": "block",
@@ -3920,7 +4294,8 @@ module.exports = {
         2,
         4
       ],
-      "growTime": 14
+      "growTime": 14,
+      "hp": 2
     },
     "crate": {
       "type": "block",
@@ -3933,7 +4308,8 @@ module.exports = {
         2,
         4
       ],
-      "growTime": 14
+      "growTime": 14,
+      "hp": 4
     },
     "spikes": {
       "type": "block",
@@ -3946,7 +4322,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 14
+      "growTime": 14,
+      "hp": 4
     },
     "red_block": {
       "type": "block",
@@ -3959,7 +4336,8 @@ module.exports = {
         2,
         5
       ],
-      "growTime": 15
+      "growTime": 15,
+      "hp": 4
     },
     "green_block": {
       "type": "block",
@@ -3972,7 +4350,8 @@ module.exports = {
         2,
         5
       ],
-      "growTime": 15
+      "growTime": 15,
+      "hp": 4
     },
     "aqua_block": {
       "type": "block",
@@ -3985,7 +4364,8 @@ module.exports = {
         2,
         5
       ],
-      "growTime": 15
+      "growTime": 15,
+      "hp": 4
     },
     "yellow_block": {
       "type": "block",
@@ -3998,7 +4378,8 @@ module.exports = {
         2,
         5
       ],
-      "growTime": 15
+      "growTime": 15,
+      "hp": 4
     },
     "black_block": {
       "type": "block",
@@ -4011,7 +4392,8 @@ module.exports = {
         3,
         6
       ],
-      "growTime": 16
+      "growTime": 16,
+      "hp": 5
     },
     "white_block": {
       "type": "block",
@@ -4024,7 +4406,8 @@ module.exports = {
         2,
         5
       ],
-      "growTime": 15
+      "growTime": 15,
+      "hp": 4
     },
     "window": {
       "type": "block",
@@ -4037,7 +4420,8 @@ module.exports = {
         2,
         5
       ],
-      "growTime": 15
+      "growTime": 15,
+      "hp": 3
     },
     "poppy": {
       "type": "block",
@@ -4050,7 +4434,8 @@ module.exports = {
         2,
         5
       ],
-      "growTime": 14
+      "growTime": 14,
+      "hp": 2
     },
     "bg_brick": {
       "type": "bg",
@@ -4063,7 +4448,8 @@ module.exports = {
         2,
         4
       ],
-      "growTime": 15
+      "growTime": 15,
+      "hp": 3
     },
     "bg_safe": {
       "type": "bg",
@@ -4076,7 +4462,8 @@ module.exports = {
         1,
         3
       ],
-      "growTime": 14
+      "growTime": 14,
+      "hp": 3
     },
     "sugar_cane": {
       "type": "block",
@@ -4089,7 +4476,8 @@ module.exports = {
         3,
         6
       ],
-      "growTime": 12
+      "growTime": 12,
+      "hp": 2
     },
     "venus": {
       "type": "block",
@@ -4102,7 +4490,8 @@ module.exports = {
         4,
         9
       ],
-      "growTime": 15
+      "growTime": 15,
+      "hp": 4
     },
     "fish_tank": {
       "type": "block",
@@ -4115,7 +4504,8 @@ module.exports = {
         5,
         11
       ],
-      "growTime": 16
+      "growTime": 16,
+      "hp": 3
     },
     "pepper": {
       "type": "block",
@@ -4128,7 +4518,8 @@ module.exports = {
         6,
         13
       ],
-      "growTime": 17
+      "growTime": 17,
+      "hp": 4
     },
     "pinball": {
       "type": "block",
@@ -4141,7 +4532,8 @@ module.exports = {
         7,
         15
       ],
-      "growTime": 18
+      "growTime": 18,
+      "hp": 5
     },
     "gold_block": {
       "type": "block",
@@ -4154,7 +4546,8 @@ module.exports = {
         8,
         17
       ],
-      "growTime": 20
+      "growTime": 20,
+      "hp": 6
     },
     "laser_grid": {
       "type": "block",
@@ -4167,7 +4560,8 @@ module.exports = {
         10,
         22
       ],
-      "growTime": 21
+      "growTime": 21,
+      "hp": 5
     },
     "chandelier": {
       "type": "block",
@@ -4180,7 +4574,8 @@ module.exports = {
         15,
         32
       ],
-      "growTime": 24
+      "growTime": 24,
+      "hp": 7
     },
     "sorcerer": {
       "type": "block",
@@ -4193,7 +4588,8 @@ module.exports = {
         16,
         35
       ],
-      "growTime": 25
+      "growTime": 25,
+      "hp": 7
     },
     "diamond_block": {
       "type": "block",
@@ -4206,7 +4602,8 @@ module.exports = {
         22,
         48
       ],
-      "growTime": 28
+      "growTime": 28,
+      "hp": 8
     },
     "small_lock": {
       "type": "lock",
@@ -4218,7 +4615,8 @@ module.exports = {
       "gems": [
         0,
         0
-      ]
+      ],
+      "hp": 5
     },
     "big_lock": {
       "type": "lock",
@@ -4230,7 +4628,8 @@ module.exports = {
       "gems": [
         0,
         0
-      ]
+      ],
+      "hp": 6
     },
     "huge_lock": {
       "type": "lock",
@@ -4242,7 +4641,8 @@ module.exports = {
       "gems": [
         0,
         0
-      ]
+      ],
+      "hp": 7
     },
     "world_lock": {
       "type": "lock",
@@ -4254,7 +4654,8 @@ module.exports = {
       "gems": [
         0,
         0
-      ]
+      ],
+      "hp": 8
     },
     "diamond_lock": {
       "type": "lock",
@@ -4266,7 +4667,8 @@ module.exports = {
       "gems": [
         0,
         0
-      ]
+      ],
+      "hp": 10
     },
     "gem_lock": {
       "type": "lock",
@@ -4278,7 +4680,8 @@ module.exports = {
       "gems": [
         0,
         0
-      ]
+      ],
+      "hp": 12
     },
     "emerald_lock": {
       "type": "lock",
@@ -4290,7 +4693,8 @@ module.exports = {
       "gems": [
         0,
         0
-      ]
+      ],
+      "hp": 12
     },
     "pine_tree": {
       "type": "block",
@@ -4303,7 +4707,8 @@ module.exports = {
         0,
         2
       ],
-      "growTime": 12
+      "growTime": 12,
+      "hp": 2
     },
     "unstable_tesseract": {
       "type": "block",
@@ -4315,7 +4720,8 @@ module.exports = {
       "gems": [
         10,
         20
-      ]
+      ],
+      "hp": 8
     },
     "magplant": {
       "type": "block",
@@ -4327,7 +4733,8 @@ module.exports = {
       "gems": [
         10,
         22
-      ]
+      ],
+      "hp": 8
     },
     "wm_fireflies": {
       "type": "weather",
@@ -4340,7 +4747,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "fireflies"
+      "weatherId": "fireflies",
+      "hp": 5
     },
     "wm_autumn": {
       "type": "weather",
@@ -4353,7 +4761,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "autumn"
+      "weatherId": "autumn",
+      "hp": 5
     },
     "wm_winter_crystal": {
       "type": "weather",
@@ -4366,7 +4775,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "winter_crystal"
+      "weatherId": "winter_crystal",
+      "hp": 5
     },
     "wm_sakura": {
       "type": "weather",
@@ -4379,7 +4789,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "sakura"
+      "weatherId": "sakura",
+      "hp": 5
     },
     "wm_storm_mountains": {
       "type": "weather",
@@ -4392,7 +4803,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "storm_mountains"
+      "weatherId": "storm_mountains",
+      "hp": 5
     },
     "wm_storm_temple": {
       "type": "weather",
@@ -4405,7 +4817,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "storm_temple"
+      "weatherId": "storm_temple",
+      "hp": 5
     },
     "wm_desert_floating": {
       "type": "weather",
@@ -4418,7 +4831,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "desert_floating"
+      "weatherId": "desert_floating",
+      "hp": 5
     },
     "wm_desert_night": {
       "type": "weather",
@@ -4431,7 +4845,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "desert_night"
+      "weatherId": "desert_night",
+      "hp": 5
     },
     "wm_mushroom_twi": {
       "type": "weather",
@@ -4444,7 +4859,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "mushroom_twi"
+      "weatherId": "mushroom_twi",
+      "hp": 5
     },
     "wm_mushroom_cave": {
       "type": "weather",
@@ -4457,7 +4873,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "mushroom_cave"
+      "weatherId": "mushroom_cave",
+      "hp": 5
     },
     "wm_volcano_castle": {
       "type": "weather",
@@ -4470,7 +4887,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "volcano_castle"
+      "weatherId": "volcano_castle",
+      "hp": 5
     },
     "wm_galaxy_trees": {
       "type": "weather",
@@ -4483,7 +4901,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "galaxy_trees"
+      "weatherId": "galaxy_trees",
+      "hp": 5
     },
     "wm_galaxy_planets": {
       "type": "weather",
@@ -4496,7 +4915,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "galaxy_planets"
+      "weatherId": "galaxy_planets",
+      "hp": 5
     },
     "wm_galaxy_ocean": {
       "type": "weather",
@@ -4509,7 +4929,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "galaxy_ocean"
+      "weatherId": "galaxy_ocean",
+      "hp": 5
     },
     "wm_tropical_bio": {
       "type": "weather",
@@ -4522,7 +4943,8 @@ module.exports = {
         0,
         0
       ],
-      "weatherId": "tropical_bio"
+      "weatherId": "tropical_bio",
+      "hp": 5
     },
     "th_winter_b1": {
       "type": "block",
@@ -4534,7 +4956,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_winter_b2": {
       "type": "block",
@@ -4546,7 +4969,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_winter_b3": {
       "type": "block",
@@ -4558,7 +4982,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_winter_t1": {
       "type": "block",
@@ -4570,7 +4995,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_winter_t2": {
       "type": "block",
@@ -4582,7 +5008,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_winter_door": {
       "type": "block",
@@ -4594,7 +5021,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "th_winter_pillar": {
       "type": "block",
@@ -4606,7 +5034,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "th_winter_lantern": {
       "type": "block",
@@ -4618,7 +5047,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_sakura_b1": {
       "type": "block",
@@ -4630,7 +5060,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_sakura_b2": {
       "type": "block",
@@ -4642,7 +5073,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_sakura_b3": {
       "type": "block",
@@ -4654,7 +5086,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_sakura_t1": {
       "type": "block",
@@ -4666,7 +5099,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_sakura_t2": {
       "type": "block",
@@ -4678,7 +5112,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_sakura_door": {
       "type": "block",
@@ -4690,7 +5125,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "th_sakura_pillar": {
       "type": "block",
@@ -4702,7 +5138,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "th_sakura_lantern": {
       "type": "block",
@@ -4714,7 +5151,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_autumn_b1": {
       "type": "block",
@@ -4726,7 +5164,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_autumn_b2": {
       "type": "block",
@@ -4738,7 +5177,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_autumn_b3": {
       "type": "block",
@@ -4750,7 +5190,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_autumn_t1": {
       "type": "block",
@@ -4762,7 +5203,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_autumn_t2": {
       "type": "block",
@@ -4774,7 +5216,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_autumn_door": {
       "type": "block",
@@ -4786,7 +5229,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "th_autumn_pillar": {
       "type": "block",
@@ -4798,7 +5242,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "th_autumn_lantern": {
       "type": "block",
@@ -4810,7 +5255,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_fireflies_b1": {
       "type": "block",
@@ -4822,7 +5268,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_fireflies_b2": {
       "type": "block",
@@ -4834,7 +5281,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_fireflies_b3": {
       "type": "block",
@@ -4846,7 +5294,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_fireflies_t1": {
       "type": "block",
@@ -4858,7 +5307,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_fireflies_t2": {
       "type": "block",
@@ -4870,7 +5320,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_fireflies_door": {
       "type": "block",
@@ -4882,7 +5333,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "th_fireflies_pillar": {
       "type": "block",
@@ -4894,7 +5346,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "th_fireflies_lantern": {
       "type": "block",
@@ -4906,7 +5359,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_storm_b1": {
       "type": "block",
@@ -4918,7 +5372,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_storm_b2": {
       "type": "block",
@@ -4930,7 +5385,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_storm_b3": {
       "type": "block",
@@ -4942,7 +5398,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_storm_t1": {
       "type": "block",
@@ -4954,7 +5411,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_storm_t2": {
       "type": "block",
@@ -4966,7 +5424,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_storm_door": {
       "type": "block",
@@ -4978,7 +5437,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "th_storm_pillar": {
       "type": "block",
@@ -4990,7 +5450,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "th_storm_lantern": {
       "type": "block",
@@ -5002,7 +5463,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_desert_b1": {
       "type": "block",
@@ -5014,7 +5476,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_desert_b2": {
       "type": "block",
@@ -5026,7 +5489,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_desert_b3": {
       "type": "block",
@@ -5038,7 +5502,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_desert_t1": {
       "type": "block",
@@ -5050,7 +5515,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_desert_t2": {
       "type": "block",
@@ -5062,7 +5528,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_desert_door": {
       "type": "block",
@@ -5074,7 +5541,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "th_desert_pillar": {
       "type": "block",
@@ -5086,7 +5554,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "th_desert_lantern": {
       "type": "block",
@@ -5098,7 +5567,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_mushroom_b1": {
       "type": "block",
@@ -5110,7 +5580,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_mushroom_b2": {
       "type": "block",
@@ -5122,7 +5593,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_mushroom_b3": {
       "type": "block",
@@ -5134,7 +5606,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_mushroom_t1": {
       "type": "block",
@@ -5146,7 +5619,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_mushroom_t2": {
       "type": "block",
@@ -5158,7 +5632,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_mushroom_door": {
       "type": "block",
@@ -5170,7 +5645,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "th_mushroom_pillar": {
       "type": "block",
@@ -5182,7 +5658,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "th_mushroom_lantern": {
       "type": "block",
@@ -5194,7 +5671,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_volcano_b1": {
       "type": "block",
@@ -5206,7 +5684,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_volcano_b2": {
       "type": "block",
@@ -5218,7 +5697,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_volcano_b3": {
       "type": "block",
@@ -5230,7 +5710,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_volcano_t1": {
       "type": "block",
@@ -5242,7 +5723,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_volcano_t2": {
       "type": "block",
@@ -5254,7 +5736,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_volcano_door": {
       "type": "block",
@@ -5266,7 +5749,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "th_volcano_pillar": {
       "type": "block",
@@ -5278,7 +5762,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "th_volcano_lantern": {
       "type": "block",
@@ -5290,7 +5775,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_galaxy_b1": {
       "type": "block",
@@ -5302,7 +5788,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_galaxy_b2": {
       "type": "block",
@@ -5314,7 +5801,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_galaxy_b3": {
       "type": "block",
@@ -5326,7 +5814,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_galaxy_t1": {
       "type": "block",
@@ -5338,7 +5827,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_galaxy_t2": {
       "type": "block",
@@ -5350,7 +5840,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_galaxy_door": {
       "type": "block",
@@ -5362,7 +5853,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "th_galaxy_pillar": {
       "type": "block",
@@ -5374,7 +5866,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "th_galaxy_lantern": {
       "type": "block",
@@ -5386,7 +5879,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_tropical_b1": {
       "type": "block",
@@ -5398,7 +5892,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_tropical_b2": {
       "type": "block",
@@ -5410,7 +5905,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_tropical_b3": {
       "type": "block",
@@ -5422,7 +5918,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "th_tropical_t1": {
       "type": "block",
@@ -5434,7 +5931,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_tropical_t2": {
       "type": "block",
@@ -5446,7 +5944,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "th_tropical_door": {
       "type": "block",
@@ -5458,7 +5957,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "th_tropical_pillar": {
       "type": "block",
@@ -5470,7 +5970,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 4
     },
     "th_tropical_lantern": {
       "type": "block",
@@ -5482,7 +5983,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_winter_arch": {
       "type": "block",
@@ -5494,7 +5996,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_winter_ore": {
       "type": "block",
@@ -5506,7 +6009,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_winter_roof": {
       "type": "block",
@@ -5518,7 +6022,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_winter_treas": {
       "type": "block",
@@ -5530,7 +6035,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_winter_plat": {
       "type": "block",
@@ -5542,7 +6048,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_winter_bg1": {
       "type": "bg",
@@ -5554,7 +6061,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_winter_bg2": {
       "type": "bg",
@@ -5566,7 +6074,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_winter_bgwin": {
       "type": "bg",
@@ -5578,7 +6087,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_winter_door1": {
       "type": "block",
@@ -5590,7 +6100,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_winter_fence": {
       "type": "block",
@@ -5602,7 +6113,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_winter_lamp": {
       "type": "block",
@@ -5614,7 +6126,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_winter_chest": {
       "type": "block",
@@ -5626,7 +6139,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_sakura_arch": {
       "type": "block",
@@ -5638,7 +6152,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_sakura_ore": {
       "type": "block",
@@ -5650,7 +6165,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_sakura_roof": {
       "type": "block",
@@ -5662,7 +6178,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_sakura_treas": {
       "type": "block",
@@ -5674,7 +6191,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_sakura_plat": {
       "type": "block",
@@ -5686,7 +6204,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_sakura_bg1": {
       "type": "bg",
@@ -5698,7 +6217,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_sakura_bg2": {
       "type": "bg",
@@ -5710,7 +6230,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_sakura_bgwin": {
       "type": "bg",
@@ -5722,7 +6243,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_sakura_door1": {
       "type": "block",
@@ -5734,7 +6256,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_sakura_fence": {
       "type": "block",
@@ -5746,7 +6269,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_sakura_lamp": {
       "type": "block",
@@ -5758,7 +6282,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_sakura_chest": {
       "type": "block",
@@ -5770,7 +6295,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_autumn_arch": {
       "type": "block",
@@ -5782,7 +6308,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_autumn_ore": {
       "type": "block",
@@ -5794,7 +6321,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_autumn_roof": {
       "type": "block",
@@ -5806,7 +6334,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_autumn_treas": {
       "type": "block",
@@ -5818,7 +6347,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_autumn_plat": {
       "type": "block",
@@ -5830,7 +6360,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_autumn_bg1": {
       "type": "bg",
@@ -5842,7 +6373,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_autumn_bg2": {
       "type": "bg",
@@ -5854,7 +6386,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_autumn_bgwin": {
       "type": "bg",
@@ -5866,7 +6399,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_autumn_door1": {
       "type": "block",
@@ -5878,7 +6412,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_autumn_fence": {
       "type": "block",
@@ -5890,7 +6425,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_autumn_lamp": {
       "type": "block",
@@ -5902,7 +6438,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_autumn_chest": {
       "type": "block",
@@ -5914,7 +6451,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_fireflies_arch": {
       "type": "block",
@@ -5926,7 +6464,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_fireflies_ore": {
       "type": "block",
@@ -5938,7 +6477,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_fireflies_roof": {
       "type": "block",
@@ -5950,7 +6490,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_fireflies_treas": {
       "type": "block",
@@ -5962,7 +6503,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_fireflies_plat": {
       "type": "block",
@@ -5974,7 +6516,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_fireflies_bg1": {
       "type": "bg",
@@ -5986,7 +6529,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_fireflies_bg2": {
       "type": "bg",
@@ -5998,7 +6542,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_fireflies_bgwin": {
       "type": "bg",
@@ -6010,7 +6555,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_fireflies_door1": {
       "type": "block",
@@ -6022,7 +6568,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_fireflies_fence": {
       "type": "block",
@@ -6034,7 +6581,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_fireflies_lamp": {
       "type": "block",
@@ -6046,7 +6594,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_fireflies_chest": {
       "type": "block",
@@ -6058,7 +6607,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_storm_arch": {
       "type": "block",
@@ -6070,7 +6620,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_storm_ore": {
       "type": "block",
@@ -6082,7 +6633,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_storm_roof": {
       "type": "block",
@@ -6094,7 +6646,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_storm_treas": {
       "type": "block",
@@ -6106,7 +6659,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_storm_plat": {
       "type": "block",
@@ -6118,7 +6672,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_storm_bg1": {
       "type": "bg",
@@ -6130,7 +6685,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_storm_bg2": {
       "type": "bg",
@@ -6142,7 +6698,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_storm_bgwin": {
       "type": "bg",
@@ -6154,7 +6711,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_storm_door1": {
       "type": "block",
@@ -6166,7 +6724,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_storm_fence": {
       "type": "block",
@@ -6178,7 +6737,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_storm_lamp": {
       "type": "block",
@@ -6190,7 +6750,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_storm_chest": {
       "type": "block",
@@ -6202,7 +6763,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_desert_arch": {
       "type": "block",
@@ -6214,7 +6776,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_desert_ore": {
       "type": "block",
@@ -6226,7 +6789,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_desert_roof": {
       "type": "block",
@@ -6238,7 +6802,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_desert_treas": {
       "type": "block",
@@ -6250,7 +6815,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_desert_plat": {
       "type": "block",
@@ -6262,7 +6828,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_desert_bg1": {
       "type": "bg",
@@ -6274,7 +6841,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_desert_bg2": {
       "type": "bg",
@@ -6286,7 +6854,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_desert_bgwin": {
       "type": "bg",
@@ -6298,7 +6867,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_desert_door1": {
       "type": "block",
@@ -6310,7 +6880,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_desert_fence": {
       "type": "block",
@@ -6322,7 +6893,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_desert_lamp": {
       "type": "block",
@@ -6334,7 +6906,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_desert_chest": {
       "type": "block",
@@ -6346,7 +6919,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_mushroom_arch": {
       "type": "block",
@@ -6358,7 +6932,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_mushroom_ore": {
       "type": "block",
@@ -6370,7 +6945,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_mushroom_roof": {
       "type": "block",
@@ -6382,7 +6958,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_mushroom_treas": {
       "type": "block",
@@ -6394,7 +6971,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_mushroom_plat": {
       "type": "block",
@@ -6406,7 +6984,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_mushroom_bg1": {
       "type": "bg",
@@ -6418,7 +6997,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_mushroom_bg2": {
       "type": "bg",
@@ -6430,7 +7010,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_mushroom_bgwin": {
       "type": "bg",
@@ -6442,7 +7023,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_mushroom_door1": {
       "type": "block",
@@ -6454,7 +7036,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_mushroom_fence": {
       "type": "block",
@@ -6466,7 +7049,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_mushroom_lamp": {
       "type": "block",
@@ -6478,7 +7062,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_mushroom_chest": {
       "type": "block",
@@ -6490,7 +7075,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_volcano_arch": {
       "type": "block",
@@ -6502,7 +7088,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_volcano_ore": {
       "type": "block",
@@ -6514,7 +7101,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_volcano_roof": {
       "type": "block",
@@ -6526,7 +7114,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_volcano_treas": {
       "type": "block",
@@ -6538,7 +7127,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_volcano_plat": {
       "type": "block",
@@ -6550,7 +7140,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_volcano_bg1": {
       "type": "bg",
@@ -6562,7 +7153,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_volcano_bg2": {
       "type": "bg",
@@ -6574,7 +7166,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_volcano_bgwin": {
       "type": "bg",
@@ -6586,7 +7179,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_volcano_door1": {
       "type": "block",
@@ -6598,7 +7192,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_volcano_fence": {
       "type": "block",
@@ -6610,7 +7205,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_volcano_lamp": {
       "type": "block",
@@ -6622,7 +7218,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_volcano_chest": {
       "type": "block",
@@ -6634,7 +7231,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_galaxy_arch": {
       "type": "block",
@@ -6646,7 +7244,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_galaxy_ore": {
       "type": "block",
@@ -6658,7 +7257,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_galaxy_roof": {
       "type": "block",
@@ -6670,7 +7270,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_galaxy_treas": {
       "type": "block",
@@ -6682,7 +7283,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_galaxy_plat": {
       "type": "block",
@@ -6694,7 +7296,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_galaxy_bg1": {
       "type": "bg",
@@ -6706,7 +7309,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_galaxy_bg2": {
       "type": "bg",
@@ -6718,7 +7322,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_galaxy_bgwin": {
       "type": "bg",
@@ -6730,7 +7335,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_galaxy_door1": {
       "type": "block",
@@ -6742,7 +7348,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_galaxy_fence": {
       "type": "block",
@@ -6754,7 +7361,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_galaxy_lamp": {
       "type": "block",
@@ -6766,7 +7374,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_galaxy_chest": {
       "type": "block",
@@ -6778,7 +7387,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_tropical_arch": {
       "type": "block",
@@ -6790,7 +7400,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_tropical_ore": {
       "type": "block",
@@ -6802,7 +7413,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_tropical_roof": {
       "type": "block",
@@ -6814,7 +7426,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_tropical_treas": {
       "type": "block",
@@ -6826,7 +7439,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_tropical_plat": {
       "type": "block",
@@ -6838,7 +7452,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 5
     },
     "bs_tropical_bg1": {
       "type": "bg",
@@ -6850,7 +7465,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_tropical_bg2": {
       "type": "bg",
@@ -6862,7 +7478,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_tropical_bgwin": {
       "type": "bg",
@@ -6874,7 +7491,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_tropical_door1": {
       "type": "block",
@@ -6886,7 +7504,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_tropical_fence": {
       "type": "block",
@@ -6898,7 +7517,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_tropical_lamp": {
       "type": "block",
@@ -6910,7 +7530,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "bs_tropical_chest": {
       "type": "block",
@@ -6922,7 +7543,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_winter_throne": {
       "type": "block",
@@ -6934,7 +7556,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_winter_banner": {
       "type": "block",
@@ -6946,7 +7569,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_winter_statue": {
       "type": "block",
@@ -6958,7 +7582,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_winter_bed": {
       "type": "block",
@@ -6970,7 +7595,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_winter_bookshelf": {
       "type": "block",
@@ -6982,7 +7608,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_winter_hearth": {
       "type": "block",
@@ -6994,7 +7621,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_winter_plant": {
       "type": "block",
@@ -7006,7 +7634,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_winter_bounce": {
       "type": "block",
@@ -7018,7 +7647,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_sakura_throne": {
       "type": "block",
@@ -7030,7 +7660,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_sakura_banner": {
       "type": "block",
@@ -7042,7 +7673,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_sakura_statue": {
       "type": "block",
@@ -7054,7 +7686,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_sakura_bed": {
       "type": "block",
@@ -7066,7 +7699,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_sakura_bookshelf": {
       "type": "block",
@@ -7078,7 +7712,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_sakura_hearth": {
       "type": "block",
@@ -7090,7 +7725,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_sakura_plant": {
       "type": "block",
@@ -7102,7 +7738,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_sakura_bounce": {
       "type": "block",
@@ -7114,7 +7751,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_autumn_throne": {
       "type": "block",
@@ -7126,7 +7764,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_autumn_banner": {
       "type": "block",
@@ -7138,7 +7777,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_autumn_statue": {
       "type": "block",
@@ -7150,7 +7790,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_autumn_bed": {
       "type": "block",
@@ -7162,7 +7803,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_autumn_bookshelf": {
       "type": "block",
@@ -7174,7 +7816,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_autumn_hearth": {
       "type": "block",
@@ -7186,7 +7829,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_autumn_plant": {
       "type": "block",
@@ -7198,7 +7842,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_autumn_bounce": {
       "type": "block",
@@ -7210,7 +7855,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_fireflies_throne": {
       "type": "block",
@@ -7222,7 +7868,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_fireflies_banner": {
       "type": "block",
@@ -7234,7 +7881,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_fireflies_statue": {
       "type": "block",
@@ -7246,7 +7894,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_fireflies_bed": {
       "type": "block",
@@ -7258,7 +7907,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_fireflies_bookshelf": {
       "type": "block",
@@ -7270,7 +7920,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_fireflies_hearth": {
       "type": "block",
@@ -7282,7 +7933,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_fireflies_plant": {
       "type": "block",
@@ -7294,7 +7946,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_fireflies_bounce": {
       "type": "block",
@@ -7306,7 +7959,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_storm_throne": {
       "type": "block",
@@ -7318,7 +7972,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_storm_banner": {
       "type": "block",
@@ -7330,7 +7985,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_storm_statue": {
       "type": "block",
@@ -7342,7 +7998,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_storm_bed": {
       "type": "block",
@@ -7354,7 +8011,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_storm_bookshelf": {
       "type": "block",
@@ -7366,7 +8024,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_storm_hearth": {
       "type": "block",
@@ -7378,7 +8037,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_storm_plant": {
       "type": "block",
@@ -7390,7 +8050,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_storm_bounce": {
       "type": "block",
@@ -7402,7 +8063,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_desert_throne": {
       "type": "block",
@@ -7414,7 +8076,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_desert_banner": {
       "type": "block",
@@ -7426,7 +8089,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_desert_statue": {
       "type": "block",
@@ -7438,7 +8102,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_desert_bed": {
       "type": "block",
@@ -7450,7 +8115,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_desert_bookshelf": {
       "type": "block",
@@ -7462,7 +8128,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_desert_hearth": {
       "type": "block",
@@ -7474,7 +8141,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_desert_plant": {
       "type": "block",
@@ -7486,7 +8154,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_desert_bounce": {
       "type": "block",
@@ -7498,7 +8167,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_mushroom_throne": {
       "type": "block",
@@ -7510,7 +8180,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_mushroom_banner": {
       "type": "block",
@@ -7522,7 +8193,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_mushroom_statue": {
       "type": "block",
@@ -7534,7 +8206,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_mushroom_bed": {
       "type": "block",
@@ -7546,7 +8219,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_mushroom_bookshelf": {
       "type": "block",
@@ -7558,7 +8232,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_mushroom_hearth": {
       "type": "block",
@@ -7570,7 +8245,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_mushroom_plant": {
       "type": "block",
@@ -7582,7 +8258,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_mushroom_bounce": {
       "type": "block",
@@ -7594,7 +8271,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_volcano_throne": {
       "type": "block",
@@ -7606,7 +8284,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_volcano_banner": {
       "type": "block",
@@ -7618,7 +8297,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_volcano_statue": {
       "type": "block",
@@ -7630,7 +8310,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_volcano_bed": {
       "type": "block",
@@ -7642,7 +8323,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_volcano_bookshelf": {
       "type": "block",
@@ -7654,7 +8336,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_volcano_hearth": {
       "type": "block",
@@ -7666,7 +8349,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_volcano_plant": {
       "type": "block",
@@ -7678,7 +8362,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_volcano_bounce": {
       "type": "block",
@@ -7690,7 +8375,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_galaxy_throne": {
       "type": "block",
@@ -7702,7 +8388,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_galaxy_banner": {
       "type": "block",
@@ -7714,7 +8401,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_galaxy_statue": {
       "type": "block",
@@ -7726,7 +8414,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_galaxy_bed": {
       "type": "block",
@@ -7738,7 +8427,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_galaxy_bookshelf": {
       "type": "block",
@@ -7750,7 +8440,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_galaxy_hearth": {
       "type": "block",
@@ -7762,7 +8453,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_galaxy_plant": {
       "type": "block",
@@ -7774,7 +8466,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_galaxy_bounce": {
       "type": "block",
@@ -7786,7 +8479,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_tropical_throne": {
       "type": "block",
@@ -7798,7 +8492,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_tropical_banner": {
       "type": "block",
@@ -7810,7 +8505,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_tropical_statue": {
       "type": "block",
@@ -7822,7 +8518,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_tropical_bed": {
       "type": "block",
@@ -7834,7 +8531,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_tropical_bookshelf": {
       "type": "block",
@@ -7846,7 +8544,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_tropical_hearth": {
       "type": "block",
@@ -7858,7 +8557,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_tropical_plant": {
       "type": "block",
@@ -7870,7 +8570,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dc_tropical_bounce": {
       "type": "block",
@@ -7882,7 +8583,8 @@ module.exports = {
       "gems": [
         2,
         5
-      ]
+      ],
+      "hp": 3
     },
     "dirt_seed": {
       "type": "seed",
@@ -8838,13 +9540,15 @@ module.exports = {
       "name": "Rayman's Fist",
       "slot": "hand",
       "price": 1200,
-      "gemMult": 1.4
+      "gemMult": 1.4,
+      "breakDmg": 5
     },
     "zeus_bolt": {
       "name": "Zeus' Lightning Bolt",
       "slot": "hand",
       "price": 1450,
-      "gemMult": 1.35
+      "gemMult": 1.35,
+      "breakDmg": 5
     },
     "th_winter_wings": {
       "name": "Kar Tanesi Kristal Kanadı",
@@ -10109,13 +10813,24 @@ module.exports = {
     "glass_seed|gold_block_seed": "chandelier",
     "black_block_seed|torch_seed": "sorcerer",
     "aqua_block_seed|gold_block_seed": "diamond_block"
-  }
-
-  ,
+  },
   "ECONOMY": {
     "WL_PRICE": 2000,
     "START_GEMS": 2000,
-    "GEM_CAP_TIERS": [[2000, 1], [5000, 0.25], [Infinity, 0.05]],
+    "GEM_CAP_TIERS": [
+      [
+        2000,
+        1
+      ],
+      [
+        5000,
+        0.25
+      ],
+      [
+        Infinity,
+        0.05
+      ]
+    ],
     "TRADE_MIN_AGE_MS": 259200000,
     "TRADE_MIN_ACTIVE_SEC": 36000,
     "ACTIVE_WINDOW_MS": 60000,

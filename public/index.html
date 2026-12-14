@@ -7337,6 +7337,7 @@
               const tKey = 'tree:' + key;
               const cur = state.damageMap[tKey] || { dmg: 0, lastHit: 0 };
               cur.dmg += stats.breakDmg;
+              if (NET.connected) NET.send({ type: 'tile_hit', layer: 'tree', tx, ty });
               cur.lastHit = Date.now();
               state.damageMap[tKey] = cur;
               const targetItem = ITEMS[tree.grows];
@@ -7386,6 +7387,7 @@
             const maxHp = itemDef ? itemDef.hp : 4;
             const cur = state.damageMap[key] || { dmg: 0, lastHit: 0 };
             cur.dmg += stats.breakDmg;
+            if (NET.connected) NET.send({ type: 'tile_hit', layer: 'fg', tx, ty });
             cur.lastHit = Date.now();
             state.damageMap[key] = cur;
 
@@ -7464,6 +7466,7 @@
             const maxHp = bgDef ? bgDef.hp : 2;
             const cur = state.damageMap[key] || { dmg: 0, lastHit: 0 };
             cur.dmg += stats.breakDmg;
+            if (NET.connected) NET.send({ type: 'tile_hit', layer: 'bg', tx, ty });
             cur.lastHit = Date.now();
             state.damageMap[key] = cur;
             spawnParticles(tx * TILE + 16, ty * TILE + 16, bgDef ? bgDef.color : '#634', 4);
