@@ -8,6 +8,7 @@ const zlib = require('zlib');
 const CATALOG = require('./catalog.js');
 const { openStore } = require('./lib/store');
 const { makeChangeGems, isLedgerItem } = require('./lib/economy');
+const { makeBackup } = require('./lib/backup');
 
 const PORT = Number(process.env.PORT || 3000);
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -124,10 +125,14 @@ let pendingGemLedger = [];
 let pendingItemLedger = [];
 let failFlushOnce = process.env.GROWVERSE_TEST_FAIL_FLUSH_ONCE === '1';
 
-function makeFetchSignal(ms = 8000) {
-  return (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function')
-    ? AbortSignal.timeout(ms)
-    : undefined;
+let backup = null;
+
+// Diski checkpoint'leyip veritabanını buluta gönderir (yedek ayarlıysa).
+async function pushBackup() {
+  if (!backup || !store) return false;
+  flushSnapshot();
+  try { store.checkpoint(); } catch (err) { console.error('Checkpoint hatası:', err.message); }
+  return backup.push();
 }
 
 function markAccountDirty(acc) { if (acc) dirtyAccounts.add(acc); }
@@ -539,6 +544,7 @@ async function gracefulShutdown() {
   if (shuttingDown) return;
   shuttingDown = true;
   flushSnapshot();
+  await pushBackup();
   try { if (store) store.close(); } catch (_) {}
   process.exit(0);
 }
@@ -2599,10 +2605,15 @@ async function handleMessage(client, msg) {
 
 
 async function startServer() {
+  if (UPSTASH_URL && UPSTASH_TOKEN) {
+    backup = makeBackup({ url: UPSTASH_URL, token: UPSTASH_TOKEN, dbPath: DB_PATH });
+    await backup.restoreIfMissing();
+  }
   store = openStore(DB_PATH);
   if (!migrateJsonIfNeeded()) loadFromStore();
   getOrCreateWorld('START');
   setInterval(flushSnapshot, CATALOG.ECONOMY.SNAPSHOT_MS);
+  if (backup) setInterval(pushBackup, CATALOG.ECONOMY.BACKUP_MS);
   server.listen(PORT, () => {
     console.log(`🌍 GrowVerse Online sunucusu çalışıyor: http://localhost:${PORT} (Hesap: ${Object.keys(accounts).length})`);
   });
