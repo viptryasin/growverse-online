@@ -834,7 +834,12 @@ const MIME = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
-  '.svg': 'image/svg+xml'
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf'
 };
 
 const server = http.createServer((req, res) => {
@@ -889,7 +894,9 @@ const server = http.createServer((req, res) => {
     'Content-Type': MIME[ext] || 'application/octet-stream',
     ETag: etag,
     // html/js/css her istekte ETag ile doğrulanır: yayından sonra eski istemci kodu kalmaz.
-    'Cache-Control': (ext === '.html' || ext === '.js' || ext === '.css') ? 'no-cache' : 'public, max-age=86400',
+    // /assets/ dosya adları içerik özetini taşır, değişmez: uzun süre önbellekte kalabilir.
+    'Cache-Control': (ext === '.html' || ext === '.js' || ext === '.css') ? 'no-cache'
+      : (rel.startsWith('assets' + path.sep) ? 'public, max-age=31536000, immutable' : 'public, max-age=86400'),
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'SAMEORIGIN'
   };

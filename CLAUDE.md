@@ -7,6 +7,7 @@ Kullanıcıyla Türkçe konuş. Asıl hedef: botlara ve farm hesaplarına dayan�
 - `server.js`: tek sunucu (HTTP + WebSocket). Tüm oyun mantığı burada, sunucu otoriterdir.
 - `public/index.html`: yalnızca HTML iskeleti. Stil `public/css/style.css`. Kökteki `index.html` kullanılmıyor, dokunma.
 - `public/js/*.js`: istemci kodu, sırayla yüklenen düz betikler (modül değil; üst düzey adlar ortak). Sıra `index.html`'deki `<script>` sırasıdır; yüklenirken çalışan kod yalnızca önceki dosyalardaki adları kullanabilir.
+  - `data.js` büyük veri tabloları (`window.__TG_DATA`; okuma, tek satırları çok uzun) · `public/assets/` resim ve fontlar (ad = içerik özeti)
   - `constants.js` kare kimlikleri (`T`) · `items.js` eşyalar, hp, splice tarifleri · `clothing-shop.js` kıyafetler, mağaza
   - `audio.js` ses · `sprites.js` blok çizimleri · `state.js` durum, kayıt · `ui.js` envanter ve HUD
   - `interaction.js` yumruk, yerleştirme, ekim · `physics.js` hareket, güncelleme
