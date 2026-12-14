@@ -17,6 +17,31 @@ const { HitTracker, RateLimiter } = require('./lib/actionGuard');
 const { recordActivity, isTradeUnlocked, tradeLockStatus, describeRemaining, IpRegLimiter } = require('./lib/tradeLock');
 
 const ipRegLimiter = new IpRegLimiter({ perDay: CATALOG.ECONOMY.IP_REG_LIMIT_PER_DAY });
+const adminApi = require('./lib/adminApi');
+const moveViolations = new Map(); // uid -> beklenenden hızlı hareket sayısı (sadece ölçülür, reddedilmez)
+
+// Yönetim paneli API'si: Authorization: Bearer <oturum anahtarı>, sadece ADMIN_USERNAMES hesapları.
+function handleAdminApi(req, res, urlPath, query) {
+  const send = (status, body) => {
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+    res.end(JSON.stringify(body));
+  };
+  const auth = String(req.headers.authorization || '');
+  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  const acc = token ? Object.values(accounts).find((a) => a && verifySessionToken(token, a)) : null;
+  if (!acc) return send(401, { error: 'Giriş gerekli' });
+  if (!isAdminAccount(acc.username)) return send(403, { error: 'Yetkin yok' });
+  const days = Math.max(1, Math.min(60, Number(query.get('days')) || 7));
+  const t = now();
+  switch (urlPath) {
+    case '/admin/api/flows': return send(200, adminApi.flows(store, days, t));
+    case '/admin/api/shop': return send(200, adminApi.shop(store, days, t));
+    case '/admin/api/supply': return send(200, adminApi.supply(accounts, worlds, worldDrops));
+    case '/admin/api/suspects': return send(200, adminApi.suspects(store, accounts, { rateViolations: actionLimiter.counts, moveViolations }, t));
+    case '/admin/api/trade': return send(200, adminApi.trade(accounts, hasTradeRights));
+    default: return send(404, { error: 'Bulunamadı' });
+  }
+}
 
 // Hesabın ticaret hakkı var mı? (Adminler muaf.) Hak ilk kez açılırsa kalıcı olarak kaydedilir.
 function hasTradeRights(acc) {
@@ -819,7 +844,13 @@ const server = http.createServer((req, res) => {
   }
 
   let urlPath = (req.url || '/').split('?')[0];
+  const query = new URLSearchParams((req.url || '').split('?')[1] || '');
   try { urlPath = decodeURIComponent(urlPath); } catch (_) { urlPath = '/'; }
+  if (urlPath.startsWith('/admin/api/')) {
+    handleAdminApi(req, res, urlPath, query);
+    return;
+  }
+  if (urlPath === '/admin' || urlPath === '/admin/') urlPath = '/admin.html';
   if (urlPath === '/health') {
     const body = JSON.stringify({ ok: true, players: clients.size, worlds: Object.keys(worlds).length });
     res.writeHead(200, {
@@ -1730,6 +1761,15 @@ async function handleMessage(client, msg) {
     if (Number.isFinite(msg.x)) client.x = Math.max(0, Math.min(WORLD_W * 32, msg.x));
     if (Number.isFinite(msg.y)) client.y = Math.max(0, Math.min(WORLD_H * 32, msg.y));
     if (client.x !== prevX || client.y !== prevY) noteActivity(accountOf(client));
+    // Hareket ölçümü: beklenenden hızlı yer değiştirmeler sayılır (yay/fan/portal için cömert pay).
+    const tMove = Date.now();
+    if (client._lastMoveAt && client.uid && Number.isFinite(prevX) && Number.isFinite(prevY)) {
+      const dist = Math.hypot(client.x - prevX, client.y - prevY);
+      if (dist > ((tMove - client._lastMoveAt) / 1000) * 900 + 200) {
+        moveViolations.set(client.uid, (moveViolations.get(client.uid) || 0) + 1);
+      }
+    }
+    client._lastMoveAt = tMove;
     if (msg.facing === 1 || msg.facing === -1) client.facing = msg.facing;
     if (typeof msg.onGround === 'boolean') client.onGround = msg.onGround;
     if (Number.isFinite(msg.punchAnim)) client.punchAnim = Math.max(0, Math.min(1, msg.punchAnim));

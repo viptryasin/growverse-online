@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GrowVerse — Yönetim Paneli</title>
+<style>
+  :root {
+    --bg: #111317; --surface: #191919; --line: #2a2d33; --text: #e8e8ea; --muted: #9a9ca3;
+    --gold: #fbbf24; --in: #338ced; --out: #e76624;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding: 16px 20px; border-bottom: 1px solid var(--line); display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 18px; color: var(--gold); }
+  header .sub { color: var(--muted); font-size: 12.5px; }
+  main { padding: 16px 20px 40px; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); max-width: 1200px; }
+  section { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+  section.wide { grid-column: 1 / -1; }
+  h2 { margin: 0 0 10px; font-size: 14px; font-weight: 700; }
+  .tiles { display: flex; gap: 20px; flex-wrap: wrap; }
+  .tile .v { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .tile .k { color: var(--muted); font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  th { color: var(--muted); font-weight: 600; }
+  td.n, th.n { text-align: right; }
+  .empty { color: var(--muted); font-size: 13px; }
+  .err { color: #eb6263; padding: 20px; }
+  .legend { display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .chart { position: relative; }
+  .chart svg { width: 100%; height: 220px; display: block; }
+  .tip { position: absolute; pointer-events: none; background: #0b0c0e; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: 12px; white-space: nowrap; display: none; }
+  details { margin-top: 8px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>💎 GrowVerse Yönetim Paneli</h1>
+  <span class="sub">Ekonomi sağlığı — salt okunur. Veriler son 7 gün, Türkiye saatiyle.</span>
+</header>
+<div id="root"></div>
+<script>
+(function () {
+  const root = document.getElementById('root');
+  const fmt = (n) => Number(n || 0).toLocaleString('tr-TR');
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const dayLabel = (d) => new Date(d * 86400000).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+  const SOURCES = {
+    break: 'Blok kırma', harvest: 'Hasat', pickup: 'Yerden alma', start_bonus: 'Başlangıç gem\'i', shop: 'Mağaza',
+    rename: 'İsim değiştirme', admin: 'Admin', migration: 'Taşıma', reset: 'Sıfırlama', purchase: 'Gerçek para'
+  };
+  const REASONS = { farm_cap: '3 gün üst üste farm sınırının sonunda', rate_limit: 'Eylem hız sınırına takıldı', movement: 'Olağandışı hızlı hareket', same_ip: 'Aynı bağlantıdan çok hesap' };
+
+  let token = null;
+  try { token = (JSON.parse(localStorage.getItem('growverse_auth') || '{}') || {}).token; } catch (_) {}
+  if (!token) {
+    root.innerHTML = '<p class="err">Önce oyunda admin hesabınla giriş yap, sonra bu sayfayı aynı tarayıcıda aç.</p>';
+    return;
+  }
+  const get = (p) => fetch(p, { headers: { Authorization: 'Bearer ' + token } }).then((r) => {
+    if (r.status === 401) throw new Error('Oturum geçersiz. Oyunda yeniden giriş yap.');
+    if (r.status === 403) throw new Error('Bu hesabın panel yetkisi yok.');
+    if (!r.ok) throw new Error('Sunucu hatası: ' + r.status);
+    return r.json();
+  });
+
+  Promise.all([
+    get('/admin/api/supply'), get('/admin/api/flows?days=7'), get('/admin/api/shop?days=7'),
+    get('/admin/api/suspects'), get('/admin/api/trade')
+  ]).then(([supply, flows, shop, suspects, trade]) => {
+    const totIn = flows.reduce((t, f) => t + f.sumIn, 0);
+    const totOut = flows.reduce((t, f) => t + f.sumOut, 0);
+    root.innerHTML = `
+      <main>
+        <section class="wide">
+          <h2>Dolaşım</h2>
+          <div class="tiles">
+            <div class="tile"><div class="v">${fmt(supply.gems)}</div><div class="k">Dolaşımdaki gem</div></div>
+            <div class="tile"><div class="v">${fmt(supply.wlEquivalent)}</div><div class="k">Kilitler (WL eşdeğeri)</div></div>
+            <div class="tile"><div class="v">${fmt(totIn - totOut)}</div><div class="k">7 günlük net gem değişimi</div></div>
+            <div class="tile"><div class="v">${fmt(trade.locked)} / ${fmt(trade.unlocked)}</div><div class="k">Ticaret kilitli / açık hesap</div></div>
+          </div>
+        </section>
+        <section class="wide">
+          <h2>Günlük gem girişi ve çıkışı</h2>
+          <div class="legend"><span><i style="background:var(--in)"></i>Giren</span><span><i style="background:var(--out)"></i>Çıkan</span></div>
+          <div class="chart" id="chart"><svg></svg><div class="tip"></div></div>
+          <details><summary>Tablo olarak göster</summary>${flowTable(flows)}</details>
+        </section>
+        <section><h2>Kaynağa göre (7 gün)</h2>${sourceTable(flows)}</section>
+        <section><h2>Mağaza satışları (7 gün)</h2>${shopTable(shop)}</section>
+        <section class="wide"><h2>Şüpheli hesaplar</h2>${suspectTable(suspects)}</section>
+      </main>`;
+    drawChart(document.getElementById('chart'), flows);
+  }).catch((err) => { root.innerHTML = `<p class="err">${esc(err.message)}</p>`; });
+
+  function byDay(flows) {
+    const days = new Map();
+    for (const f of flows) {
+      const d = days.get(f.day) || { day: f.day, in: 0, out: 0 };
+      d.in += f.sumIn; d.out += f.sumOut;
+      days.set(f.day, d);
+    }
+    return Array.from(days.values()).sort((a, b) => a.day - b.day);
+  }
+
+  function flowTable(flows) {
+    const rows = byDay(flows);
+    if (!rows.length) return '<p class="empty">Henüz veri yok.</p>';
+    return `<table><tr><th>Gün</th><th class="n">Giren</th><th class="n">Çıkan</th></tr>${rows.map((r) =>
+      `<tr><td>${dayLabel(r.day)}</td><td class="n">${fmt(r.in)}</td><td class="n">${fmt(r.out)}</td></tr>`).join('')}</table>`;
+  }
+
+  function sourceTable(flows) {
+    const m = new Map();
+    for (const f of flows) {
+      const e = m.get(f.source) || { in: 0, out: 0 };
+      e.in += f.sumIn; e.out += f.sumOut;
+      m.set(f.source, e);
+    }
+    if (!m.size) return '<p class="empty">Henüz veri yok.</p>';
+    return `<table><tr><th>Kaynak</th><th class="n">Giren</th><th class="n">Çıkan</th></tr>${Array.from(m.entries()).map(([k, e]) =>
+      `<tr><td>${esc(SOURCES[k] || k)}</td><td class="n">${fmt(e.in)}</td><td class="n">${fmt(e.out)}</td></tr>`).join('')}</table>`;
+  }
+
+  function shopTable(rows) {
+    if (!rows.length) return '<p class="empty">Henüz satış yok.</p>';
+    return `<table><tr><th>Ürün</th><th class="n">Adet</th><th class="n">Gem</th></tr>${rows.map((r) =>
+      `<tr><td>${esc(r.ref)}</td><td class="n">${fmt(r.count)}</td><td class="n">${fmt(r.gems)}</td></tr>`).join('')}</table>`;
+  }
+
+  function suspectTable(rows) {
+    if (!rows.length) return '<p class="empty">Şüpheli hesap yok.</p>';
+    return `<table><tr><th>Hesap</th><th>Sebep</th><th class="n">Değer</th></tr>${rows.map((r) =>
+      `<tr><td>${esc(r.username)}</td><td>${esc(REASONS[r.reason] || r.reason)}</td><td class="n">${fmt(r.value)}</td></tr>`).join('')}</table>`;
+  }
+
+  // Gruplanmış çubuk grafik: her gün için giren ve çıkan gem.
+  function drawChart(box, flows) {
+    const svg = box.querySelector('svg');
+    const tip = box.querySelector('.tip');
+    const data = byDay(flows);
+    const W = box.clientWidth || 600, H = 220, padL = 56, padB = 24, padT = 8;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    if (!data.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" fill="#9a9ca3" text-anchor="middle" font-size="13">Henüz veri yok</text>`; return; }
+    const max = Math.max(1, ...data.map((d) => Math.max(d.in, d.out)));
+    const plotW = W - padL - 8, plotH = H - padB - padT;
+    const y = (v) => padT + plotH - (v / max) * plotH;
+    const slot = plotW / data.length;
+    const barW = Math.max(4, Math.min(28, slot / 3));
+    let out = '';
+    for (let i = 0; i <= 4; i++) {
+      const v = (max / 4) * i, yy = y(v);
+      out += `<line x1="${padL}" x2="${W - 8}" y1="${yy}" y2="${yy}" stroke="#2a2d33" stroke-width="1"/>`;
+      out += `<text x="${padL - 6}" y="${yy + 4}" fill="#9a9ca3" font-size="11" text-anchor="end">${fmt(Math.round(v))}</text>`;
+    }
+    const bar = (x, v, color) => {
+      const top = y(v), h = Math.max(0, padT + plotH - top), r = Math.min(4, h, barW / 2);
+      if (h <= 0) return '';
+      return `<path d="M${x},${top + h} V${top + r} Q${x},${top} ${x + r},${top} H${x + barW - r} Q${x + barW},${top} ${x + barW},${top + r} V${top + h} Z" fill="${color}"/>`;
+    };
+    data.forEach((d, i) => {
+      const cx = padL + slot * i + slot / 2;
+      out += bar(cx - barW - 1, d.in, 'var(--in)');
+      out += bar(cx + 1, d.out, 'var(--out)');
+      out += `<text x="${cx}" y="${H - 6}" fill="#9a9ca3" font-size="11" text-anchor="middle">${dayLabel(d.day)}</text>`;
+      out += `<rect data-i="${i}" x="${padL + slot * i}" y="${padT}" width="${slot}" height="${plotH}" fill="transparent"/>`;
+    });
+    svg.innerHTML = out;
+    svg.querySelectorAll('rect[data-i]').forEach((el) => {
+      el.addEventListener('mousemove', (e) => {
+        const d = data[Number(el.dataset.i)];
+        tip.innerHTML = `<b>${dayLabel(d.day)}</b><br>Giren: ${fmt(d.in)} 💎<br>Çıkan: ${fmt(d.out)} 💎`;
+        const rect = box.getBoundingClientRect();
+        tip.style.display = 'block';
+        tip.style.left = Math.min(rect.width - 140, e.clientX - rect.left + 12) + 'px';
+        tip.style.top = (e.clientY - rect.top + 12) + 'px';
+      });
+      el.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+    });
+  }
+})();
+</script>
+</body>
+</html>
