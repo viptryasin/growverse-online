@@ -88,3 +88,35 @@ test('flush hatası kirli işaretleri korur', async () => {
     await s.stop();
   }
 });
+
+test('el değmemiş dünyada bırakılan eşya kaydedildikten sonra alınırsa yeniden başlatmada çoğalmaz', async () => {
+  let s = await startServer();
+  const dataDir = s.dataDir;
+  try {
+    const a = await connect(s.port);
+    await a.register('testadmin');
+    await a.join('FRESHX');
+    a.send({ type: 'drop_spawn', itemId: 'dirt', amount: 5 });
+    const sp = await a.waitFor('drop_spawned');
+    await sleep(1500); // bırakılan eşyalı dünya kaydedilir
+    const b = await connect(s.port);
+    await b.register('toplayici');
+    await b.join('FRESHX');
+    b.send({ type: 'move', x: sp.drop.x - 12, y: sp.drop.y - 16 });
+    await sleep(100);
+    b.send({ type: 'drop_pickup', netDropId: sp.drop.netDropId });
+    const g = await b.waitFor('drop_grant');
+    assert.equal(g.amount, 5);
+    await sleep(1500);
+    a.close(); b.close();
+    await s.kill();
+    s = await startServer({ env: { DATA_DIR: dataDir } });
+    const c = await connect(s.port);
+    await c.login('toplayici');
+    const w = await c.join('FRESHX');
+    assert.equal((w.drops || []).filter((d) => d.itemId === 'dirt').length, 0);
+    c.close();
+  } finally {
+    await s.stop();
+  }
+});

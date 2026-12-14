@@ -153,6 +153,21 @@ test('aynı IP 4. kayıtta reddedilir', async () => {
   } finally { await s.stop(); }
 });
 
+test('başarısız kayıt denemeleri IP hakkını tüketmez', async () => {
+  const s = await startServer();
+  try {
+    const a = await connect(s.port, { ip: '8.8.8.1' });
+    await a.register('alinmisad');
+    a.close();
+    const c = await connect(s.port, { ip: '8.8.8.8' });
+    for (let i = 0; i < 3; i++) await assert.rejects(c.register('alinmisad'), /alınmış/);
+    await assert.rejects(c.register('x'), /3-16/);
+    const ok = await c.register('yenikisi');
+    assert.equal(ok.type, 'auth_ok');
+    c.close();
+  } finally { await s.stop(); }
+});
+
 test('hareket aktif oyun süresi olarak sayılır', async () => {
   const s = await startServer();
   try {

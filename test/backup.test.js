@@ -57,16 +57,42 @@ test('restoreIfMissing dosya yoksa yazar, varsa dokunmaz', async () => {
   const dbPath = tmpPath();
   const payload = zlib.gzipSync(Buffer.from('yedek')).toString('base64');
   const b = makeBackup({ url: 'https://x', token: 't', dbPath, fetchImpl: async (u) => { assert.equal(u, 'https://x/get/growverse_db'); return ok({ result: payload }); } });
-  assert.equal(await b.restoreIfMissing(), true);
+  assert.equal(await b.restoreIfMissing(), 'restored');
   assert.equal(fs.readFileSync(dbPath, 'utf8'), 'yedek');
   fs.writeFileSync(dbPath, 'yerel');
-  assert.equal(await b.restoreIfMissing(), false);
+  assert.equal(await b.restoreIfMissing(), 'local');
   assert.equal(fs.readFileSync(dbPath, 'utf8'), 'yerel');
 });
 
-test('restoreIfMissing yedek yoksa false döner', async () => {
+test('restoreIfMissing yedek yoksa absent döner', async () => {
   const dbPath = tmpPath();
   const b = makeBackup({ url: 'u', token: 't', dbPath, fetchImpl: async () => ok({ result: null }) });
-  assert.equal(await b.restoreIfMissing(), false);
+  assert.equal(await b.restoreIfMissing(), 'absent');
   assert.equal(fs.existsSync(dbPath), false);
+});
+
+test('restoreIfMissing HTTP hatasında reddeder (boş başlamak yedeği ezerdi)', async () => {
+  const dbPath = tmpPath();
+  const b = makeBackup({ url: 'u', token: 't', dbPath, fetchImpl: async () => ({ ok: false, status: 503, json: async () => ({}) }) });
+  await assert.rejects(b.restoreIfMissing(), /503/);
+  assert.equal(fs.existsSync(dbPath), false);
+});
+
+test('restoreIfMissing ağ hatasında reddeder', async () => {
+  const dbPath = tmpPath();
+  const b = makeBackup({ url: 'u', token: 't', dbPath, fetchImpl: async () => { throw new Error('ağ yok'); } });
+  await assert.rejects(b.restoreIfMissing(), /ağ yok/);
+  assert.equal(fs.existsSync(dbPath), false);
+});
+
+test('fetchLegacy eski hesap ve dünya anahtarlarını okur', async () => {
+  const dbPath = tmpPath();
+  const seen = [];
+  const b = makeBackup({ url: 'https://x', token: 't', dbPath, fetchImpl: async (u) => {
+    seen.push(u);
+    if (u.endsWith('/growverse_accounts')) return ok({ result: '{"a":1}' });
+    return ok({ result: null });
+  } });
+  assert.deepEqual(await b.fetchLegacy(), { accounts: '{"a":1}', worlds: null });
+  assert.deepEqual(seen, ['https://x/get/growverse_accounts', 'https://x/get/growverse_worlds']);
 });

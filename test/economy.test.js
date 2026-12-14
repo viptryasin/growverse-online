@@ -67,6 +67,17 @@ test('applyDailyCap dilimlere göre öder', () => {
   assert.equal(applyDailyCap(0, 5000).paid, 2750);
 });
 
+test('küçük gem düşüşleri yuvarlamada kaybolmaz (kümülatif ödeme)', () => {
+  // 2–5'lik düşüşlerle ham 10.000 gem: tam değer 2.000 + 750 + 250 = 3.000.
+  let earned = 0; let total = 0; let i = 0;
+  while (earned < 10000) {
+    const raw = Math.min(2 + (i++ % 4), 10000 - earned);
+    const r = applyDailyCap(earned, raw);
+    total += r.paid; earned = r.earnedAfter;
+  }
+  assert.equal(total, 3000);
+});
+
 test('dayKey Türkiye saatiyle gece yarısında değişir', () => {
   assert.equal(dayKey(Date.parse('2026-12-14T20:59:59Z')), dayKey(Date.parse('2026-12-14T00:00:00Z'))); // TR 23:59:59
   assert.notEqual(dayKey(Date.parse('2026-12-14T21:00:00Z')), dayKey(Date.parse('2026-12-14T20:59:59Z'))); // TR 00:00

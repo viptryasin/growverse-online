@@ -281,13 +281,15 @@ function flushSnapshot() {
   const now = Date.now();
   const accs = Array.from(dirtyAccounts);
   const ws = [];
+  const deletedWorlds = [];
   for (const name of dirtyWorlds) {
     const data = serializeWorld(name, worlds[name], now);
     if (data) ws.push([name, data]);
+    else deletedWorlds.push(name);
   }
   try {
     if (failFlushOnce) { failFlushOnce = false; throw new Error('test: flush hatası'); }
-    store.saveSnapshot({ accounts: accs, worlds: ws, gemLedger: pendingGemLedger, itemLedger: pendingItemLedger });
+    store.saveSnapshot({ accounts: accs, worlds: ws, deletedWorlds, gemLedger: pendingGemLedger, itemLedger: pendingItemLedger });
   } catch (err) {
     console.error('Kayıt hatası (tekrar denenecek):', err.message);
     return false;
@@ -1447,10 +1449,6 @@ async function handleMessage(client, msg) {
       sendTo(client, { type: 'auth_error', message: 'Çok fazla deneme yaptın! Lütfen 30 saniye bekleyip tekrar dene.' });
       return;
     }
-    if (!ipRegLimiter.allow(client.ip, now())) {
-      sendTo(client, { type: 'auth_error', message: 'Bu bağlantıdan bugün çok fazla hesap açıldı. Yarın tekrar dene.' });
-      return;
-    }
     const uname = normalizeUsername(msg.username);
     const pw = String(msg.password || '');
     if (!isValidUsername(uname)) {
@@ -1466,11 +1464,18 @@ async function handleMessage(client, msg) {
       sendTo(client, { type: 'auth_error', message: 'Bu kullanıcı adı zaten alınmış! Başka bir ad seç.' });
       return;
     }
+    // Hak yalnızca geçerli bir kayıt için ayrılır; kayıt tamamlanmazsa geri verilir.
+    const regAt = now();
+    if (!ipRegLimiter.allow(client.ip, regAt)) {
+      sendTo(client, { type: 'auth_error', message: 'Bu bağlantıdan bugün çok fazla hesap açıldı. Yarın tekrar dene.' });
+      return;
+    }
     const salt = crypto.randomBytes(8).toString('hex');
     const uid = 'u_' + crypto.randomBytes(8).toString('hex');
     const pwHash = await hashPasswordAsync(pw, salt);
-    if (client.closed) return;
+    if (client.closed) { ipRegLimiter.refund(client.ip, regAt); return; }
     if (findAccountByUsername(uname)) {
+      ipRegLimiter.refund(client.ip, regAt);
       sendTo(client, { type: 'auth_error', message: 'Bu kullanıcı adı zaten alınmış! Başka bir ad seç.' });
       return;
     }
@@ -2839,10 +2844,31 @@ async function handleMessage(client, msg) {
 
 
 
+const RESTORE_RETRY_MS = Number(process.env.GROWVERSE_RESTORE_RETRY_MS) || 2000;
+async function withRetry(fn, label, attempts = 3) {
+  let lastErr = null;
+  for (let i = 1; i <= attempts; i++) {
+    try { return await fn(); } catch (err) {
+      lastErr = err;
+      console.error(`${label} başarısız (${i}/${attempts}):`, err.message);
+      if (i < attempts) await new Promise((r) => setTimeout(r, RESTORE_RETRY_MS));
+    }
+  }
+  throw lastErr;
+}
+
 async function startServer() {
   if (UPSTASH_URL && UPSTASH_TOKEN) {
     backup = makeBackup({ url: UPSTASH_URL, token: UPSTASH_TOKEN, dbPath: DB_PATH });
-    await backup.restoreIfMissing();
+    // Okunamayan yedekle boş açılmak, 30 sn sonra yedeği boş veritabanıyla ezerdi: denenir, olmazsa çıkılır.
+    const restored = await withRetry(() => backup.restoreIfMissing(), 'Yedekten geri yükleme');
+    const hasLocalJson = [ACCOUNTS_FILE, ACCOUNTS_BACKUP_FILE, WORLDS_FILE].some((f) => fs.existsSync(f));
+    if (restored === 'absent' && !hasLocalJson) {
+      const legacy = await withRetry(() => backup.fetchLegacy(), 'Eski bulut kayıtlarını okuma');
+      if (legacy.accounts) fs.writeFileSync(ACCOUNTS_FILE, legacy.accounts, 'utf8');
+      if (legacy.worlds) fs.writeFileSync(WORLDS_FILE, legacy.worlds, 'utf8');
+      if (legacy.accounts || legacy.worlds) console.log('☁️ Eski bulut kayıtları taşınmak üzere indirildi.');
+    }
   }
   store = openStore(DB_PATH);
   if (!migrateJsonIfNeeded()) loadFromStore();

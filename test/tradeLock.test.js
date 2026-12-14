@@ -51,3 +51,12 @@ test('IP kayıt sınırı: günde 3, ertesi gün yeniden açılır', () => {
   assert.equal(lim.allow('2.2.2.2', T0), true);
   assert.equal(lim.allow('1.1.1.1', T0 + DAY), true);
 });
+
+test('IP kayıt sınırı: geri verilen hak yeniden kullanılabilir', () => {
+  const lim = new IpRegLimiter({ perDay: 1 });
+  const t = Date.parse('2026-12-14T10:00:00Z');
+  assert.equal(lim.allow('1.1.1.1', t), true);
+  assert.equal(lim.allow('1.1.1.1', t), false);
+  lim.refund('1.1.1.1', t);
+  assert.equal(lim.allow('1.1.1.1', t), true);
+});
