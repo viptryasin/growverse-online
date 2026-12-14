@@ -1,7 +1,7 @@
 # GrowVerse Online — Sağlıklı Ekonomi Tasarımı
 
 Tarih: 2026-12-14
-Durum: Taslak (onay bekliyor)
+Durum: Onaylandı (2026-12-14)
 
 ## 1. Amaç ve neden
 
@@ -100,7 +100,7 @@ Tablolar (taslak, ayrıntı uygulayıcıya bırakıldı):
   - Gün, Türkiye saatiyle 00:00'da sıfırlanır.
 - Eşik gem drop'u **alınırken** uygulanır: yerdeki drop ham miktarı taşır, alan hesabın o günkü durumuna göre azaltılmış miktar hesabına geçer ve onun eşiğine işlenir. Drop'u kimin oluşturduğu önemsizdir. Böylece bir hesabın kırıp başkasının toplaması eşiği aşmanın yolu olmaz.
 - Kıyafetlerin `gemMult` değeri kalıyor (oyuncu parasını vermiş), ama eşiğe ulaşmayı hızlandırmaktan öte etkisi olmuyor.
-- Başlangıç gem'i 1.000 olarak kalır. Yeni fiyatlarla tam 1 WL eder (yeni oyuncu ilk dünyasını kilitleyebilir).
+- Başlangıç gem'i **2.000**'e çıkar, yani tam 1 WL (yeni oyuncu ilk dünyasını kilitleyebilir). Ticaret kilidi sayesinde bu gem başka hesaba aktarılamaz.
 - Beceriye dayalı kaynaklar (balıkçılık, parkur, görevler) eklendiğinde kendi ayrı günlük eşiklerine sahip olur (bölüm 9).
 
 ### 5.4 Ticaret hakkı (ticaret kilidi)
@@ -125,17 +125,17 @@ Kalan bilinen yol: bot, kendi dünyasına blok koyup başka hesap kırabilir ya 
 
 ### 5.5 Kilit para birimi ve mağaza fiyatları
 
-**Çapa:** 1 World Lock = **1.000 gem**. Kilit dönüşümleri sabit ve kayıpsız: 100 WL = 1 DL, 100 DL = 1 GL.
+**Çapa:** 1 World Lock = **2.000 gem** (oyun sahibinin kararı). Kilit dönüşümleri sabit ve kayıpsız: 100 WL = 1 DL, 100 DL = 1 GL.
 
-Neden 1.000: Günlük eşik altında aktif bir oyuncu farmdan günde ~2.000–2.750 gem kazanır, yani günde 2–3 WL. Bu, bir kilidin "birkaç saatlik emek" değerinde olmasını sağlar. Mevcut 250 gem ile elmas ağacından ~1 hasatta WL çıkıyordu.
+Sonuç: Günlük eşik altında aktif bir oyuncu farmdan günde ~2.000–2.750 gem kazanır, yani günde yaklaşık 1 WL. Bir kilit "bir günlük emek" değerindedir. Mevcut 250 gem ile elmas ağacından ~1 hasatta WL çıkıyordu.
 
 | Ürün | Eski fiyat | Yeni fiyat | Not |
 |---|---|---|---|
-| World Lock | 250 | 1.000 | Çapa |
+| World Lock | 250 | 2.000 | Çapa |
 | 5x World Lock paketi | 1.150 | **kaldırılır** | İndirim çapayı bozar |
-| Diamond Lock | 12.000 | 100.000 | = 100 WL |
+| Diamond Lock | 12.000 | 200.000 | = 100 WL |
 | Gem Lock | 1.200.000 | **mağazadan kaldırılır** | Sadece dönüşümle |
-| Emerald Lock | 25.000 | 5.000 | Dönüşüm zincirinde yok. Görsel WL türü olarak 5 WL değeri |
+| Emerald Lock | 25.000 | 10.000 | Dönüşüm zincirinde yok. Görsel WL türü olarak 5 WL değeri |
 | Small Lock | 50 | 100 | Alan kilidi |
 | Big Lock | 150 | 300 | |
 | Huge Lock | 320 | 700 | |
@@ -163,9 +163,11 @@ Neden 1.000: Günlük eşik altında aktif bir oyuncu farmdan günde ~2.000–2.
 
 `gemMult` veren iki el eşyası (1.4 ve 1.35) mevcut fiyatlarına göre kademelerine girer.
 
+Kilit dışındaki ürün fiyatları WL'ye bağlı değil, gem cinsinden sabit kalır (tabloda yazıldığı gibi).
+
 **Kural:** Bundan sonra katalogdaki her kilit fiyatı ve her paket, `WL_PRICE` sabitinden hesaplanır. Hiçbir paket, içindekilerin tek tek fiyatından ucuz olamaz (indirimli paket = arbitraj).
 
-**Mevcut oyuncular:** Oyunda gerçek oyuncu yok (oyun sahibi teyit etti). Yeni ekonomiye geçerken **ekonomi sıfırlanır**: tüm hesapların gem'i başlangıç değerine (1.000) çekilir, envanterlerdeki kilitler ve mağaza eşyaları silinir. Dünyalar ve yerleştirilmiş bloklar kalır. Yerleştirilmiş dünya kilitleri sahipliği korur.
+**Mevcut oyuncular:** Oyunda gerçek oyuncu yok (oyun sahibi teyit etti). Yeni ekonomiye geçerken **ekonomi sıfırlanır**: tüm hesapların gem'i başlangıç değerine (2.000) çekilir, envanterlerdeki kilitler ve mağaza eşyaları silinir. Dünyalar ve yerleştirilmiş bloklar kalır. Yerleştirilmiş dünya kilitleri sahipliği korur.
 
 ### 5.6 Kayıt ve `admin_giveall`
 
