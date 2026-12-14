@@ -76,6 +76,10 @@ function getTileHp(layer, tileId) {
   return layer === 'bg' ? 2 : 4;
 }
 
+// İstemci mağazası fiyatları sunucudan alır (tek doğru kaynak catalog.js).
+const SHOP_PRICES = Object.fromEntries(Object.entries(CATALOG.SHOP_OFFERS).map(([id, o]) => [id, o.price]));
+const CLOTH_PRICES = Object.fromEntries(Object.entries(CATALOG.CLOTHING_META).map(([id, c]) => [id, c.price]));
+
 const hitKey = (worldName, layer, tx, ty) => `${worldName}|${layer}|${tx},${ty}`;
 
 const PORT = Number(process.env.PORT || 3000);
@@ -191,7 +195,8 @@ const dirtyAccounts = new Set(); // hesap nesneleri
 const dirtyWorlds = new Set();   // dünya adları
 let pendingGemLedger = [];
 let pendingItemLedger = [];
-let failFlushOnce = process.env.GROWVERSE_TEST_FAIL_FLUSH_ONCE === '1';
+// Test: sunucu dinlemeye başladıktan sonraki ilk kayıt denemesi başarısız olur.
+let failFlushOnce = false;
 
 let backup = null;
 
@@ -590,7 +595,7 @@ function migrateJsonIfNeeded() {
     if (g !== 0) queueGemLedger({ uid: acc.uid, delta: g, source: 'migration', ref: null, ts: now });
   }
   for (const name of Object.keys(worlds)) markWorldDirty(name);
-  if (!flushSnapshot()) throw new Error('JSON taşıması yazılamadı');
+  if (!flushSnapshot() && !flushSnapshot()) throw new Error('JSON taşıması yazılamadı');
   for (const f of [ACCOUNTS_FILE, ACCOUNTS_BACKUP_FILE, WORLDS_FILE]) {
     if (fs.existsSync(f)) fs.renameSync(f, f + '.migrated');
   }
@@ -609,6 +614,49 @@ function loadFromStore() {
       hydrateWorldDrops(k, cleanW);
     }
   }
+}
+
+// Yeni ekonomiye geçiş (oyuncu yokken, tek seferlik): gem'ler başlangıç değerine iner, kilitler,
+// mağaza eşyaları ve kıyafetler silinir. Dünyalar, bloklar ve yerleşik kilitlerin sahipliği kalır.
+const ECONOMY_VERSION = '1';
+function runEconomyResetIfNeeded() {
+  if (store.getMeta('economy_version') === ECONOMY_VERSION) return false;
+  let accCount = 0;
+  for (const acc of Object.values(accounts)) {
+    if (!acc || !acc.uid) continue;
+    const prof = ensureProfile(acc);
+    const delta = CATALOG.ECONOMY.START_GEMS - prof.gems;
+    if (delta !== 0) changeGems(acc, delta, 'reset');
+    for (const [id, cnt] of Object.entries(prof.inventory)) {
+      if (isLedgerItem(id) && cnt > 0) addProfileInv(acc, id, -cnt, 'reset');
+    }
+    prof.ownedClothes = [];
+    for (const sl of EQUIP_SLOTS) prof.equipped[sl] = null;
+    markAccountDirty(acc);
+    accCount++;
+  }
+  for (const [name, w] of Object.entries(worlds)) {
+    let changed = false;
+    if (w.chests && typeof w.chests === 'object') {
+      for (const [key, list] of Object.entries(w.chests)) {
+        const kept = Array.isArray(list) ? list.filter((e) => e && !isLedgerItem(e.id)) : [];
+        if (kept.length !== (Array.isArray(list) ? list.length : 0)) changed = true;
+        if (kept.length > 0) w.chests[key] = kept;
+        else delete w.chests[key];
+      }
+    }
+    const map = worldDrops.get(name);
+    if (map) {
+      for (const [dropId, d] of map) {
+        if (d && d.kind === 'item' && isLedgerItem(d.itemId)) { map.delete(dropId); changed = true; }
+      }
+    }
+    if (changed) markWorldDirty(name);
+  }
+  if (!flushSnapshot() && !flushSnapshot()) throw new Error('Ekonomi sıfırlaması yazılamadı');
+  store.setMeta('economy_version', ECONOMY_VERSION);
+  console.log('♻️ Ekonomi sıfırlandı. Hesap:', accCount);
+  return true;
 }
 
 let shuttingDown = false;
@@ -1418,7 +1466,7 @@ async function handleMessage(client, msg) {
     client.authed = true;
     client.equipped = Object.assign({}, prof.equipped);
     client.skinTone = prof.skinTone;
-    sendTo(client, { type: 'auth_ok', username: uname, uid, sessionToken, profile: prof, lobby: buildWorldLobbyPayload(client) });
+    sendTo(client, { type: 'auth_ok', username: uname, uid, sessionToken, profile: prof, lobby: buildWorldLobbyPayload(client), shop: SHOP_PRICES, clothPrices: CLOTH_PRICES });
     return;
   }
 
@@ -1493,7 +1541,7 @@ async function handleMessage(client, msg) {
     client.authed = true;
     client.equipped = Object.assign({}, prof.equipped);
     client.skinTone = prof.skinTone;
-    sendTo(client, { type: 'auth_ok', username: acc.username, uid: acc.uid, sessionToken, profile: prof, lobby: buildWorldLobbyPayload(client) });
+    sendTo(client, { type: 'auth_ok', username: acc.username, uid: acc.uid, sessionToken, profile: prof, lobby: buildWorldLobbyPayload(client), shop: SHOP_PRICES, clothPrices: CLOTH_PRICES });
     return;
   }
 
@@ -2759,11 +2807,16 @@ async function startServer() {
   store = openStore(DB_PATH);
   if (!migrateJsonIfNeeded()) loadFromStore();
   getOrCreateWorld('START');
+  runEconomyResetIfNeeded();
   setInterval(flushSnapshot, CATALOG.ECONOMY.SNAPSHOT_MS);
   if (backup) setInterval(pushBackup, CATALOG.ECONOMY.BACKUP_MS);
   server.listen(PORT, () => {
+    if (process.env.GROWVERSE_TEST_FAIL_FLUSH_ONCE === '1') failFlushOnce = true;
     console.log(`🌍 GrowVerse Online sunucusu çalışıyor: http://localhost:${PORT} (Hesap: ${Object.keys(accounts).length})`);
   });
 }
 
-startServer();
+startServer().catch((err) => {
+  console.error('Sunucu başlatılamadı:', err && err.stack ? err.stack : err);
+  process.exit(1);
+});

@@ -9083,538 +9083,538 @@ module.exports = {
     "obsidian_phoenix": {
       "name": "Obsidian Ember Phoenix",
       "slot": "back",
-      "price": 1100,
+      "price": 12000,
       "gemMult": 1
     },
     "davinci_wings": {
       "name": "Da Vinci Wings",
       "slot": "back",
-      "price": 1200,
+      "price": 12000,
       "gemMult": 1
     },
     "nightmare_devil_wings": {
       "name": "Nightmare Devil Wings",
       "slot": "back",
-      "price": 980,
+      "price": 12000,
       "gemMult": 1
     },
     "ripper_wings": {
       "name": "Ripper Wings",
       "slot": "back",
-      "price": 720,
+      "price": 5000,
       "gemMult": 1
     },
     "gt_fairy_wings": {
       "name": "Fairy Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_crimson_eagle_wings": {
       "name": "Crimson Eagle Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_play_wings": {
       "name": "Play Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_devil_wings": {
       "name": "Devil Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_bubble_wings": {
       "name": "Bubble Wings",
       "slot": "back",
-      "price": 750,
+      "price": 5000,
       "gemMult": 1
     },
     "gt_parrot_wings": {
       "name": "Parrot Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_legendary_wings": {
       "name": "Legendary Wings",
       "slot": "back",
-      "price": 1200,
+      "price": 12000,
       "gemMult": 1
     },
     "gt_autumn_wings": {
       "name": "Autumn Wings",
       "slot": "back",
-      "price": 750,
+      "price": 5000,
       "gemMult": 1
     },
     "gt_blazing_electro_wings": {
       "name": "Blazing Electro Wings",
       "slot": "back",
-      "price": 750,
+      "price": 5000,
       "gemMult": 1
     },
     "gt_diamond_wings": {
       "name": "Diamond Wings",
       "slot": "back",
-      "price": 750,
+      "price": 5000,
       "gemMult": 1
     },
     "gt_red_crystal_wings": {
       "name": "Red Crystal Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_blue_crystal_wings": {
       "name": "Blue Crystal Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_green_crystal_wings": {
       "name": "Green Crystal Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_purple_crystal_wings": {
       "name": "Purple Crystal Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_golden_crystal_wings": {
       "name": "Golden Crystal Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_aqua_crystal_wings": {
       "name": "Aqua Crystal Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_teeny_angel_wings": {
       "name": "Teeny Angel Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_teeny_golden_wings": {
       "name": "Teeny Golden Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_teeny_devil_wings": {
       "name": "Teeny Devil Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_saturday_wings": {
       "name": "Saturday Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_golden_razor_wings": {
       "name": "Golden Razor Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_inside_out_devil_wings": {
       "name": "Inside-Out Devil Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_draconic_wings": {
       "name": "Draconic Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_aurora_wings": {
       "name": "Aurora Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_danieldds_chimera_wings": {
       "name": "Danieldd's Chimera Wings",
       "slot": "back",
-      "price": 750,
+      "price": 5000,
       "gemMult": 1
     },
     "gt_super_utility_wings": {
       "name": "Super Utility Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_nightwings": {
       "name": "Nightwings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_raven_wings": {
       "name": "Raven Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_dark_aurora_wings": {
       "name": "Dark Aurora Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_stone_gargoyle_wings": {
       "name": "Stone Gargoyle Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_monarch_butterfly_wings": {
       "name": "Monarch Butterfly Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_snowflake_wings_of_winter": {
       "name": "Snowflake Wings of Winter",
       "slot": "back",
-      "price": 750,
+      "price": 5000,
       "gemMult": 1
     },
     "gt_overolls_wings": {
       "name": "OVEROLL's Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_mothman_wings": {
       "name": "Mothman Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_grow_x_rocket_wings": {
       "name": "Grow X Rocket Wings",
       "slot": "back",
-      "price": 1200,
+      "price": 12000,
       "gemMult": 1
     },
     "gt_robotic_mkiv_wings": {
       "name": "Robotic MK.IV Wings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_legendary_dragon_knights_wings": {
       "name": "Legendary Dragon Knight's Wings",
       "slot": "back",
-      "price": 1200,
+      "price": 12000,
       "gemMult": 1
     },
     "gt_stained_glass_heartwings": {
       "name": "Stained Glass Heartwings",
       "slot": "back",
-      "price": 450,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_condor_wings": {
       "name": "Condor Wings",
       "slot": "back",
-      "price": 500,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_airplane_wings": {
       "name": "Airplane Wings",
       "slot": "back",
-      "price": 500,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_steampunk_wings": {
       "name": "Steampunk Wings",
       "slot": "back",
-      "price": 500,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_reg4shis_archangel_wings": {
       "name": "Reg4shi's Archangel Wings",
       "slot": "back",
-      "price": 500,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_angel_of_mercys_wings": {
       "name": "Angel of Mercy's Wings",
       "slot": "back",
-      "price": 750,
+      "price": 5000,
       "gemMult": 1
     },
     "gt_muninns_unity_wings": {
       "name": "Muninn's Unity Wings",
       "slot": "back",
-      "price": 500,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_valkyries_wings": {
       "name": "Valkyrie's Wings",
       "slot": "back",
-      "price": 500,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_mosquito_kings_wings": {
       "name": "Mosquito King's Wings",
       "slot": "back",
-      "price": 500,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_nightmare_teeny_devil_wings": {
       "name": "Nightmare Teeny Devil Wings",
       "slot": "back",
-      "price": 500,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_frosty_wings": {
       "name": "Frosty Wings",
       "slot": "back",
-      "price": 500,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_pink_teeny_angel_wings": {
       "name": "Pink Teeny Angel Wings",
       "slot": "back",
-      "price": 550,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_shamrock_wings": {
       "name": "Shamrock Wings",
       "slot": "back",
-      "price": 550,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_flamingo_wings": {
       "name": "Flamingo Wings",
       "slot": "back",
-      "price": 550,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_pegasus_wings": {
       "name": "Pegasus Wings",
       "slot": "back",
-      "price": 800,
+      "price": 5000,
       "gemMult": 1
     },
     "gt_zodiac_wings": {
       "name": "Zodiac Wings",
       "slot": "back",
-      "price": 800,
+      "price": 5000,
       "gemMult": 1
     },
     "gt_bling_wings": {
       "name": "Bling Wings",
       "slot": "back",
-      "price": 550,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_aqua_wings": {
       "name": "Aqua Wings",
       "slot": "back",
-      "price": 550,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_neon_wings": {
       "name": "Neon Wings",
       "slot": "back",
-      "price": 550,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_growtopia_fried_wings": {
       "name": "Growtopia Fried Wings",
       "slot": "back",
-      "price": 550,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_party_plume_wings": {
       "name": "Party Plume Wings",
       "slot": "back",
-      "price": 550,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_musical_wings": {
       "name": "Musical Wings",
       "slot": "back",
-      "price": 550,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_ghoulish_wings": {
       "name": "Ghoulish Wings",
       "slot": "back",
-      "price": 550,
+      "price": 2000,
       "gemMult": 1
     },
     "gt_immortal_da_vinci_wings": {
       "name": "Immortal Da Vinci Wings",
       "slot": "back",
-      "price": 1500,
+      "price": 30000,
       "gemMult": 1
     },
     "gt_eclipse_wings": {
       "name": "Eclipse Wings",
       "slot": "back",
-      "price": 1000,
+      "price": 12000,
       "gemMult": 1
     },
     "gt_total_eclipse_wings": {
       "name": "Total Eclipse Wings",
       "slot": "back",
-      "price": 1500,
+      "price": 30000,
       "gemMult": 1
     },
     "gt_heartbreak_wings": {
       "name": "Heartbreak Wings",
       "slot": "back",
-      "price": 950,
+      "price": 12000,
       "gemMult": 1
     },
     "gt_golden_heartbreak_wings": {
       "name": "Golden Heartbreak Wings",
       "slot": "back",
-      "price": 1200,
+      "price": 12000,
       "gemMult": 1
     },
     "gt_royal_bloodmoon_wings": {
       "name": "Royal Bloodmoon Wings",
       "slot": "back",
-      "price": 1250,
+      "price": 12000,
       "gemMult": 1
     },
     "gt_constellation_wings": {
       "name": "Constellation Wings",
       "slot": "back",
-      "price": 1100,
+      "price": 12000,
       "gemMult": 1
     },
     "gt_archangel_wings": {
       "name": "Archangel Wings",
       "slot": "back",
-      "price": 1200,
+      "price": 12000,
       "gemMult": 1
     },
     "messy_espresso_hair": {
       "name": "Dikenli Espresso Saç",
       "slot": "hair",
-      "price": 350,
+      "price": 2000,
       "gemMult": 1
     },
     "imperial_velvet_crown": {
       "name": "Yüksek Kubbeli İmparator Tacı",
       "slot": "head",
-      "price": 1500,
+      "price": 30000,
       "gemMult": 1
     },
     "focused_eyes": {
       "name": "Focused Eyes",
       "slot": "face",
-      "price": 950,
+      "price": 12000,
       "gemMult": 1
     },
     "frost_pulse_boots": {
       "name": "Buzul Işını Botları",
       "slot": "feet",
-      "price": 680,
+      "price": 5000,
       "gemMult": 1
     },
     "rayman_fist": {
       "name": "Rayman's Fist",
       "slot": "hand",
-      "price": 1200,
+      "price": 12000,
       "gemMult": 1.4,
       "breakDmg": 5
     },
     "zeus_bolt": {
       "name": "Zeus' Lightning Bolt",
       "slot": "hand",
-      "price": 1450,
+      "price": 30000,
       "gemMult": 1.35,
       "breakDmg": 5
     },
     "th_winter_wings": {
       "name": "Kar Tanesi Kristal Kanadı",
       "slot": "back",
-      "price": 650,
+      "price": 5000,
       "gemMult": 1
     },
     "th_sakura_wings": {
       "name": "Sakura Yaprak Kanadı",
       "slot": "back",
-      "price": 650,
+      "price": 5000,
       "gemMult": 1
     },
     "th_autumn_wings": {
       "name": "Akçaağaç Yaprak Kanadı",
       "slot": "back",
-      "price": 650,
+      "price": 5000,
       "gemMult": 1
     },
     "th_fireflies_wings": {
       "name": "Ateşböceği Peri Kanadı",
       "slot": "back",
-      "price": 650,
+      "price": 5000,
       "gemMult": 1
     },
     "th_storm_wings": {
       "name": "Şimşek Kristal Kanadı",
       "slot": "back",
-      "price": 650,
+      "price": 5000,
       "gemMult": 1
     },
     "th_desert_wings": {
       "name": "Altın Kum Kanadı",
       "slot": "back",
-      "price": 650,
+      "price": 5000,
       "gemMult": 1
     },
     "th_mushroom_wings": {
       "name": "Spor Perisi Kanadı",
       "slot": "back",
-      "price": 650,
+      "price": 5000,
       "gemMult": 1
     },
     "th_volcano_wings": {
       "name": "Anka Alev Kanadı",
       "slot": "back",
-      "price": 650,
+      "price": 5000,
       "gemMult": 1
     },
     "th_galaxy_wings": {
       "name": "Gökkuşağı Nebula Kanadı",
       "slot": "back",
-      "price": 650,
+      "price": 5000,
       "gemMult": 1
     },
     "th_tropical_wings": {
       "name": "Okyanus Dalga Kanadı",
       "slot": "back",
-      "price": 650,
+      "price": 5000,
       "gemMult": 1
     }
   },
   "SHOP_OFFERS": {
     "sl": {
       "title": "Small Lock (SL)",
-      "price": 50,
+      "price": 100,
       "items": [
         [
           "small_lock",
@@ -9624,7 +9624,7 @@ module.exports = {
     },
     "bl": {
       "title": "Big Lock (BL)",
-      "price": 150,
+      "price": 300,
       "items": [
         [
           "big_lock",
@@ -9634,7 +9634,7 @@ module.exports = {
     },
     "hl": {
       "title": "Huge Lock (HL)",
-      "price": 320,
+      "price": 700,
       "items": [
         [
           "huge_lock",
@@ -9644,7 +9644,7 @@ module.exports = {
     },
     "wl": {
       "title": "World Lock (WL)",
-      "price": 250,
+      "price": 2000,
       "items": [
         [
           "world_lock",
@@ -9652,19 +9652,9 @@ module.exports = {
         ]
       ]
     },
-    "wl5": {
-      "title": "5x World Lock Paketi",
-      "price": 1150,
-      "items": [
-        [
-          "world_lock",
-          5
-        ]
-      ]
-    },
     "dl": {
       "title": "Diamond Lock (DL)",
-      "price": 12000,
+      "price": 200000,
       "items": [
         [
           "diamond_lock",
@@ -9674,7 +9664,7 @@ module.exports = {
     },
     "el": {
       "title": "Emerald Lock (EL)",
-      "price": 25000,
+      "price": 10000,
       "items": [
         [
           "emerald_lock",
@@ -9682,19 +9672,9 @@ module.exports = {
         ]
       ]
     },
-    "gl": {
-      "title": "Gem Lock (GL)",
-      "price": 1200000,
-      "items": [
-        [
-          "gem_lock",
-          1
-        ]
-      ]
-    },
     "wood_gate_shop": {
       "title": "Güvenlik Kapısı 🚪",
-      "price": 120,
+      "price": 400,
       "items": [
         [
           "wood_gate",
@@ -9704,447 +9684,447 @@ module.exports = {
     },
     "obsidian_phoenix": {
       "title": "Obsidian Ember Phoenix",
-      "price": 1100,
+      "price": 12000,
       "clothId": "obsidian_phoenix"
     },
     "davinci_wings": {
       "title": "Da Vinci Wings",
-      "price": 1200,
+      "price": 12000,
       "clothId": "davinci_wings"
     },
     "nightmare_devil_wings": {
       "title": "Nightmare Devil Wings",
-      "price": 980,
+      "price": 12000,
       "clothId": "nightmare_devil_wings"
     },
     "ripper_wings": {
       "title": "Ripper Wings",
-      "price": 720,
+      "price": 5000,
       "clothId": "ripper_wings"
     },
     "gt_fairy_wings": {
       "title": "Fairy Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_fairy_wings"
     },
     "gt_crimson_eagle_wings": {
       "title": "Crimson Eagle Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_crimson_eagle_wings"
     },
     "gt_play_wings": {
       "title": "Play Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_play_wings"
     },
     "gt_devil_wings": {
       "title": "Devil Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_devil_wings"
     },
     "gt_bubble_wings": {
       "title": "Bubble Wings",
-      "price": 750,
+      "price": 5000,
       "clothId": "gt_bubble_wings"
     },
     "gt_parrot_wings": {
       "title": "Parrot Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_parrot_wings"
     },
     "gt_legendary_wings": {
       "title": "Legendary Wings",
-      "price": 1200,
+      "price": 12000,
       "clothId": "gt_legendary_wings"
     },
     "gt_autumn_wings": {
       "title": "Autumn Wings",
-      "price": 750,
+      "price": 5000,
       "clothId": "gt_autumn_wings"
     },
     "gt_blazing_electro_wings": {
       "title": "Blazing Electro Wings",
-      "price": 750,
+      "price": 5000,
       "clothId": "gt_blazing_electro_wings"
     },
     "gt_diamond_wings": {
       "title": "Diamond Wings",
-      "price": 750,
+      "price": 5000,
       "clothId": "gt_diamond_wings"
     },
     "gt_red_crystal_wings": {
       "title": "Red Crystal Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_red_crystal_wings"
     },
     "gt_blue_crystal_wings": {
       "title": "Blue Crystal Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_blue_crystal_wings"
     },
     "gt_green_crystal_wings": {
       "title": "Green Crystal Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_green_crystal_wings"
     },
     "gt_purple_crystal_wings": {
       "title": "Purple Crystal Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_purple_crystal_wings"
     },
     "gt_golden_crystal_wings": {
       "title": "Golden Crystal Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_golden_crystal_wings"
     },
     "gt_aqua_crystal_wings": {
       "title": "Aqua Crystal Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_aqua_crystal_wings"
     },
     "gt_teeny_angel_wings": {
       "title": "Teeny Angel Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_teeny_angel_wings"
     },
     "gt_teeny_golden_wings": {
       "title": "Teeny Golden Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_teeny_golden_wings"
     },
     "gt_teeny_devil_wings": {
       "title": "Teeny Devil Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_teeny_devil_wings"
     },
     "gt_saturday_wings": {
       "title": "Saturday Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_saturday_wings"
     },
     "gt_golden_razor_wings": {
       "title": "Golden Razor Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_golden_razor_wings"
     },
     "gt_inside_out_devil_wings": {
       "title": "Inside-Out Devil Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_inside_out_devil_wings"
     },
     "gt_draconic_wings": {
       "title": "Draconic Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_draconic_wings"
     },
     "gt_aurora_wings": {
       "title": "Aurora Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_aurora_wings"
     },
     "gt_danieldds_chimera_wings": {
       "title": "Danieldd's Chimera Wings",
-      "price": 750,
+      "price": 5000,
       "clothId": "gt_danieldds_chimera_wings"
     },
     "gt_super_utility_wings": {
       "title": "Super Utility Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_super_utility_wings"
     },
     "gt_nightwings": {
       "title": "Nightwings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_nightwings"
     },
     "gt_raven_wings": {
       "title": "Raven Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_raven_wings"
     },
     "gt_dark_aurora_wings": {
       "title": "Dark Aurora Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_dark_aurora_wings"
     },
     "gt_stone_gargoyle_wings": {
       "title": "Stone Gargoyle Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_stone_gargoyle_wings"
     },
     "gt_monarch_butterfly_wings": {
       "title": "Monarch Butterfly Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_monarch_butterfly_wings"
     },
     "gt_snowflake_wings_of_winter": {
       "title": "Snowflake Wings of Winter",
-      "price": 750,
+      "price": 5000,
       "clothId": "gt_snowflake_wings_of_winter"
     },
     "gt_overolls_wings": {
       "title": "OVEROLL's Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_overolls_wings"
     },
     "gt_mothman_wings": {
       "title": "Mothman Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_mothman_wings"
     },
     "gt_grow_x_rocket_wings": {
       "title": "Grow X Rocket Wings",
-      "price": 1200,
+      "price": 12000,
       "clothId": "gt_grow_x_rocket_wings"
     },
     "gt_robotic_mkiv_wings": {
       "title": "Robotic MK.IV Wings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_robotic_mkiv_wings"
     },
     "gt_legendary_dragon_knights_wings": {
       "title": "Legendary Dragon Knight's Wings",
-      "price": 1200,
+      "price": 12000,
       "clothId": "gt_legendary_dragon_knights_wings"
     },
     "gt_stained_glass_heartwings": {
       "title": "Stained Glass Heartwings",
-      "price": 450,
+      "price": 2000,
       "clothId": "gt_stained_glass_heartwings"
     },
     "gt_condor_wings": {
       "title": "Condor Wings",
-      "price": 500,
+      "price": 2000,
       "clothId": "gt_condor_wings"
     },
     "gt_airplane_wings": {
       "title": "Airplane Wings",
-      "price": 500,
+      "price": 2000,
       "clothId": "gt_airplane_wings"
     },
     "gt_steampunk_wings": {
       "title": "Steampunk Wings",
-      "price": 500,
+      "price": 2000,
       "clothId": "gt_steampunk_wings"
     },
     "gt_reg4shis_archangel_wings": {
       "title": "Reg4shi's Archangel Wings",
-      "price": 500,
+      "price": 2000,
       "clothId": "gt_reg4shis_archangel_wings"
     },
     "gt_angel_of_mercys_wings": {
       "title": "Angel of Mercy's Wings",
-      "price": 750,
+      "price": 5000,
       "clothId": "gt_angel_of_mercys_wings"
     },
     "gt_muninns_unity_wings": {
       "title": "Muninn's Unity Wings",
-      "price": 500,
+      "price": 2000,
       "clothId": "gt_muninns_unity_wings"
     },
     "gt_valkyries_wings": {
       "title": "Valkyrie's Wings",
-      "price": 500,
+      "price": 2000,
       "clothId": "gt_valkyries_wings"
     },
     "gt_mosquito_kings_wings": {
       "title": "Mosquito King's Wings",
-      "price": 500,
+      "price": 2000,
       "clothId": "gt_mosquito_kings_wings"
     },
     "gt_nightmare_teeny_devil_wings": {
       "title": "Nightmare Teeny Devil Wings",
-      "price": 500,
+      "price": 2000,
       "clothId": "gt_nightmare_teeny_devil_wings"
     },
     "gt_frosty_wings": {
       "title": "Frosty Wings",
-      "price": 500,
+      "price": 2000,
       "clothId": "gt_frosty_wings"
     },
     "gt_pink_teeny_angel_wings": {
       "title": "Pink Teeny Angel Wings",
-      "price": 550,
+      "price": 2000,
       "clothId": "gt_pink_teeny_angel_wings"
     },
     "gt_shamrock_wings": {
       "title": "Shamrock Wings",
-      "price": 550,
+      "price": 2000,
       "clothId": "gt_shamrock_wings"
     },
     "gt_flamingo_wings": {
       "title": "Flamingo Wings",
-      "price": 550,
+      "price": 2000,
       "clothId": "gt_flamingo_wings"
     },
     "gt_pegasus_wings": {
       "title": "Pegasus Wings",
-      "price": 800,
+      "price": 5000,
       "clothId": "gt_pegasus_wings"
     },
     "gt_zodiac_wings": {
       "title": "Zodiac Wings",
-      "price": 800,
+      "price": 5000,
       "clothId": "gt_zodiac_wings"
     },
     "gt_bling_wings": {
       "title": "Bling Wings",
-      "price": 550,
+      "price": 2000,
       "clothId": "gt_bling_wings"
     },
     "gt_aqua_wings": {
       "title": "Aqua Wings",
-      "price": 550,
+      "price": 2000,
       "clothId": "gt_aqua_wings"
     },
     "gt_neon_wings": {
       "title": "Neon Wings",
-      "price": 550,
+      "price": 2000,
       "clothId": "gt_neon_wings"
     },
     "gt_growtopia_fried_wings": {
       "title": "Growtopia Fried Wings",
-      "price": 550,
+      "price": 2000,
       "clothId": "gt_growtopia_fried_wings"
     },
     "gt_party_plume_wings": {
       "title": "Party Plume Wings",
-      "price": 550,
+      "price": 2000,
       "clothId": "gt_party_plume_wings"
     },
     "gt_musical_wings": {
       "title": "Musical Wings",
-      "price": 550,
+      "price": 2000,
       "clothId": "gt_musical_wings"
     },
     "gt_ghoulish_wings": {
       "title": "Ghoulish Wings",
-      "price": 550,
+      "price": 2000,
       "clothId": "gt_ghoulish_wings"
     },
     "gt_immortal_da_vinci_wings": {
       "title": "Immortal Da Vinci Wings",
-      "price": 1500,
+      "price": 30000,
       "clothId": "gt_immortal_da_vinci_wings"
     },
     "gt_eclipse_wings": {
       "title": "Eclipse Wings",
-      "price": 1000,
+      "price": 12000,
       "clothId": "gt_eclipse_wings"
     },
     "gt_total_eclipse_wings": {
       "title": "Total Eclipse Wings",
-      "price": 1500,
+      "price": 30000,
       "clothId": "gt_total_eclipse_wings"
     },
     "gt_heartbreak_wings": {
       "title": "Heartbreak Wings",
-      "price": 950,
+      "price": 12000,
       "clothId": "gt_heartbreak_wings"
     },
     "gt_golden_heartbreak_wings": {
       "title": "Golden Heartbreak Wings",
-      "price": 1200,
+      "price": 12000,
       "clothId": "gt_golden_heartbreak_wings"
     },
     "gt_royal_bloodmoon_wings": {
       "title": "Royal Bloodmoon Wings",
-      "price": 1250,
+      "price": 12000,
       "clothId": "gt_royal_bloodmoon_wings"
     },
     "gt_constellation_wings": {
       "title": "Constellation Wings",
-      "price": 1100,
+      "price": 12000,
       "clothId": "gt_constellation_wings"
     },
     "gt_archangel_wings": {
       "title": "Archangel Wings",
-      "price": 1200,
+      "price": 12000,
       "clothId": "gt_archangel_wings"
     },
     "th_winter_wings": {
       "title": "Kar Tanesi Kristal Kanadı",
-      "price": 650,
+      "price": 5000,
       "clothId": "th_winter_wings"
     },
     "th_sakura_wings": {
       "title": "Sakura Yaprak Kanadı",
-      "price": 650,
+      "price": 5000,
       "clothId": "th_sakura_wings"
     },
     "th_autumn_wings": {
       "title": "Akçaağaç Yaprak Kanadı",
-      "price": 650,
+      "price": 5000,
       "clothId": "th_autumn_wings"
     },
     "th_fireflies_wings": {
       "title": "Ateşböceği Peri Kanadı",
-      "price": 650,
+      "price": 5000,
       "clothId": "th_fireflies_wings"
     },
     "th_storm_wings": {
       "title": "Şimşek Kristal Kanadı",
-      "price": 650,
+      "price": 5000,
       "clothId": "th_storm_wings"
     },
     "th_desert_wings": {
       "title": "Altın Kum Kanadı",
-      "price": 650,
+      "price": 5000,
       "clothId": "th_desert_wings"
     },
     "th_mushroom_wings": {
       "title": "Spor Perisi Kanadı",
-      "price": 650,
+      "price": 5000,
       "clothId": "th_mushroom_wings"
     },
     "th_volcano_wings": {
       "title": "Anka Alev Kanadı",
-      "price": 650,
+      "price": 5000,
       "clothId": "th_volcano_wings"
     },
     "th_galaxy_wings": {
       "title": "Gökkuşağı Nebula Kanadı",
-      "price": 650,
+      "price": 5000,
       "clothId": "th_galaxy_wings"
     },
     "th_tropical_wings": {
       "title": "Okyanus Dalga Kanadı",
-      "price": 650,
+      "price": 5000,
       "clothId": "th_tropical_wings"
     },
     "messy_espresso_hair": {
       "title": "Dikenli Espresso Saç",
-      "price": 350,
+      "price": 2000,
       "clothId": "messy_espresso_hair"
     },
     "imperial_velvet_crown": {
       "title": "Yüksek Kubbeli İmparator Tacı",
-      "price": 1500,
+      "price": 30000,
       "clothId": "imperial_velvet_crown"
     },
     "focused_eyes": {
       "title": "Focused Eyes",
-      "price": 950,
+      "price": 12000,
       "clothId": "focused_eyes"
     },
     "frost_pulse_boots": {
       "title": "Buzul Işını Botları",
-      "price": 680,
+      "price": 5000,
       "clothId": "frost_pulse_boots"
     },
     "rayman_fist": {
       "title": "Rayman's Fist",
-      "price": 1200,
+      "price": 12000,
       "clothId": "rayman_fist"
     },
     "zeus_bolt": {
       "title": "Zeus' Lightning Bolt",
-      "price": 1450,
+      "price": 30000,
       "clothId": "zeus_bolt"
     },
     "wm_fireflies": {
       "title": "Hava Makinesi: Gece Ateşböcekleri ✨",
-      "price": 250,
+      "price": 3000,
       "items": [
         [
           "wm_fireflies",
@@ -10154,7 +10134,7 @@ module.exports = {
     },
     "wm_autumn": {
       "title": "Hava Makinesi: Sonbahar Esintisi 🍂",
-      "price": 250,
+      "price": 3000,
       "items": [
         [
           "wm_autumn",
@@ -10164,7 +10144,7 @@ module.exports = {
     },
     "wm_winter_crystal": {
       "title": "Hava Makinesi: Kış Kristali ❄️",
-      "price": 260,
+      "price": 3000,
       "items": [
         [
           "wm_winter_crystal",
@@ -10174,7 +10154,7 @@ module.exports = {
     },
     "wm_sakura": {
       "title": "Hava Makinesi: Altın Sakura 🌸",
-      "price": 270,
+      "price": 3000,
       "items": [
         [
           "wm_sakura",
@@ -10184,7 +10164,7 @@ module.exports = {
     },
     "wm_storm_mountains": {
       "title": "Hava Makinesi: Şimşekli Çam Dağları ⛈️",
-      "price": 280,
+      "price": 3000,
       "items": [
         [
           "wm_storm_mountains",
@@ -10194,7 +10174,7 @@ module.exports = {
     },
     "wm_storm_temple": {
       "title": "Hava Makinesi: Yağmur Ormanı Tapınağı ⛈️",
-      "price": 280,
+      "price": 3000,
       "items": [
         [
           "wm_storm_temple",
@@ -10204,7 +10184,7 @@ module.exports = {
     },
     "wm_desert_floating": {
       "title": "Hava Makinesi: Yüzen Çöl Vahası 🏜️",
-      "price": 280,
+      "price": 3000,
       "items": [
         [
           "wm_desert_floating",
@@ -10214,7 +10194,7 @@ module.exports = {
     },
     "wm_desert_night": {
       "title": "Hava Makinesi: Yıldızlı Çöl Gecesi 🏜️",
-      "price": 280,
+      "price": 3000,
       "items": [
         [
           "wm_desert_night",
@@ -10224,7 +10204,7 @@ module.exports = {
     },
     "wm_mushroom_twi": {
       "title": "Hava Makinesi: Alacakaranlık Mantar Adaları 🍄",
-      "price": 290,
+      "price": 3000,
       "items": [
         [
           "wm_mushroom_twi",
@@ -10234,7 +10214,7 @@ module.exports = {
     },
     "wm_mushroom_cave": {
       "title": "Hava Makinesi: Işıltılı Mantar Mağarası 🍄",
-      "price": 290,
+      "price": 3000,
       "items": [
         [
           "wm_mushroom_cave",
@@ -10244,7 +10224,7 @@ module.exports = {
     },
     "wm_volcano_castle": {
       "title": "Hava Makinesi: Kızıl Volkan Kalesi 🌋",
-      "price": 300,
+      "price": 3000,
       "items": [
         [
           "wm_volcano_castle",
@@ -10254,7 +10234,7 @@ module.exports = {
     },
     "wm_galaxy_trees": {
       "title": "Hava Makinesi: Kristal Galaksi Adaları 🌌",
-      "price": 310,
+      "price": 3000,
       "items": [
         [
           "wm_galaxy_trees",
@@ -10264,7 +10244,7 @@ module.exports = {
     },
     "wm_galaxy_planets": {
       "title": "Hava Makinesi: Çift Gezegenli Adalar 🌌",
-      "price": 310,
+      "price": 3000,
       "items": [
         [
           "wm_galaxy_planets",
@@ -10274,7 +10254,7 @@ module.exports = {
     },
     "wm_galaxy_ocean": {
       "title": "Hava Makinesi: Yıldız Aynası Okyanusu 🌌",
-      "price": 310,
+      "price": 3000,
       "items": [
         [
           "wm_galaxy_ocean",
@@ -10284,7 +10264,7 @@ module.exports = {
     },
     "wm_tropical_bio": {
       "title": "Hava Makinesi: Parlayan Gece Sahili 🌊",
-      "price": 300,
+      "price": 3000,
       "items": [
         [
           "wm_tropical_bio",
@@ -10294,7 +10274,7 @@ module.exports = {
     },
     "pack_winter": {
       "title": "❄️ Kış Kristali Yapı Paketi",
-      "price": 350,
+      "price": 1500,
       "items": [
         [
           "th_winter_b1",
@@ -10332,7 +10312,7 @@ module.exports = {
     },
     "pack_sakura": {
       "title": "🌸 Altın Sakura Yapı Paketi",
-      "price": 350,
+      "price": 1500,
       "items": [
         [
           "th_sakura_b1",
@@ -10370,7 +10350,7 @@ module.exports = {
     },
     "pack_autumn": {
       "title": "🍂 Sonbahar Esintisi Yapı Paketi",
-      "price": 350,
+      "price": 1500,
       "items": [
         [
           "th_autumn_b1",
@@ -10408,7 +10388,7 @@ module.exports = {
     },
     "pack_fireflies": {
       "title": "✨ Gece Ateşböcekleri Yapı Paketi",
-      "price": 350,
+      "price": 1500,
       "items": [
         [
           "th_fireflies_b1",
@@ -10446,7 +10426,7 @@ module.exports = {
     },
     "pack_storm": {
       "title": "⛈️ Zümrüt Muson Fırtınası Yapı Paketi",
-      "price": 350,
+      "price": 1500,
       "items": [
         [
           "th_storm_b1",
@@ -10484,7 +10464,7 @@ module.exports = {
     },
     "pack_desert": {
       "title": "🏜️ Altın Çöl Vahası Yapı Paketi",
-      "price": 350,
+      "price": 1500,
       "items": [
         [
           "th_desert_b1",
@@ -10522,7 +10502,7 @@ module.exports = {
     },
     "pack_mushroom": {
       "title": "🍄 Büyülü Mantar Ormanı Yapı Paketi",
-      "price": 350,
+      "price": 1500,
       "items": [
         [
           "th_mushroom_b1",
@@ -10560,7 +10540,7 @@ module.exports = {
     },
     "pack_volcano": {
       "title": "🌋 Korlu Volkan Vadisi Yapı Paketi",
-      "price": 350,
+      "price": 1500,
       "items": [
         [
           "th_volcano_b1",
@@ -10598,7 +10578,7 @@ module.exports = {
     },
     "pack_galaxy": {
       "title": "🌌 Yıldız Denizi & Galaksi Yapı Paketi",
-      "price": 350,
+      "price": 1500,
       "items": [
         [
           "th_galaxy_b1",
@@ -10636,7 +10616,7 @@ module.exports = {
     },
     "pack_tropical": {
       "title": "🌊 Tropikal Gece Sahili Yapı Paketi",
-      "price": 350,
+      "price": 1500,
       "items": [
         [
           "th_tropical_b1",
@@ -10674,7 +10654,7 @@ module.exports = {
     },
     "spray3": {
       "title": "Büyüme İksiri (x5)",
-      "price": 60,
+      "price": 250,
       "items": [
         [
           "spray",
@@ -10684,7 +10664,7 @@ module.exports = {
     },
     "p_starter": {
       "title": "Başlangıç Farm Paketi",
-      "price": 90,
+      "price": 300,
       "items": [
         [
           "sugar_cane_seed",
@@ -10702,7 +10682,7 @@ module.exports = {
     },
     "p_pepper": {
       "title": "Pepper & Pinball Paketi",
-      "price": 180,
+      "price": 600,
       "items": [
         [
           "pepper_seed",
@@ -10716,7 +10696,7 @@ module.exports = {
     },
     "p_lgrid": {
       "title": "Laser Grid Farm Paketi",
-      "price": 300,
+      "price": 1000,
       "items": [
         [
           "laser_grid_seed",
@@ -10726,7 +10706,7 @@ module.exports = {
     },
     "p_chand": {
       "title": "Chandelier & Sorcerer Paketi",
-      "price": 520,
+      "price": 1800,
       "items": [
         [
           "chandelier_seed",
@@ -10740,7 +10720,7 @@ module.exports = {
     },
     "ut_block": {
       "title": "Unstable Tesseract 🔮",
-      "price": 1500,
+      "price": 6000,
       "items": [
         [
           "unstable_tesseract",
@@ -10750,7 +10730,7 @@ module.exports = {
     },
     "magplant_block": {
       "title": "MAGPLANT 5000 🧲",
-      "price": 2200,
+      "price": 8000,
       "items": [
         [
           "magplant",
@@ -10760,7 +10740,7 @@ module.exports = {
     },
     "p_plat": {
       "title": "Farm Kurulum Paketi",
-      "price": 110,
+      "price": 400,
       "items": [
         [
           "platform",

@@ -55,28 +55,31 @@ test('yeni hesap sandığa koyamaz', async () => {
   } finally { await s.stop(); }
 });
 
-test('kilitli hesabın koyduğu hava makinesi, başkası kırınca sahibine döner', async () => {
+test('kilitli hesabın koyduğu mağaza eşyası, başkası kırınca sahibine döner', async () => {
+  const GATE = CATALOG.ITEMS_META.wood_gate; // mağazadan alınan blok (400 gem)
   const s = await startServer();
   try {
     const a = await connect(s.port);
     await a.register('yerlestiren');
     const wa = await a.join('TL3');
-    a.send({ type: 'shop_buy', offerId: 'wm_fireflies' });
+    a.send({ type: 'shop_buy', offerId: 'wood_gate_shop' });
     await a.waitFor('shop_buy_ok');
     const spot = findAirNearSpawn(wa.world);
-    a.send({ type: 'tile_update', layer: 'fg', tx: spot.tx, ty: spot.ty, tileId: WM.tile });
+    a.send({ type: 'tile_update', layer: 'fg', tx: spot.tx, ty: spot.ty, tileId: GATE.tile });
 
     const b = await connect(s.port);
     const bOk = await b.register('kirici2');
-    assert.equal(bOk.profile.inventory.wm_fireflies || 0, 0);
+    assert.equal(bOk.profile.inventory.wood_gate || 0, 0);
     const wb = await b.join('TL3');
-    assert.equal(wb.world.fg[spot.ty][spot.tx], WM.tile);
-    await punchAndBreak(b, spot.tx, spot.ty, WM.hp);
-    const sync = await a.waitFor('profile_sync', (m) => (m.profile.inventory.wm_fireflies || 0) === 1);
-    assert.equal(sync.profile.inventory.wm_fireflies, 1);
-    await sleep(200);
+    assert.equal(wb.world.fg[spot.ty][spot.tx], GATE.tile);
+    await punchAndBreak(b, spot.tx, spot.ty, GATE.hp);
+    const sync = await a.waitFor('profile_sync', (m) => (m.profile.inventory.wood_gate || 0) === 1);
+    assert.equal(sync.profile.inventory.wood_gate, 1);
+    await sleep(300);
+    const drops = b.inbox.filter((m) => m.type === 'drop_spawned' && m.drop.itemId === 'wood_gate');
+    assert.equal(drops.length, 0, 'kırana drop düşmemeli');
     const bSyncs = b.inbox.filter((m) => m.profile && m.profile.inventory);
-    assert.equal(bSyncs.some((m) => (m.profile.inventory.wm_fireflies || 0) > 0), false);
+    assert.equal(bSyncs.some((m) => (m.profile.inventory.wood_gate || 0) > 0), false);
   } finally { await s.stop(); }
 });
 

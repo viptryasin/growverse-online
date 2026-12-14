@@ -3533,6 +3533,24 @@
         { id: 'farm', label: '🌱 Farm Paketleri' }
       ];
 
+      // Çevrimiçiyken fiyatlar sunucudan gelir; sunucunun satmadığı teklifler gösterilmez.
+      function applyServerPrices(shop, clothPrices) {
+        if (shop && typeof shop === 'object') state.serverShop = shop;
+        if (clothPrices && typeof clothPrices === 'object') {
+          for (const [id, price] of Object.entries(clothPrices)) {
+            if (CLOTHING[id] && Number.isFinite(price)) CLOTHING[id].price = price;
+          }
+        }
+      }
+
+      function withServerPrice(offer) {
+        if (!NET.connected || !state.serverShop) return true;
+        if (offer.clothId) return true; // kıyafet fiyatları CLOTHING tablosunda güncellendi
+        if (!(offer.id in state.serverShop)) return false;
+        offer.price = state.serverShop[offer.id];
+        return true;
+      }
+
       function getShopItems(tabId) {
         if (tabId === 'locks') {
           return [
@@ -6679,7 +6697,7 @@
           tabs.appendChild(b);
         });
 
-        getShopItems(state.shopTab).forEach((offer) => {
+        getShopItems(state.shopTab).filter(withServerPrice).forEach((offer) => {
           const owned = offer.clothId && state.ownedClothes.includes(offer.clothId);
           const card = document.createElement('div');
           card.className = 'shop-item';
@@ -11328,6 +11346,7 @@
             lobbyData.popularWorlds = Array.isArray(msg.popularWorlds) ? msg.popularWorlds : [];
             renderWorldLobby();
           } else if (msg.type === 'auth_ok') {
+            applyServerPrices(msg.shop, msg.clothPrices);
             NET.authed = true;
             state.player.name = msg.username;
             if (msg.uid) {
