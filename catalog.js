@@ -10110,4 +10110,19 @@ module.exports = {
     "black_block_seed|torch_seed": "sorcerer",
     "aqua_block_seed|gold_block_seed": "diamond_block"
   }
+
+  ,
+  "ECONOMY": {
+    "WL_PRICE": 2000,
+    "START_GEMS": 2000,
+    "GEM_CAP_TIERS": [[2000, 1], [5000, 0.25], [Infinity, 0.05]],
+    "TRADE_MIN_AGE_MS": 259200000,
+    "TRADE_MIN_ACTIVE_SEC": 36000,
+    "ACTIVE_WINDOW_MS": 60000,
+    "IP_REG_LIMIT_PER_DAY": 3,
+    "HIT_MIN_INTERVAL_MS": 180,
+    "MAX_ACTIONS_PER_SEC": 12,
+    "SNAPSHOT_MS": 1000,
+    "BACKUP_MS": 30000
+  }
 };
