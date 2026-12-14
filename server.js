@@ -14,6 +14,48 @@ const CLOCK_OFFSET_MS = Number(process.env.GROWVERSE_TEST_CLOCK_OFFSET_MS) || 0;
 const now = () => Date.now() + CLOCK_OFFSET_MS;
 const { makeBackup } = require('./lib/backup');
 const { HitTracker, RateLimiter } = require('./lib/actionGuard');
+const { recordActivity, isTradeUnlocked, tradeLockStatus, describeRemaining, IpRegLimiter } = require('./lib/tradeLock');
+
+const ipRegLimiter = new IpRegLimiter({ perDay: CATALOG.ECONOMY.IP_REG_LIMIT_PER_DAY });
+
+// Hesabın ticaret hakkı var mı? (Adminler muaf.) Hak ilk kez açılırsa kalıcı olarak kaydedilir.
+function hasTradeRights(acc) {
+  if (!acc) return false;
+  const had = Boolean(acc.tradeUnlockedAt);
+  const ok = isTradeUnlocked(acc, now(), isAdminAccount(acc.username));
+  if (ok && !had && acc.tradeUnlockedAt) markAccountDirty(acc);
+  return ok;
+}
+
+function tradeDeniedMessage(acc, action) {
+  return `🔒 Ticaret hakkın henüz açılmadı. ${action} için ${describeRemaining(tradeLockStatus(acc, now()))}.`;
+}
+
+// İstemcinin hesabını önbellekten verir (hareket gibi sık mesajlarda tüm hesapları taramamak için).
+function accountOf(client) {
+  if (!client || !client.uid) return null;
+  if (client._acc && client._acc.uid === client.uid) return client._acc;
+  client._acc = findAccountByUid(client.uid);
+  return client._acc;
+}
+
+function noteActivity(acc) {
+  if (!acc) return;
+  recordActivity(acc, now());
+  markAccountDirty(acc);
+}
+
+// Değer taşıyan (ticaret kilidinin koruduğu) yerleştirilebilir eşya mı?
+function isGuardedPlaceable(meta) {
+  return Boolean(meta && (meta.type === 'lock' || meta.type === 'weather' || isLedgerItem(meta.id)));
+}
+
+function findOnlineClientByUid(uid) {
+  for (const c of clients.values()) {
+    if (c && !c.closed && c.authed && c.uid === uid) return c;
+  }
+  return null;
+}
 
 const hitTracker = new HitTracker({ minIntervalMs: CATALOG.ECONOMY.HIT_MIN_INTERVAL_MS });
 const actionLimiter = new RateLimiter({ perSec: CATALOG.ECONOMY.MAX_ACTIONS_PER_SEC });
@@ -270,6 +312,9 @@ function ensureProfile(acc) {
   }
   const p = acc.profile;
   if (typeof p.gems !== 'number' || !Number.isFinite(p.gems) || p.gems < 0) p.gems = 0;
+  p.trade = hasTradeRights(acc)
+    ? { unlocked: true, ageLeftMs: 0, activeLeftSec: 0 }
+    : tradeLockStatus(acc, now());
   if (!p.inventory || typeof p.inventory !== 'object') p.inventory = { fist: 1, wrench: 1 };
   p.inventory.fist = 1;
   p.inventory.wrench = 1;
@@ -480,6 +525,7 @@ function sanitizeLoadedWorld(k, w) {
   if (!Array.isArray(w.lockAdmins)) w.lockAdmins = [];
   if (!w.signs || typeof w.signs !== 'object' || Array.isArray(w.signs)) w.signs = {};
   if (!w.trees || typeof w.trees !== 'object' || Array.isArray(w.trees)) w.trees = {};
+  if (!w.placedBy || typeof w.placedBy !== 'object' || Array.isArray(w.placedBy)) w.placedBy = {};
   if (!w.gates || typeof w.gates !== 'object' || Array.isArray(w.gates)) w.gates = {};
   if (!w.chests || typeof w.chests !== 'object' || Array.isArray(w.chests)) w.chests = {};
   else {
@@ -1322,6 +1368,10 @@ async function handleMessage(client, msg) {
       sendTo(client, { type: 'auth_error', message: 'Çok fazla deneme yaptın! Lütfen 30 saniye bekleyip tekrar dene.' });
       return;
     }
+    if (!ipRegLimiter.allow(client.ip, now())) {
+      sendTo(client, { type: 'auth_error', message: 'Bu bağlantıdan bugün çok fazla hesap açıldı. Yarın tekrar dene.' });
+      return;
+    }
     const uname = normalizeUsername(msg.username);
     const pw = String(msg.password || '');
     if (!isValidUsername(uname)) {
@@ -1353,7 +1403,8 @@ async function handleMessage(client, msg) {
       passwordHash: pwHash,
       uid,
       profile: createDefaultProfile(),
-      createdAt: Date.now()
+      createdAt: now(),
+      regIp: client.ip
     };
     if (client.worldName) {
       broadcastToWorld(client.worldName, { type: 'player_left', playerId: client.id }, client.id);
@@ -1626,8 +1677,11 @@ async function handleMessage(client, msg) {
 
   if (msg.type === 'move') {
     if (!client.authed || !client.worldName) return;
+    const prevX = client.x;
+    const prevY = client.y;
     if (Number.isFinite(msg.x)) client.x = Math.max(0, Math.min(WORLD_W * 32, msg.x));
     if (Number.isFinite(msg.y)) client.y = Math.max(0, Math.min(WORLD_H * 32, msg.y));
+    if (client.x !== prevX || client.y !== prevY) noteActivity(accountOf(client));
     if (msg.facing === 1 || msg.facing === -1) client.facing = msg.facing;
     if (typeof msg.onGround === 'boolean') client.onGround = msg.onGround;
     if (Number.isFinite(msg.punchAnim)) client.punchAnim = Math.max(0, Math.min(1, msg.punchAnim));
@@ -1821,8 +1875,9 @@ async function handleMessage(client, msg) {
     if (tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return;
     const layer = msg.layer === 'bg' ? 'bg' : (msg.layer === 'tree' ? 'tree' : 'fg');
     if (!isWithinTileReach(client, tx, ty, 240)) return;
-    const accHit = findAccountByUid(client.uid);
+    const accHit = accountOf(client);
     if (!accHit) return;
+    noteActivity(accHit);
     hitTracker.hit(client.uid, hitKey(client.worldName, layer, tx, ty), Date.now(), getBreakDmg(ensureProfile(accHit)));
     return;
   }
@@ -1830,6 +1885,7 @@ async function handleMessage(client, msg) {
   if (msg.type === 'tile_update') {
     if (!client.authed || !client.worldName) return;
     if (!client.uid || !actionLimiter.allow(client.uid, Date.now())) return;
+    noteActivity(accountOf(client));
     const w = getOrCreateWorld(client.worldName);
     const tx = msg.tx | 0;
     const ty = msg.ty | 0;
@@ -1869,6 +1925,21 @@ async function handleMessage(client, msg) {
     if (isBreaking && !hitTracker.consume(client.uid, hitKey(client.worldName, layer, tx, ty), getTileHp(layer, curLayerTile))) {
       sendTileRollback(client, w, layer, tx, ty, accTile);
       return;
+    }
+
+    // Ticaret hakkı olmayan bir hesabın yerleştirdiği değerli eşya, kırılınca kırana değil yerleştirene döner.
+    const placedKey = `${tx},${ty}`;
+    let returnTo = null;
+    if (isBreaking && layer === 'fg' && w.placedBy && w.placedBy[placedKey]) {
+      const ownerAcc = findAccountByUid(w.placedBy[placedKey]);
+      const ownerMeta = CATALOG.TILE_TO_ITEM[curLayerTile];
+      if (ownerAcc && ownerMeta && !hasTradeRights(ownerAcc)) {
+        if ((ensureProfile(ownerAcc).inventory[ownerMeta.id] || 0) >= MAX_ITEM_STACK) {
+          sendTileRollback(client, w, layer, tx, ty, accTile);
+          return;
+        }
+        returnTo = { acc: ownerAcc, meta: ownerMeta };
+      }
     }
 
     // Disallow overwriting an existing non-air foreground tile directly (prevents lock/block corruption); wallpapers (bg) may replace existing bg
@@ -1914,6 +1985,10 @@ async function handleMessage(client, msg) {
         return;
       }
       addProfileInv(accTile, placeMeta.id, -1);
+      if (layer === 'fg' && isGuardedPlaceable(placeMeta) && !hasTradeRights(accTile)) {
+        if (!w.placedBy || typeof w.placedBy !== 'object') w.placedBy = {};
+        w.placedBy[`${tx},${ty}`] = client.uid;
+      }
     }
 
     // Server-authoritative Lock state transitions
@@ -1950,7 +2025,14 @@ async function handleMessage(client, msg) {
       w.fg[ty][tx] = nextTileId;
     }
 
-    if (accTile && isBreaking) {
+    if (isBreaking && layer === 'fg' && w.placedBy && w.placedBy[placedKey]) delete w.placedBy[placedKey];
+
+    if (returnTo) {
+      addProfileInv(returnTo.acc, returnTo.meta.id, 1, 'placed_return', client.worldName);
+      const ownerClient = findOnlineClientByUid(returnTo.acc.uid);
+      if (ownerClient) sendProfileSync(ownerClient, returnTo.acc);
+      if (accTile) sendProfileSync(client, accTile);
+    } else if (accTile && isBreaking) {
       const brokenMeta = CATALOG.TILE_TO_ITEM[curLayerTile];
       const profTile = ensureProfile(accTile);
       if (brokenMeta) {
@@ -2074,6 +2156,7 @@ async function handleMessage(client, msg) {
     if (!client.authed || !client.worldName) return;
     if (!client.uid || !actionLimiter.allow(client.uid, Date.now())) return;
     const accTree = findAccountByUid(client.uid);
+    noteActivity(accTree);
     if (!accTree) return;
     const profTree = ensureProfile(accTree);
     const w = getOrCreateWorld(client.worldName);
@@ -2240,6 +2323,10 @@ async function handleMessage(client, msg) {
     if (!client.authed || !client.worldName) return;
     const accChest = findAccountByUid(client.uid);
     if (!accChest) return;
+    if (msg.type === 'chest_deposit' && !hasTradeRights(accChest)) {
+      sendTo(client, { type: 'shop_error', message: tradeDeniedMessage(accChest, 'Sandığa eşya koyabilmek') });
+      return;
+    }
     const profChest = ensureProfile(accChest);
     const w = getOrCreateWorld(client.worldName);
     const tx = msg.tx | 0;
@@ -2487,6 +2574,11 @@ async function handleMessage(client, msg) {
     if (!client.authed || !client.worldName) return;
     const accDrop = findAccountByUid(client.uid);
     if (!accDrop) return;
+    if (!hasTradeRights(accDrop)) {
+      sendTo(client, { type: 'shop_error', message: tradeDeniedMessage(accDrop, 'Eşya atabilmek') });
+      sendProfileSync(client, accDrop);
+      return;
+    }
     const profDrop = ensureProfile(accDrop);
     const itemId = String(msg.itemId || '').slice(0, 40);
     const amount = Math.max(1, Math.min(MAX_ITEM_STACK, msg.amount | 0));

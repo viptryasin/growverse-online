@@ -2565,6 +2565,7 @@
               <span style="font-size:14px;font-weight:800;color:var(--ui-muted);">/</span>
               <span id="bp-qty-max" style="font-size:13px;font-weight:800;color:var(--ui-gold);min-width:30px;text-align:left;">∞</span>
             </div>
+            <div id="bp-trade-lock" style="display:none;font-size:11.5px;line-height:1.35;color:#fbbf24;text-align:center;padding:4px 2px;"></div>
             <button type="button" id="btn-drop-item" class="bp-act-btn drop">📤 Yere At (Drop)</button>
             <button type="button" id="btn-trash-item" class="bp-act-btn trash">🗑️ Çöpe At (Trash)</button>
           </div>
@@ -6159,9 +6160,22 @@
         updateTopHud();
       }
 
+      // Ticaret kilidi durumunu çantada gösterir (sunucu her profil senkronunda gönderir).
+      function renderTradeLock(trade) {
+        const el = document.getElementById('bp-trade-lock');
+        if (!el) return;
+        if (!trade || trade.unlocked || !NET.connected) { el.style.display = 'none'; return; }
+        const parts = [];
+        if (trade.ageLeftMs > 0) parts.push(`${Math.ceil(trade.ageLeftMs / 86400000)} gün`);
+        if (trade.activeLeftSec > 0) parts.push(`${Math.ceil(trade.activeLeftSec / 3600)} saat aktif oyun`);
+        el.textContent = `🔒 Ticaret: ${parts.join(' / ')} kaldı. O zamana kadar eşya atamaz, sandığa koyamazsın.`;
+        el.style.display = 'block';
+      }
+
       function applyServerProfile(prof) {
         if (!prof || typeof prof !== 'object') return;
         if (typeof prof.gems === 'number') state.gems = prof.gems;
+        if (prof.trade) renderTradeLock(prof.trade);
         if (prof.inventory && typeof prof.inventory === 'object') {
           state.inventory = Object.assign({ fist: 1, wrench: 1 }, prof.inventory);
           if (state.selectedItem && !state.inventory[state.selectedItem]) {
