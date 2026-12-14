@@ -7,7 +7,11 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const CATALOG = require('./catalog.js');
 const { openStore } = require('./lib/store');
-const { makeChangeGems, isLedgerItem } = require('./lib/economy');
+const { makeChangeGems, isLedgerItem, applyDailyCap, dayKey } = require('./lib/economy');
+
+// Testlerde saati kaydırmak için (GROWVERSE_TEST_CLOCK_OFFSET_MS). Yeni ekonomi kodu Date.now() yerine bunu kullanır.
+const CLOCK_OFFSET_MS = Number(process.env.GROWVERSE_TEST_CLOCK_OFFSET_MS) || 0;
+const now = () => Date.now() + CLOCK_OFFSET_MS;
 const { makeBackup } = require('./lib/backup');
 const { HitTracker, RateLimiter } = require('./lib/actionGuard');
 
@@ -1250,7 +1254,7 @@ function sendTileRollback(client, w, layer, tx, ty, acc) {
   if (acc) sendProfileSync(client, acc);
 }
 
-function spawnServerDrop(worldName, w, tx, ty, kind, itemId, amount) {
+function spawnServerDrop(worldName, w, tx, ty, kind, itemId, amount, src) {
   if (!amount || amount <= 0) return null;
   const normKind = kind === 'gem' ? 'gem' : 'item';
   const normItemId = normKind === 'gem' ? null : itemId;
@@ -1301,7 +1305,8 @@ function spawnServerDrop(worldName, w, tx, ty, kind, itemId, amount) {
     itemId: kind === 'gem' ? null : itemId,
     amount,
     noVacuum: false,
-    createdAt: Date.now()
+    createdAt: Date.now(),
+    src: normKind === 'gem' && src ? src : undefined
   };
   map.set(dropId, drop);
   markWorldDirty(worldName);
@@ -1972,7 +1977,7 @@ async function handleMessage(client, msg) {
           const rawGem = gMin + Math.floor(Math.random() * (gMax - gMin + 1));
           const gemDrop = Math.round(rawGem * getProfileGemMult(profTile));
           if (gemDrop > 0 && Math.random() < (brokenMeta.farmable ? 0.92 : 0.72)) {
-            spawnServerDrop(client.worldName, w, tx, ty, 'gem', null, gemDrop);
+            spawnServerDrop(client.worldName, w, tx, ty, 'gem', null, gemDrop, 'break');
           }
         }
       }
@@ -2102,7 +2107,7 @@ async function handleMessage(client, msg) {
         const baseGem = gMin + Math.floor(Math.random() * (gMax - gMin + 1));
         const gemAmt = Math.round(baseGem * getProfileGemMult(profTree));
         if (gemAmt > 0) {
-          spawnServerDrop(client.worldName, w, tx, ty, 'gem', null, gemAmt);
+          spawnServerDrop(client.worldName, w, tx, ty, 'gem', null, gemAmt, 'harvest');
         }
       }
     } else if (msg.action === 'break') {
@@ -2580,12 +2585,17 @@ async function handleMessage(client, msg) {
     const profPick = ensureProfile(accPick);
 
     if (drop.kind === 'gem') {
-      const gemAmt = Math.max(1, drop.amount | 0);
-      changeGems(accPick, gemAmt, 'pickup', client.worldName);
+      // Günlük azalan getiri: drop ham miktarı taşır, alan hesabın o günkü sayacına göre ödenir.
+      const rawGem = Math.max(1, drop.amount | 0);
+      const today = dayKey(now());
+      const earnedToday = (profPick.dailyGems && profPick.dailyGems.day === today) ? (profPick.dailyGems.earned || 0) : 0;
+      const { paid, earnedAfter } = applyDailyCap(earnedToday, rawGem);
+      profPick.dailyGems = { day: today, earned: earnedAfter };
+      if (paid > 0) changeGems(accPick, paid, drop.src || 'pickup', client.worldName);
       scheduleAccountsSave(accPick);
       map.delete(dropId);
       markWorldDirty(client.worldName);
-      sendTo(client, { type: 'drop_grant', netDropId: dropId, kind: 'gem', itemId: null, amount: gemAmt, x: drop.x, y: drop.y, profile: profPick });
+      sendTo(client, { type: 'drop_grant', netDropId: dropId, kind: 'gem', itemId: null, amount: paid, capped: paid < rawGem, x: drop.x, y: drop.y, profile: profPick });
       broadcastToWorld(client.worldName, { type: 'drop_removed', netDropId: dropId }, client.id);
       return;
     }

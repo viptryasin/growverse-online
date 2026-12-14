@@ -54,3 +54,20 @@ test('server.js içinde changeGems dışında gem ataması yok', () => {
   const hits = src.split('\n').filter((l) => /\.gems\s*[-+]?=(?!=)/.test(l) && !l.includes('Number.isFinite'));
   assert.deepEqual(hits, []);
 });
+
+const { applyDailyCap, dayKey } = require('../lib/economy');
+
+// Dilim sınırları ham (eşik öncesi) gem cinsindendir: günde ham 5.000 gem = 2.000 + 750 ödenen.
+test('applyDailyCap dilimlere göre öder', () => {
+  assert.deepEqual(applyDailyCap(0, 100), { paid: 100, earnedAfter: 100 });
+  assert.deepEqual(applyDailyCap(1950, 100), { paid: 62, earnedAfter: 2050 }); // 50 + 50*0.25 = 62.5 → 62
+  assert.deepEqual(applyDailyCap(6000, 100), { paid: 5, earnedAfter: 6100 });
+  assert.deepEqual(applyDailyCap(4990, 100), { paid: 7, earnedAfter: 5090 }); // 10*0.25 + 90*0.05 = 7
+  assert.deepEqual(applyDailyCap(0, 0), { paid: 0, earnedAfter: 0 });
+  assert.equal(applyDailyCap(0, 5000).paid, 2750);
+});
+
+test('dayKey Türkiye saatiyle gece yarısında değişir', () => {
+  assert.equal(dayKey(Date.parse('2026-12-14T20:59:59Z')), dayKey(Date.parse('2026-12-14T00:00:00Z'))); // TR 23:59:59
+  assert.notEqual(dayKey(Date.parse('2026-12-14T21:00:00Z')), dayKey(Date.parse('2026-12-14T20:59:59Z'))); // TR 00:00
+});

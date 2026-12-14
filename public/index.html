@@ -11468,6 +11468,10 @@
               dr.age = -0.35;
             }
           } else if (msg.type === 'drop_grant') {
+            if (msg.capped && !state.gemCapToastShown) {
+              state.gemCapToastShown = true;
+              showToast('💎 Bugünlük farm gem sınırına ulaştın: kırma ve hasattan artık daha az gem geliyor. Gece yarısı sıfırlanır.');
+            }
             const idx = state.drops.findIndex((d) => d.netDropId === msg.netDropId);
             if (idx >= 0) {
               if (msg.partial) {
