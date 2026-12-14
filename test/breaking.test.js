@@ -63,3 +63,13 @@ test('aynı hesap iki bağlantıdan vuruşları toplayamaz', async () => {
     assert.equal(rb.tileId, target.tileId);
   } finally { await s.stop(); }
 });
+
+test('vuruşsuz ağaç kırma reddedilince ağaç istemciye geri gönderilir', async () => {
+  const s = await startServer();
+  try {
+    const { a, target } = await setup(s, 'KIR4');
+    a.send({ type: 'tree_update', action: 'break', tx: target.tx, ty: target.ty });
+    const m = await a.waitFor('tree_updated', (x) => x.tx === target.tx && x.ty === target.ty);
+    assert.equal(m.tree, null);
+  } finally { await s.stop(); }
+});

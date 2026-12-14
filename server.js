@@ -2261,8 +2261,10 @@ async function handleMessage(client, msg) {
     const key = `${tx},${ty}`;
     if (msg.action === 'harvest') {
       const tree = w.trees[key];
-      if (!tree || !isWithinTileReach(client, tx, ty, 240)) return;
-      if (Date.now() < tree.plantedAt + tree.duration - 500) return;
+      if (!tree || !isWithinTileReach(client, tx, ty, 240) || Date.now() < tree.plantedAt + tree.duration - 500) {
+        sendTo(client, { type: 'tree_updated', worldName: client.worldName, tx, ty, tree: tree || null });
+        return;
+      }
       delete w.trees[key];
       const meta = CATALOG.ITEMS_META[tree.grows];
       if (meta) {
@@ -2288,8 +2290,10 @@ async function handleMessage(client, msg) {
       }
     } else if (msg.action === 'break') {
       const tree = w.trees[key];
-      if (!tree || !isWithinTileReach(client, tx, ty, 240)) return;
-      if (!hitTracker.consume(client.uid, hitKey(client.worldName, 'tree', tx, ty), TREE_HP)) return;
+      if (!tree || !isWithinTileReach(client, tx, ty, 240) || !hitTracker.consume(client.uid, hitKey(client.worldName, 'tree', tx, ty), TREE_HP)) {
+        sendTo(client, { type: 'tree_updated', worldName: client.worldName, tx, ty, tree: tree || null });
+        return;
+      }
       delete w.trees[key];
     } else if (msg.action === 'spray') {
       const spTree = w.trees[key];
