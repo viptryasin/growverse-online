@@ -28,7 +28,7 @@ Kullanıcıyla Türkçe konuş. Asıl hedef: botlara ve farm hesaplarına dayan�
 - Her gem değişimi `changeGems` üzerinden geçer; doğrudan `profile.gems =` yazma (`test/economy.test.js` bunu yakalar).
 - Ekonomi kararları: WL = 2.000 gem; tüm eşyalar takas edilebilir; otomat kesintisi yok; petler yalnızca görsel; dünya genişletme yok.
 - Render `main` dalını otomatik yayınlar: işi dalda yap, `main`'e birleştirmeden önce kullanıcıya sor.
-- `data/` oyuncu bilgisi içerir; asla commit'leme. Depoda `.gitignore` yok: `git add -A` / `git add .` kullanma, dosyaları adıyla ekle.
+- `data/` oyuncu bilgisi içerir; asla commit'leme (`.gitignore` dışarıda tutar, yine de commit öncesi `git status`'a bak).
 
 ## Test
 `npm test` (67 test, yaklaşık 12 sn). Uçtan uca testler `test/helpers/harness.js` ile sunucuyu alt süreç olarak başlatır.

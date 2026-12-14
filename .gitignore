@@ -1,0 +1,15 @@
+# Oyuncu verisi: asla commit'lenmez
+data/
+accounts.json
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Gizli bilgiler
+.env
+.env.*
+
+# Bağımlılıklar ve günlükler
+node_modules/
+*.log
