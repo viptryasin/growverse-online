@@ -25,12 +25,37 @@ test('ağ gecikmesiyle sıkışan tek vuruş kırmayı bozmaz', () => {
   assert.equal(h.consume('u1', 'k', 4), true);
 });
 
-test('başka kareye vurunca sayaç sıfırlanır', () => {
+test('başka kareye vurup geri dönünce eski karenin hasarı korunur', () => {
   const h = new HitTracker({ minIntervalMs: 180 });
   h.hit('u1', 'a', 1000, 1); h.hit('u1', 'a', 1200, 1);
   h.hit('u1', 'b', 1400, 1);
-  assert.equal(h.consume('u1', 'a', 2), false);
+  h.hit('u1', 'a', 1600, 1);
+  assert.equal(h.consume('u1', 'a', 3), true);
   assert.equal(h.consume('u1', 'b', 1), true);
+});
+
+test('kareler arasında gidip gelmek vuruş hızını artırmaz', () => {
+  const h = new HitTracker({ minIntervalMs: 180 });
+  for (let i = 0; i < 8; i++) h.hit('u1', i % 2 ? 'a' : 'b', 1000 + i * 40, 1);
+  // 280 ms'de en fazla 3 vuruş sayılır (2 birikmiş + 1 dolan); toplamları da aşamaz.
+  const total = h.hit('u1', 'a', 1280, 1).total + h.hit('u1', 'b', 1280, 1).total;
+  assert.ok(total <= 4, `toplam ${total}`);
+  assert.equal(h.consume('u1', 'a', 3), false);
+  assert.equal(h.consume('u1', 'b', 3), false);
+});
+
+test('ilk vuruş geç gelip sonrakiler sıkışsa da kırma geçer (ağ dalgalanması)', () => {
+  const h = new HitTracker({ minIntervalMs: 180 });
+  // İstemci 0, 200, 400, 600'de vurdu; ilk paket 200 ms geç geldi.
+  for (const t of [200, 210, 400, 600]) h.hit('u1', 'k', 1000 + t, 1);
+  assert.equal(h.consume('u1', 'k', 4), true);
+});
+
+test('vurulmayan karenin hasarı bir süre sonra silinir', () => {
+  const h = new HitTracker({ minIntervalMs: 180 });
+  h.hit('u1', 'a', 1000, 1); h.hit('u1', 'a', 1200, 1);
+  h.hit('u1', 'b', 6000, 1);
+  assert.equal(h.consume('u1', 'a', 1), false);
 });
 
 test('güçlü el eşyası (5 hasar) tek vuruşta 5 hasar verir', () => {
