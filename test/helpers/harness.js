@@ -114,6 +114,10 @@ function connect(port, { ip } = {}) {
       if (m.type === 'auth_error') throw new Error('auth_error: ' + m.message);
       return m;
     },
+    async join(worldName) {
+      client.send({ type: 'join_world', worldName });
+      return client.waitFor('welcome', null, 5000);
+    },
     close() { try { ws.close(); } catch (_) {} }
   };
   return new Promise((resolve, reject) => {
@@ -122,4 +126,6 @@ function connect(port, { ip } = {}) {
   });
 }
 
-module.exports = { startServer, connect, freePort, ROOT };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+module.exports = { startServer, connect, freePort, sleep, ROOT };

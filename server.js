@@ -6,6 +6,7 @@ const path = require('path');
 const crypto = require('crypto');
 const zlib = require('zlib');
 const CATALOG = require('./catalog.js');
+const { openStore } = require('./lib/store');
 
 const PORT = Number(process.env.PORT || 3000);
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -14,8 +15,6 @@ const WORLDS_FILE = path.join(DATA_DIR, 'worlds.json');
 const ACCOUNTS_FILE = path.join(DATA_DIR, 'accounts.json');
 const ACCOUNTS_BACKUP_FILE = path.join(DATA_DIR, 'accounts.backup.json');
 
-const GITHUB_TOKEN = (process.env.GITHUB_TOKEN || '').trim();
-const GIST_ID = (process.env.GIST_ID || '').trim();
 const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/$/, '');
 const UPSTASH_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
 const ADMIN_USERNAMES = new Set(
@@ -47,7 +46,6 @@ if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 // ============================================================
 let worlds = {};
 let accounts = {};
-let dirty = false;
 
 function hashPasswordLegacy(pw, salt) {
   return crypto.createHash('sha256').update(String(salt) + ':' + String(pw)).digest('hex');
@@ -76,7 +74,7 @@ async function verifyPasswordAsync(pw, acc) {
   if (legacy === acc.passwordHash) {
     acc.passwordHash = await hashPasswordAsync(pw, acc.salt);
     acc.hashAlgo = 'scrypt';
-    saveAccountsNow();
+    saveAccountsNow(acc);
     return true;
   }
   return false;
@@ -85,7 +83,7 @@ async function verifyPasswordAsync(pw, acc) {
 function issueSessionToken(acc) {
   const token = crypto.randomBytes(24).toString('hex');
   acc.sessionTokenHash = crypto.createHash('sha256').update(token).digest('hex');
-  saveAccountsNow();
+  saveAccountsNow(acc);
   return token;
 }
 
@@ -116,10 +114,14 @@ function loadAccounts() {
   }
 }
 
-let remoteSyncTimer = null;
-let remoteSyncInFlight = false;
-let remoteSyncQueued = false;
-let remoteSyncPromise = null;
+// ---- SQLite kalıcılığı (lib/store.js) ----
+const DB_PATH = path.join(DATA_DIR, 'growverse.db');
+let store = null;
+const dirtyAccounts = new Set(); // hesap nesneleri
+const dirtyWorlds = new Set();   // dünya adları
+let pendingGemLedger = [];
+let pendingItemLedger = [];
+let failFlushOnce = process.env.GROWVERSE_TEST_FAIL_FLUSH_ONCE === '1';
 
 function makeFetchSignal(ms = 8000) {
   return (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function')
@@ -127,169 +129,71 @@ function makeFetchSignal(ms = 8000) {
     : undefined;
 }
 
-function buildSerializableWorlds() {
+function markAccountDirty(acc) { if (acc) dirtyAccounts.add(acc); }
+function markWorldDirty(worldName) { if (worldName) dirtyWorlds.add(String(worldName)); }
+function queueGemLedger(row) { pendingGemLedger.push(row); }
+function queueItemLedger(row) { pendingItemLedger.push(row); }
+
+// Bir dünyayı kayda uygun hale getirir. Kaydetmeye değmeyen boş dünyalar için null döner.
+function serializeWorld(k, w, now = Date.now()) {
+  if (!w) return null;
+  const map = worldDrops.get(k);
+  const liveDrops = [];
+  if (map && map.size > 0) {
+    for (const dr of map.values()) {
+      if (now - (dr.createdAt || now) <= DROP_TTL_MS) liveDrops.push(dr);
+    }
+  }
+  const keep = (
+    k === 'START' ||
+    w._modified ||
+    Boolean(w.lockOwner || w.lockOwnerId) ||
+    (Array.isArray(w.locks) && w.locks.length > 0) ||
+    (w.trees && Object.keys(w.trees).length > 0) ||
+    liveDrops.length > 0 ||
+    (w.weather && w.weather !== 'sunny')
+  );
+  if (!keep) return null;
+  const copy = Object.assign({}, w);
+  delete copy._modified;
+  if (liveDrops.length > 0) copy.drops = liveDrops;
+  else delete copy.drops;
+  return copy;
+}
+
+// Kirli hesapları, dünyaları ve bekleyen ledger satırlarını TEK işlemde yazar.
+// Aynı anın görüntüsü birlikte yazıldığı için çökmede yarım durum (dupe) oluşmaz.
+function flushSnapshot() {
+  if (!store) return false;
+  if (dirtyAccounts.size === 0 && dirtyWorlds.size === 0 && pendingGemLedger.length === 0 && pendingItemLedger.length === 0) return true;
   const now = Date.now();
-  const out = {};
-  for (const [k, w] of Object.entries(worlds)) {
-    if (!w) continue;
-    const map = worldDrops.get(k);
-    const liveDrops = [];
-    if (map && map.size > 0) {
-      for (const dr of map.values()) {
-        if (now - (dr.createdAt || now) <= DROP_TTL_MS) liveDrops.push(dr);
-      }
-    }
-    const keep = (
-      k === 'START' ||
-      w._modified ||
-      Boolean(w.lockOwner || w.lockOwnerId) ||
-      (Array.isArray(w.locks) && w.locks.length > 0) ||
-      (w.trees && Object.keys(w.trees).length > 0) ||
-      liveDrops.length > 0 ||
-      (w.weather && w.weather !== 'sunny')
-    );
-    if (keep) {
-      const copy = Object.assign({}, w);
-      delete copy._modified;
-      if (liveDrops.length > 0) copy.drops = liveDrops;
-      else delete copy.drops;
-      out[k] = copy;
-    }
+  const accs = Array.from(dirtyAccounts);
+  const ws = [];
+  for (const name of dirtyWorlds) {
+    const data = serializeWorld(name, worlds[name], now);
+    if (data) ws.push([name, data]);
   }
-  return out;
-}
-
-async function readGistFileContent(fileObj) {
-  if (!fileObj) return null;
-  if (fileObj.truncated && fileObj.raw_url) {
-    const r = await fetch(fileObj.raw_url, {
-      headers: {
-        Authorization: `Bearer ${GITHUB_TOKEN}`,
-        'User-Agent': 'GrowVerse-Online'
-      },
-      signal: makeFetchSignal(10000)
-    });
-    if (!r.ok) throw new Error('Gist raw_url HTTP ' + r.status);
-    return await r.text();
-  }
-  return typeof fileObj.content === 'string' ? fileObj.content : null;
-}
-
-async function pushRemoteKey(filename, contentStr) {
-  if (UPSTASH_URL && UPSTASH_TOKEN) {
-    const key = filename === 'accounts.json' ? 'growverse_accounts' : 'growverse_worlds';
-    const res = await fetch(`${UPSTASH_URL}/set/${key}`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${UPSTASH_TOKEN}`,
-        'Content-Type': 'application/json'
-      },
-      body: contentStr,
-      signal: makeFetchSignal(8000)
-    });
-    if (!res.ok) throw new Error('Upstash HTTP ' + res.status);
-  }
-  if (GITHUB_TOKEN && GIST_ID) {
-    const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-      method: 'PATCH',
-      headers: {
-        Authorization: `Bearer ${GITHUB_TOKEN}`,
-        Accept: 'application/vnd.github+json',
-        'User-Agent': 'GrowVerse-Online',
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ files: { [filename]: { content: contentStr } } }),
-      signal: makeFetchSignal(8000)
-    });
-    if (!res.ok) throw new Error('Gist HTTP ' + res.status);
-  }
-}
-
-async function syncAllRemoteNow() {
-  if ((!GITHUB_TOKEN || !GIST_ID) && (!UPSTASH_URL || !UPSTASH_TOKEN)) return;
-  if (remoteSyncInFlight) {
-    remoteSyncQueued = true;
-    return remoteSyncPromise;
-  }
-  remoteSyncInFlight = true;
-  remoteSyncPromise = (async () => {
-    try {
-      const accStr = JSON.stringify(accounts, null, 2);
-      const wStr = JSON.stringify(buildSerializableWorlds());
-      if (GITHUB_TOKEN && GIST_ID) {
-        const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-          method: 'PATCH',
-          headers: {
-            Authorization: `Bearer ${GITHUB_TOKEN}`,
-            Accept: 'application/vnd.github+json',
-            'User-Agent': 'GrowVerse-Online',
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            files: {
-              'accounts.json': { content: accStr },
-              'worlds.json': { content: wStr }
-            }
-          }),
-          signal: makeFetchSignal(8000)
-        });
-        if (!res.ok) throw new Error('Gist HTTP ' + res.status);
-      }
-      if (UPSTASH_URL && UPSTASH_TOKEN) {
-        await pushRemoteKey('accounts.json', accStr);
-        await pushRemoteKey('worlds.json', wStr);
-      }
-    } catch (err) {
-      console.error('Uzak bulut senkronizasyon hatası:', err.message);
-    } finally {
-      remoteSyncInFlight = false;
-      remoteSyncPromise = null;
-      if (remoteSyncQueued) {
-        remoteSyncQueued = false;
-        await syncAllRemoteNow();
-      }
-    }
-  })();
-  return remoteSyncPromise;
-}
-
-function scheduleRemoteSync(immediate) {
-  if ((!GITHUB_TOKEN || !GIST_ID) && (!UPSTASH_URL || !UPSTASH_TOKEN)) return;
-  if (immediate) {
-    clearTimeout(remoteSyncTimer);
-    syncAllRemoteNow();
-    return;
-  }
-  clearTimeout(remoteSyncTimer);
-  remoteSyncTimer = setTimeout(() => { syncAllRemoteNow(); }, 2000);
-}
-
-let accountsDirty = false;
-let accountsSaveTimer = null;
-
-function saveAccountsNow() {
-  accountsDirty = false;
-  if (accountsSaveTimer) { clearTimeout(accountsSaveTimer); accountsSaveTimer = null; }
   try {
-    const payload = JSON.stringify(accounts, null, 2);
-    const tmpFile = ACCOUNTS_FILE + '.tmp';
-    fs.writeFileSync(tmpFile, payload, 'utf8');
-    fs.renameSync(tmpFile, ACCOUNTS_FILE);
-    fs.writeFileSync(ACCOUNTS_BACKUP_FILE, payload, 'utf8');
-    scheduleRemoteSync(false);
+    if (failFlushOnce) { failFlushOnce = false; throw new Error('test: flush hatası'); }
+    store.saveSnapshot({ accounts: accs, worlds: ws, gemLedger: pendingGemLedger, itemLedger: pendingItemLedger });
   } catch (err) {
-    accountsDirty = true;
-    console.error('Hesap kaydetme hatası:', err.message);
+    console.error('Kayıt hatası (tekrar denenecek):', err.message);
+    return false;
   }
+  dirtyAccounts.clear();
+  dirtyWorlds.clear();
+  pendingGemLedger = [];
+  pendingItemLedger = [];
+  return true;
 }
 
-function scheduleAccountsSave() {
-  accountsDirty = true;
-  if (accountsSaveTimer) return;
-  accountsSaveTimer = setTimeout(() => {
-    accountsSaveTimer = null;
-    if (accountsDirty) saveAccountsNow();
-  }, 1500);
+function saveAccountsNow(acc) {
+  markAccountDirty(acc);
+  flushSnapshot();
+}
+
+function scheduleAccountsSave(acc) {
+  markAccountDirty(acc);
 }
 
 const MAX_ITEM_STACK = 300;
@@ -322,7 +226,7 @@ function ensureProfile(acc) {
   if (!acc) return createDefaultProfile();
   if (!acc.profile || typeof acc.profile !== 'object') {
     acc.profile = createDefaultProfile();
-    scheduleAccountsSave();
+    scheduleAccountsSave(acc);
   }
   const p = acc.profile;
   if (typeof p.gems !== 'number' || !Number.isFinite(p.gems) || p.gems < 0) p.gems = 0;
@@ -357,7 +261,7 @@ function addProfileInv(acc, itemId, delta) {
   const actual = next - cur;
   if (next <= 0) delete p.inventory[itemId];
   else p.inventory[itemId] = next;
-  if (actual !== 0) scheduleAccountsSave();
+  if (actual !== 0) scheduleAccountsSave(acc);
   return actual;
 }
 
@@ -479,7 +383,7 @@ function getOrCreateWorld(name) {
   const clean = String(name || 'START').toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 14) || 'START';
   if (!worlds[clean]) {
     worlds[clean] = createWorld(clean);
-    dirty = true;
+    markWorldDirty(clean);
   }
   return worlds[clean];
 }
@@ -496,23 +400,6 @@ function hydrateWorldDrops(worldName, w) {
   }
   if (map.size > 0) worldDrops.set(worldName, map);
   delete w.drops;
-}
-
-function syncDropsIntoWorldsForSave() {
-  const now = Date.now();
-  for (const [wName, w] of Object.entries(worlds)) {
-    const map = worldDrops.get(wName);
-    if (map && map.size > 0) {
-      const list = [];
-      for (const dr of map.values()) {
-        if (now - (dr.createdAt || now) <= DROP_TTL_MS) list.push(dr);
-      }
-      if (list.length > 0) w.drops = list;
-      else delete w.drops;
-    } else {
-      delete w.drops;
-    }
-  }
 }
 
 function sanitizeLoadedWorld(k, w) {
@@ -598,115 +485,47 @@ function loadWorlds() {
   getOrCreateWorld('START');
 }
 
-function saveWorldsNow() {
-  if (!dirty) return;
-  try {
-    const payload = JSON.stringify(buildSerializableWorlds());
-    const tmpW = WORLDS_FILE + '.tmp';
-    fs.writeFileSync(tmpW, payload, 'utf8');
-    fs.renameSync(tmpW, WORLDS_FILE);
-    dirty = false;
-    scheduleRemoteSync(false);
-  } catch (err) {
-    console.error('Dünya kaydetme hatası:', err.message);
+// Eski JSON kayıtlarını (varsa) bir kez SQLite'a taşır.
+function migrateJsonIfNeeded() {
+  if (store.getMeta('migrated_json') === '1') return false;
+  const hadAccounts = fs.existsSync(ACCOUNTS_FILE) || fs.existsSync(ACCOUNTS_BACKUP_FILE);
+  const hadWorlds = fs.existsSync(WORLDS_FILE);
+  if (hadAccounts) loadAccounts();
+  if (hadWorlds) loadWorlds();
+  const now = Date.now();
+  for (const acc of Object.values(accounts)) {
+    markAccountDirty(acc);
+    const g = acc && acc.profile && Number.isFinite(acc.profile.gems) ? Math.floor(acc.profile.gems) : 0;
+    if (g !== 0) queueGemLedger({ uid: acc.uid, delta: g, source: 'migration', ref: null, ts: now });
   }
+  for (const name of Object.keys(worlds)) markWorldDirty(name);
+  if (!flushSnapshot()) throw new Error('JSON taşıması yazılamadı');
+  for (const f of [ACCOUNTS_FILE, ACCOUNTS_BACKUP_FILE, WORLDS_FILE]) {
+    if (fs.existsSync(f)) fs.renameSync(f, f + '.migrated');
+  }
+  store.setMeta('migrated_json', '1');
+  if (hadAccounts || hadWorlds) console.log('📦 JSON kayıtları SQLite\'a taşındı. Hesap:', Object.keys(accounts).length);
+  return hadAccounts || hadWorlds;
 }
 
-async function loadRemoteStore() {
-  if (UPSTASH_URL && UPSTASH_TOKEN) {
-    try {
-      const rAcc = await fetch(`${UPSTASH_URL}/get/growverse_accounts`, {
-        headers: { Authorization: `Bearer ${UPSTASH_TOKEN}` },
-        signal: makeFetchSignal(8000)
-      });
-      if (rAcc.ok) {
-        const j = await rAcc.json();
-        if (j && j.result) {
-          const parsed = typeof j.result === 'string' ? JSON.parse(j.result) : j.result;
-          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-            accounts = parsed;
-            fs.writeFileSync(ACCOUNTS_FILE, JSON.stringify(accounts, null, 2), 'utf8');
-          }
-        }
-      }
-      const rW = await fetch(`${UPSTASH_URL}/get/growverse_worlds`, {
-        headers: { Authorization: `Bearer ${UPSTASH_TOKEN}` },
-        signal: makeFetchSignal(8000)
-      });
-      if (rW.ok) {
-        const j = await rW.json();
-        if (j && j.result) {
-          const parsed = typeof j.result === 'string' ? JSON.parse(j.result) : j.result;
-          if (parsed && typeof parsed === 'object') {
-            for (const [k, w] of Object.entries(parsed)) {
-              const cleanW = sanitizeLoadedWorld(k, w);
-              if (cleanW) {
-                worlds[k] = cleanW;
-                hydrateWorldDrops(k, cleanW);
-              }
-            }
-          }
-        }
-      }
-      console.log('☁️ Upstash Redis bulut kayıtları yüklendi. Hesap:', Object.keys(accounts).length);
-      return;
-    } catch (err) {
-      console.error('Upstash yükleme hatası:', err.message);
-    }
-  }
-  if (GITHUB_TOKEN && GIST_ID) {
-    try {
-      const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-        headers: {
-          Authorization: `Bearer ${GITHUB_TOKEN}`,
-          Accept: 'application/vnd.github+json',
-          'User-Agent': 'GrowVerse-Online'
-        },
-        signal: makeFetchSignal(8000)
-      });
-      if (res.ok) {
-        const gist = await res.json();
-        const files = (gist && gist.files) || {};
-        const accContent = await readGistFileContent(files['accounts.json']);
-        if (accContent) {
-          const parsed = JSON.parse(accContent);
-          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-            accounts = parsed;
-            fs.writeFileSync(ACCOUNTS_FILE, JSON.stringify(accounts, null, 2), 'utf8');
-          }
-        }
-        const worldsContent = await readGistFileContent(files['worlds.json']);
-        if (worldsContent) {
-          const parsed = JSON.parse(worldsContent);
-          if (parsed && typeof parsed === 'object') {
-            for (const [k, w] of Object.entries(parsed)) {
-              const cleanW = sanitizeLoadedWorld(k, w);
-              if (cleanW) {
-                worlds[k] = cleanW;
-                hydrateWorldDrops(k, cleanW);
-              }
-            }
-          }
-        }
-        console.log('☁️ GitHub Gist bulut kayıtları yüklendi. Hesap:', Object.keys(accounts).length);
-      } else {
-        console.error('Gist yükleme HTTP hatası:', res.status);
-      }
-    } catch (err) {
-      console.error('Gist yükleme hatası:', err.message);
+function loadFromStore() {
+  accounts = store.loadAccounts();
+  const raw = store.loadWorlds();
+  for (const [k, w] of Object.entries(raw)) {
+    const cleanW = sanitizeLoadedWorld(k, w);
+    if (cleanW) {
+      worlds[k] = cleanW;
+      hydrateWorldDrops(k, cleanW);
     }
   }
 }
 
-setInterval(saveWorldsNow, 5000);
 let shuttingDown = false;
 async function gracefulShutdown() {
   if (shuttingDown) return;
   shuttingDown = true;
-  saveWorldsNow();
-  if (accountsDirty) saveAccountsNow();
-  if (remoteSyncPromise) await remoteSyncPromise;
-  await syncAllRemoteNow();
+  flushSnapshot();
+  try { if (store) store.close(); } catch (_) {}
   process.exit(0);
 }
 process.on('SIGINT', gracefulShutdown);
@@ -1410,7 +1229,7 @@ function spawnServerDrop(worldName, w, tx, ty, kind, itemId, amount) {
     ) {
       existing.amount += amount;
       existing.createdAt = Date.now();
-      dirty = true;
+      markWorldDirty(worldName);
       broadcastToWorld(worldName, { type: 'drop_updated', netDropId: existing.netDropId, amount: existing.amount });
       return existing;
     }
@@ -1443,7 +1262,7 @@ function spawnServerDrop(worldName, w, tx, ty, kind, itemId, amount) {
     createdAt: Date.now()
   };
   map.set(dropId, drop);
-  dirty = true;
+  markWorldDirty(worldName);
   broadcastToWorld(worldName, { type: 'drop_spawned', drop });
   return drop;
 }
@@ -1521,7 +1340,7 @@ async function handleMessage(client, msg) {
       const accOut = findAccountByUid(client.uid);
       if (accOut && accOut.sessionTokenHash) {
         accOut.sessionTokenHash = null;
-        saveAccountsNow();
+        saveAccountsNow(accOut);
       }
     }
     if (client.worldName) {
@@ -1614,22 +1433,22 @@ async function handleMessage(client, msg) {
     acc.username = newName;
     acc.usernameLower = newKey;
     accounts[newKey] = acc;
-    saveAccountsNow();
+    saveAccountsNow(acc);
     client.name = newName;
     for (const w of Object.values(worlds)) {
-      if (w.lockOwnerId === uid) { w.lockOwner = newName; w._modified = true; dirty = true; }
+      if (w.lockOwnerId === uid) { w.lockOwner = newName; w._modified = true; markWorldDirty(w.name); }
       if (Array.isArray(w.lockAdmins)) {
         for (const adm of w.lockAdmins) {
-          if (adm && adm.uid === uid) { adm.name = newName; w._modified = true; dirty = true; }
+          if (adm && adm.uid === uid) { adm.name = newName; w._modified = true; markWorldDirty(w.name); }
         }
       }
       if (Array.isArray(w.locks)) {
         for (const lk of w.locks) {
           if (!lk) continue;
-          if (lk.ownerId === uid) { lk.owner = newName; w._modified = true; dirty = true; }
+          if (lk.ownerId === uid) { lk.owner = newName; w._modified = true; markWorldDirty(w.name); }
           if (Array.isArray(lk.admins)) {
             for (const adm of lk.admins) {
-              if (adm && adm.uid === uid) { adm.name = newName; w._modified = true; dirty = true; }
+              if (adm && adm.uid === uid) { adm.name = newName; w._modified = true; markWorldDirty(w.name); }
             }
           }
         }
@@ -1806,12 +1625,12 @@ async function handleMessage(client, msg) {
       }
       prof.equipped = cleanEq;
       client.equipped = Object.assign({}, cleanEq);
-      scheduleAccountsSave();
+      scheduleAccountsSave(acc);
     }
     if (typeof msg.skinTone === 'string' && msg.skinTone.length <= 24) {
       prof.skinTone = msg.skinTone;
       client.skinTone = prof.skinTone;
-      scheduleAccountsSave();
+      scheduleAccountsSave(acc);
     }
     if (client.worldName) {
       broadcastToWorld(client.worldName, {
@@ -1858,7 +1677,7 @@ async function handleMessage(client, msg) {
       prof.ownedClothes.push(offer.clothId);
       prof.equipped[cm.slot] = offer.clothId;
       client.equipped = Object.assign({}, prof.equipped);
-      saveAccountsNow();
+      saveAccountsNow(acc);
       if (client.worldName) {
         broadcastToWorld(client.worldName, {
           type: 'player_cosmetics',
@@ -1887,7 +1706,7 @@ async function handleMessage(client, msg) {
       for (const [id, qty] of offer.items) {
         addProfileInv(acc, id, qty);
       }
-      saveAccountsNow();
+      saveAccountsNow(acc);
       sendTo(client, { type: 'shop_buy_ok', title: offer.title, price: offer.price, profile: prof });
       return;
     }
@@ -1927,7 +1746,7 @@ async function handleMessage(client, msg) {
       sendTo(client, { type: 'shop_error', message: 'Dönüştürmek için 100 WL, 1 DL, 100 DL veya 1 GL gerekiyor.' });
       return;
     }
-    saveAccountsNow();
+    saveAccountsNow(acc);
     sendTo(client, { type: 'convert_ok', message, profile: prof });
     return;
   }
@@ -2161,7 +1980,7 @@ async function handleMessage(client, msg) {
     }
 
     w._modified = true;
-    dirty = true;
+    markWorldDirty(client.worldName);
     const out = {
       type: 'tile_updated',
       worldName: client.worldName,
@@ -2288,7 +2107,7 @@ async function handleMessage(client, msg) {
       return;
     }
     w._modified = true;
-    dirty = true;
+    markWorldDirty(client.worldName);
     broadcastToWorld(client.worldName, {
       type: 'tree_updated',
       worldName: client.worldName,
@@ -2336,7 +2155,7 @@ async function handleMessage(client, msg) {
     const ownerOnly = !!msg.ownerOnly;
     w.gates[`${tx},${ty}`] = { ownerOnly };
     w._modified = true;
-    dirty = true;
+    markWorldDirty(client.worldName);
     broadcastToWorld(client.worldName, {
       type: 'gate_updated',
       worldName: client.worldName,
@@ -2420,7 +2239,7 @@ async function handleMessage(client, msg) {
 
     if (list.length === 0) delete w.chests[cKey];
     w._modified = true;
-    dirty = true;
+    markWorldDirty(client.worldName);
     broadcastToWorld(client.worldName, {
       type: 'chest_updated',
       worldName: client.worldName,
@@ -2457,7 +2276,7 @@ async function handleMessage(client, msg) {
         w.lockAdmins.push({ uid: resolvedUid, name: resolvedName });
       }
       w._modified = true;
-      dirty = true;
+      markWorldDirty(client.worldName);
       broadcastToWorld(client.worldName, {
         type: 'lock_admins_updated',
         worldName: client.worldName,
@@ -2481,7 +2300,7 @@ async function handleMessage(client, msg) {
         lk.admins.push({ uid: resolvedUid, name: resolvedName });
       }
       w._modified = true;
-      dirty = true;
+      markWorldDirty(client.worldName);
       broadcastToWorld(client.worldName, {
         type: 'lock_admins_updated',
         worldName: client.worldName,
@@ -2543,7 +2362,7 @@ async function handleMessage(client, msg) {
       delete lk.tiles;
       delete lk.wrapMode;
       w._modified = true;
-      dirty = true;
+      markWorldDirty(client.worldName);
       broadcastToWorld(client.worldName, {
         type: 'world_locks_updated',
         worldName: client.worldName,
@@ -2570,7 +2389,7 @@ async function handleMessage(client, msg) {
     lk.maxTiles = maxTiles;
     lk.wrapMode = includeAir ? 'air' : 'blocks';
     w._modified = true;
-    dirty = true;
+    markWorldDirty(client.worldName);
     broadcastToWorld(client.worldName, {
       type: 'world_locks_updated',
       worldName: client.worldName,
@@ -2651,7 +2470,7 @@ async function handleMessage(client, msg) {
       createdAt: Date.now()
     };
     existingWorldDrops.set(dropId, drop);
-    dirty = true;
+    markWorldDirty(client.worldName);
     broadcastToWorld(client.worldName, { type: 'drop_spawned', drop });
     return;
   }
@@ -2697,9 +2516,9 @@ async function handleMessage(client, msg) {
     if (drop.kind === 'gem') {
       const gemAmt = Math.max(1, drop.amount | 0);
       profPick.gems += gemAmt;
-      scheduleAccountsSave();
+      scheduleAccountsSave(accPick);
       map.delete(dropId);
-      dirty = true;
+      markWorldDirty(client.worldName);
       sendTo(client, { type: 'drop_grant', netDropId: dropId, kind: 'gem', itemId: null, amount: gemAmt, x: drop.x, y: drop.y, profile: profPick });
       broadcastToWorld(client.worldName, { type: 'drop_removed', netDropId: dropId }, client.id);
       return;
@@ -2711,7 +2530,7 @@ async function handleMessage(client, msg) {
     if (take <= 0) return;
 
     addProfileInv(accPick, drop.itemId, take);
-    dirty = true;
+    markWorldDirty(client.worldName);
     if (take < drop.amount) {
       drop.amount -= take;
       sendTo(client, { type: 'drop_grant', netDropId: dropId, kind: 'item', itemId: drop.itemId, amount: take, partial: true, x: drop.x, y: drop.y, profile: profPick });
@@ -2737,7 +2556,7 @@ async function handleMessage(client, msg) {
       profAdm.inventory[itemId] = (itemId === 'fist' || itemId === 'wrench') ? 1 : MAX_ITEM_STACK;
     }
     profAdm.ownedClothes = Object.keys(CATALOG.CLOTHING_META);
-    saveAccountsNow();
+    saveAccountsNow(accAdm);
     sendTo(client, {
       type: 'convert_ok',
       message: '👑 Tasarımcı paketi yüklendi! Tüm eşyalar (300x), tüm kıyafetler ve 999.999 💎 hesabına eklendi.',
@@ -2765,10 +2584,10 @@ async function handleMessage(client, msg) {
 
 
 async function startServer() {
-  loadWorlds();
-  loadAccounts();
-  await loadRemoteStore();
+  store = openStore(DB_PATH);
+  if (!migrateJsonIfNeeded()) loadFromStore();
   getOrCreateWorld('START');
+  setInterval(flushSnapshot, CATALOG.ECONOMY.SNAPSHOT_MS);
   server.listen(PORT, () => {
     console.log(`🌍 GrowVerse Online sunucusu çalışıyor: http://localhost:${PORT} (Hesap: ${Object.keys(accounts).length})`);
   });
