@@ -488,6 +488,14 @@ const NET = {
         rp.chatMsg = msg.text;
         rp.chatUntil = Date.now() + 4500;
       }
+    } else if (msg.type === 'whisper') {
+      addChat(`✉ ${msg.from} → sen: ${msg.text}`, 'good');
+    } else if (msg.type === 'whisper_sent') {
+      addChat(`✉ sen → ${msg.to}: ${msg.text}`, 'good');
+    } else if (msg.type === 'whisper_fail') {
+      addChat(msg.message, 'warn');
+    } else if (msg.type === 'who') {
+      addChat(`Çevrimiçi: ${msg.online}. ${msg.world ? msg.world + ': ' : ''}${msg.players.join(', ')}`, 'sys');
     }
   },
   sendMoveNow() {

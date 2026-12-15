@@ -2954,6 +2954,37 @@ async function handleMessage(client, msg) {
       text
     });
   }
+
+  if (msg.type === 'whisper') {
+    if (!client.authed) return;
+    const nowW = Date.now();
+    if (nowW - (client._lastWhisperAt || 0) < 800) return;
+    client._lastWhisperAt = nowW;
+    const text = String(msg.text || '').trim().slice(0, 100);
+    const target = String(msg.to || '').trim().toLowerCase();
+    if (!text || !target) return;
+    let dest = null;
+    for (const c of clients.values()) {
+      if (c.authed && !c.closed && c.name && c.name.toLowerCase() === target) { dest = c; break; }
+    }
+    if (!dest) { sendTo(client, { type: 'whisper_fail', message: 'Oyuncu çevrimiçi değil.' }); return; }
+    if (dest.id === client.id) { sendTo(client, { type: 'whisper_fail', message: 'Kendine mesaj atamazsın.' }); return; }
+    sendTo(dest, { type: 'whisper', from: client.name, text });
+    sendTo(client, { type: 'whisper_sent', to: dest.name, text });
+    return;
+  }
+
+  if (msg.type === 'who') {
+    if (!client.authed) return;
+    const inWorld = [];
+    let online = 0;
+    for (const c of clients.values()) {
+      if (!c.authed || c.closed) continue;
+      online++;
+      if (client.worldName && c.worldName === client.worldName) inWorld.push(c.name);
+    }
+    sendTo(client, { type: 'who', online, world: client.worldName || null, players: inWorld.slice(0, 50) });
+  }
 }
 
 
