@@ -31,7 +31,7 @@ Kullanıcıyla Türkçe konuş. Asıl hedef: botlara ve farm hesaplarına dayan�
 - `data/` oyuncu bilgisi içerir; asla commit'leme (`.gitignore` dışarıda tutar, yine de commit öncesi `git status`'a bak).
 
 ## Test
-`npm test` (67 test, yaklaşık 12 sn). Uçtan uca testler `test/helpers/harness.js` ile sunucuyu alt süreç olarak başlatır.
+`npm test` (75 test, yaklaşık 12 sn). Uçtan uca testler `test/helpers/harness.js` ile sunucuyu alt süreç olarak başlatır.
 
 ## Yayın (Render)
 - Servis `growverse-online` (ücretsiz plan, https://growverse-online.onrender.com), depo `viptryasin/growverse-online`, dal `main`.

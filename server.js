@@ -41,7 +41,7 @@ function handleAdminApi(req, res, urlPath, query) {
   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
   const acc = token ? Object.values(accounts).find((a) => a && verifySessionToken(token, a)) : null;
   if (!acc) return send(401, { error: 'Giriş gerekli' });
-  if (!isAdminAccount(acc.username)) return send(403, { error: 'Yetkin yok' });
+  if (!isAdminAccount(acc)) return send(403, { error: 'Yetkin yok' });
   const days = Math.max(1, Math.min(60, Number(query.get('days')) || 7));
   const t = now();
   switch (urlPath) {
@@ -58,7 +58,7 @@ function handleAdminApi(req, res, urlPath, query) {
 function hasTradeRights(acc) {
   if (!acc) return false;
   const had = Boolean(acc.tradeUnlockedAt);
-  const ok = isTradeUnlocked(acc, now(), isAdminAccount(acc.username));
+  const ok = isTradeUnlocked(acc, now(), isAdminAccount(acc));
   if (ok && !had && acc.tradeUnlockedAt) markAccountDirty(acc);
   return ok;
 }
@@ -96,6 +96,9 @@ function findOnlineClientByUid(uid) {
 
 const hitTracker = new HitTracker({ minIntervalMs: CATALOG.ECONOMY.HIT_MIN_INTERVAL_MS });
 const actionLimiter = new RateLimiter({ perSec: CATALOG.ECONOMY.MAX_ACTIONS_PER_SEC });
+// Sandık, kapı, kilit alanı, yerden alma/bırakma gibi daha seyrek eylemler için ayrı ve biraz geniş sınır.
+const miscLimiter = new RateLimiter({ perSec: 30 });
+const MAX_MSGS_PER_SEC = 60; // bağlantı başına tüm mesajlar (move dahil)
 const TREE_HP = 3;
 
 // Elindeki eşyaya göre bir yumruğun verdiği hasar (istemcideki stats.breakDmg ile aynı).
@@ -135,10 +138,21 @@ const ADMIN_USERNAMES = new Set(
     .filter(Boolean)
 );
 
-function isAdminAccount(username) {
+function isAdminName(username) {
   if (!username) return false;
   const norm = normalizeUsername(username);
   return ADMIN_USERNAMES.has(norm.toLocaleLowerCase('tr-TR')) || ADMIN_USERNAMES.has(norm.toLowerCase());
+}
+
+// Admin yetkisi ada değil, ilk eşleşen hesabın uid'ine bağlanır: admin adını değiştirirse veya
+// veritabanı yenilenirse o adı sonradan alan başka biri admin olamaz.
+function isAdminAccount(acc) {
+  if (!acc || !acc.uid || !isAdminName(acc.username)) return false;
+  if (!store) return false;
+  const bindKey = 'admin_uid:' + toUsernameKey(acc.username);
+  const bound = store.getMeta(bindKey);
+  if (bound == null) { store.setMeta(bindKey, acc.uid); return true; }
+  return bound === acc.uid;
 }
 
 const WORLD_W = 110;
@@ -236,13 +250,17 @@ let pendingItemLedger = [];
 let failFlushOnce = false;
 
 let backup = null;
+let backupDirty = false; // son yedekten beri kayıt değişti mi?
 
 // Diski checkpoint'leyip veritabanını buluta gönderir (yedek ayarlıysa).
 async function pushBackup() {
   if (!backup || !store) return false;
   flushSnapshot();
+  if (!backupDirty) return true;
   try { store.checkpoint(); } catch (err) { console.error('Checkpoint hatası:', err.message); }
-  return backup.push();
+  const ok = await backup.push();
+  if (ok) backupDirty = false;
+  return ok;
 }
 
 function markAccountDirty(acc) { if (acc) dirtyAccounts.add(acc); }
@@ -306,6 +324,7 @@ function flushSnapshot() {
     console.error('Kayıt hatası (tekrar denenecek):', err.message);
     return false;
   }
+  backupDirty = true;
   dirtyAccounts.clear();
   dirtyWorlds.clear();
   pendingGemLedger = [];
@@ -434,9 +453,14 @@ function findAccountByUsername(raw) {
   }) || null;
 }
 
+const uidIndex = new Map(); // uid -> hesap (her çağrıda tüm hesapları taramamak için)
 function findAccountByUid(uid) {
   if (!uid) return null;
-  return Object.values(accounts).find((a) => a && a.uid === uid) || null;
+  const hit = uidIndex.get(uid);
+  if (hit && hit.uid === uid && accounts[hit.usernameLower] === hit) return hit;
+  const found = Object.values(accounts).find((a) => a && a.uid === uid) || null;
+  if (found) uidIndex.set(uid, found);
+  return found;
 }
 
 function normalizeUsername(raw) {
@@ -520,6 +544,19 @@ function getOrCreateWorld(name) {
     markWorldDirty(clean);
   }
   return worlds[clean];
+}
+
+// Oyuncusu kalmayan ve kaydedilmeye değmeyen (hiç değiştirilmemiş) dünya bellekten atılır.
+// Rastgele dünya adlarıyla sunucu belleğini doldurmak engellenir.
+function evictWorldIfIdle(name) {
+  if (!name || name === 'START' || !worlds[name]) return;
+  for (const c of clients.values()) {
+    if (c && !c.closed && c.worldName === name) return;
+  }
+  if (serializeWorld(name, worlds[name], Date.now())) return;
+  delete worlds[name];
+  worldDrops.delete(name);
+  dirtyWorlds.delete(name);
 }
 
 function hydrateWorldDrops(worldName, w) {
@@ -714,6 +751,9 @@ process.on('unhandledRejection', (reason) => {
 });
 process.on('uncaughtException', (err) => {
   console.error('Yakalanmayan sunucu hatası:', err && err.stack ? err.stack : err);
+  // Bozuk durumda çalışmaya devam etmek yerine bekleyen kaydı yazıp çık; Render yeniden başlatır.
+  try { flushSnapshot(); } catch (_) {}
+  process.exit(1);
 });
 
 // ============================================================
@@ -992,10 +1032,10 @@ function getWorldPlayerCounts() {
 
 function getWorldSummary() {
   const counts = getWorldPlayerCounts();
-  return Object.keys(worlds).map((wName) => ({
-    name: wName,
-    players: counts[wName] || 0
-  }));
+  return Object.keys(worlds)
+    .map((wName) => ({ name: wName, players: counts[wName] || 0 }))
+    .sort((a, b) => (b.players - a.players) || a.name.localeCompare(b.name))
+    .slice(0, 50);
 }
 
 function buildWorldLobbyPayload(client) {
@@ -1044,6 +1084,13 @@ function buildWorldLobbyPayload(client) {
   };
 }
 
+// Render gibi bir ters vekilin ardında istemcinin yazdığı X-Forwarded-For değerleri listenin BAŞINDA,
+// vekilin eklediği gerçek adres SONUNDA olur. İlk değeri almak IP sınırlarını sahteletirdi.
+function getClientIp(req) {
+  const xff = String(req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean);
+  return (xff.length ? xff[xff.length - 1] : '') || req.socket.remoteAddress || 'unknown';
+}
+
 const MAX_CLIENTS = 200;
 const MAX_CLIENTS_PER_IP = 8;
 const UNAUTHED_TIMEOUT_MS = 45000;
@@ -1052,7 +1099,7 @@ server.on('upgrade', (req, socket) => {
   const key = req.headers['sec-websocket-key'];
   if (!key || String(req.headers.upgrade || '').toLowerCase() !== 'websocket') { socket.destroy(); return; }
   try { socket.setNoDelay(true); } catch (_) {}
-  const reqIp = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim();
+  const reqIp = getClientIp(req);
   let ipCount = 0;
   for (const c of clients.values()) {
     if (c && !c.closed && c.ip === reqIp) ipCount++;
@@ -1076,7 +1123,7 @@ server.on('upgrade', (req, socket) => {
     '', ''
   ].join('\r\n'));
 
-  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim();
+  const ip = reqIp;
   const id = 'p' + (nextPlayerId++);
   const client = {
     id,
@@ -1111,8 +1158,15 @@ server.on('upgrade', (req, socket) => {
     if (client.closed) return;
     client.closed = true;
     clients.delete(id);
-    if (client.worldName) {
-      broadcastToWorld(client.worldName, { type: 'player_left', playerId: id }, id);
+    const leftWorld = client.worldName;
+    if (leftWorld) {
+      broadcastToWorld(leftWorld, { type: 'player_left', playerId: id }, id);
+      evictWorldIfIdle(leftWorld);
+    }
+    if (client.uid && !findOnlineClientByUid(client.uid)) {
+      hitTracker.forget(client.uid);
+      actionLimiter.forget(client.uid);
+      miscLimiter.forget(client.uid);
     }
   };
   client.cleanup = cleanup;
@@ -1125,11 +1179,15 @@ server.on('upgrade', (req, socket) => {
       return;
     }
     rxBuf = Buffer.concat([rxBuf, chunk]);
+    try {
     rxBuf = decodeWsFrames(
       rxBuf,
       fragState,
       (text) => {
         client.lastSeen = Date.now();
+        const sec = Math.floor(Date.now() / 1000);
+        if (client._msgSec !== sec) { client._msgSec = sec; client._msgCount = 0; }
+        if (++client._msgCount > MAX_MSGS_PER_SEC) return;
         let msg;
         try { msg = JSON.parse(text); } catch (_) { return; }
         if (msg && msg.type === 'ping') {
@@ -1152,6 +1210,11 @@ server.on('upgrade', (req, socket) => {
         client.lastSeen = Date.now();
       }
     );
+    } catch (err) {
+      console.error('Bağlantı işleme hatası:', err && err.message ? err.message : err);
+      cleanup();
+      try { socket.destroy(); } catch (_) {}
+    }
   });
 
   socket.on('close', cleanup);
@@ -1421,7 +1484,6 @@ function spawnServerDrop(worldName, w, tx, ty, kind, itemId, amount, src) {
       Math.hypot((existing.x || 0) - dropX, (existing.y || 0) - dropY) <= 32
     ) {
       existing.amount += amount;
-      existing.createdAt = Date.now();
       markWorldDirty(worldName);
       broadcastToWorld(worldName, { type: 'drop_updated', netDropId: existing.netDropId, amount: existing.amount });
       return existing;
@@ -1461,8 +1523,12 @@ function spawnServerDrop(worldName, w, tx, ty, kind, itemId, amount, src) {
   return drop;
 }
 
+const MISC_LIMITED = new Set(['chest_deposit', 'chest_withdraw', 'gate_config', 'lock_admin_toggle', 'lock_wrap_area',
+  'drop_spawn', 'drop_pickup', 'cosmetics', 'convert_locks', 'trash_item', 'shop_buy', 'rename', 'knockback']);
+
 async function handleMessage(client, msg) {
   if (!msg || typeof msg.type !== 'string') return;
+  if (MISC_LIMITED.has(msg.type) && client.uid && !miscLimiter.allow(client.uid, Date.now())) return;
 
   if (msg.type === 'register') {
     if (!checkAuthRateLimit(client.ip)) {
@@ -1475,11 +1541,15 @@ async function handleMessage(client, msg) {
       sendTo(client, { type: 'auth_error', message: 'Kullanıcı adı 3-16 karakter (harf, rakam, _, .) olmalıdır.' });
       return;
     }
-    if (pw.length < 4) {
-      sendTo(client, { type: 'auth_error', message: 'Parola en az 4 karakter olmalıdır.' });
+    if (pw.length < 6) {
+      sendTo(client, { type: 'auth_error', message: 'Parola en az 6 karakter olmalıdır.' });
       return;
     }
     const key = toUsernameKey(uname);
+    if (isAdminName(uname) && store && store.getMeta('admin_uid:' + key) != null) {
+      sendTo(client, { type: 'auth_error', message: 'Bu kullanıcı adı ayrılmış! Başka bir ad seç.' });
+      return;
+    }
     if (findAccountByUsername(uname)) {
       sendTo(client, { type: 'auth_error', message: 'Bu kullanıcı adı zaten alınmış! Başka bir ad seç.' });
       return;
@@ -1613,6 +1683,15 @@ async function handleMessage(client, msg) {
     }
     const uid = client.uid;
     const newKey = toUsernameKey(newName);
+    const curAcc = findAccountByUid(uid);
+    if (isAdminAccount(curAcc)) {
+      sendTo(client, { type: 'rename_error', message: 'Admin hesabının adı değiştirilemez.' });
+      return;
+    }
+    if (isAdminName(newName)) {
+      sendTo(client, { type: 'rename_error', message: 'Bu kullanıcı adı ayrılmış.' });
+      return;
+    }
     const existingAcc = findAccountByUsername(newName);
     if (existingAcc && existingAcc.uid !== uid) {
       sendTo(client, { type: 'rename_error', message: 'Bu kullanıcı adı başka bir oyuncuya ait veya zaten kullanılıyor!' });
@@ -1697,8 +1776,10 @@ async function handleMessage(client, msg) {
 
   if (msg.type === 'leave_world') {
     if (client.worldName) {
-      broadcastToWorld(client.worldName, { type: 'player_left', playerId: client.id }, client.id);
+      const oldWorld = client.worldName;
+      broadcastToWorld(oldWorld, { type: 'player_left', playerId: client.id }, client.id);
       client.worldName = null;
+      evictWorldIfIdle(oldWorld);
     }
     sendTo(client, Object.assign({ type: 'worlds_lobby' }, buildWorldLobbyPayload(client)));
     return;
@@ -1742,6 +1823,7 @@ async function handleMessage(client, msg) {
       client._worldCreateWindow.count++;
     }
     client.worldName = targetWorld;
+    if (prevWorld && prevWorld !== targetWorld) evictWorldIfIdle(prevWorld);
     const w = getOrCreateWorld(targetWorld);
     client.x = w.spawnX * 32;
     client.y = w.spawnY * 32;
@@ -2837,14 +2919,16 @@ async function handleMessage(client, msg) {
   if (msg.type === 'admin_giveall') {
     if (!client.authed || !client.uid) return;
     const accAdm = findAccountByUid(client.uid);
-    if (!accAdm || !isAdminAccount(accAdm.username)) {
+    if (!accAdm || !isAdminAccount(accAdm)) {
       sendTo(client, { type: 'shop_error', message: 'Bu komut için yetkin yok!' });
       return;
     }
     const profAdm = ensureProfile(accAdm);
     if ((profAdm.gems || 0) < 999999) changeGems(accAdm, 999999 - (profAdm.gems || 0), 'admin');
     for (const itemId of Object.keys(CATALOG.ITEMS_META)) {
-      profAdm.inventory[itemId] = (itemId === 'fist' || itemId === 'wrench') ? 1 : MAX_ITEM_STACK;
+      if (itemId === 'fist' || itemId === 'wrench') continue;
+      const missing = MAX_ITEM_STACK - (profAdm.inventory[itemId] || 0);
+      if (missing > 0) addProfileInv(accAdm, itemId, missing, 'admin');
     }
     profAdm.ownedClothes = Object.keys(CATALOG.CLOTHING_META);
     saveAccountsNow(accAdm);
@@ -2874,6 +2958,7 @@ async function handleMessage(client, msg) {
 
 
 
+const LEDGER_RETENTION_MS = 60 * 86400000; // admin paneli en fazla 60 gün gösterir
 const RESTORE_RETRY_MS = Number(process.env.GROWVERSE_RESTORE_RETRY_MS) || 2000;
 async function withRetry(fn, label, attempts = 3) {
   let lastErr = null;
@@ -2905,6 +2990,14 @@ async function startServer() {
   getOrCreateWorld('START');
   runEconomyResetIfNeeded();
   setInterval(flushSnapshot, CATALOG.ECONOMY.SNAPSHOT_MS);
+  const pruneOld = () => {
+    try {
+      const n = store.pruneOld(now() - LEDGER_RETENTION_MS, dayKey(now()) - 1);
+      if (n > 0) { backupDirty = true; console.log('🧹 Eski ledger/IP kayıtları temizlendi:', n); }
+    } catch (err) { console.error('Temizlik hatası:', err.message); }
+  };
+  pruneOld();
+  setInterval(pruneOld, 6 * 3600 * 1000);
   if (backup) setInterval(pushBackup, CATALOG.ECONOMY.BACKUP_MS);
   server.listen(PORT, () => {
     if (process.env.GROWVERSE_TEST_FAIL_FLUSH_ONCE === '1') failFlushOnce = true;

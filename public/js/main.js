@@ -63,8 +63,8 @@ function submitAuthForm() {
     errEl.textContent = 'Kullanıcı adı 3-16 karakter (harf, rakam, _, .) olmalıdır.';
     return;
   }
-  if (pw.length < 4) {
-    errEl.textContent = 'Parola en az 4 karakter olmalıdır.';
+  if (authMode === 'register' && pw.length < 6) {
+    errEl.textContent = 'Parola en az 6 karakter olmalıdır.';
     return;
   }
   errEl.textContent = '';
