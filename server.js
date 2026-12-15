@@ -31,6 +31,7 @@ const ipRegLimiter = new IpRegLimiter({
 const adminApi = require('./lib/adminApi');
 const xpLib = require('./lib/xp');
 const questLib = require('./lib/quests');
+const achLib = require('./lib/achievements');
 const moveViolations = new Map(); // uid -> beklenenden hızlı hareket sayısı (sadece ölçülür, reddedilmez)
 
 // Yönetim paneli API'si: Authorization: Bearer <oturum anahtarı>, sadece ADMIN_USERNAMES hesapları.
@@ -3037,6 +3038,14 @@ async function handleMessage(client, msg) {
       return;
     }
     sendTo(client, { type: 'friend_list', friends: prof.friends.map((n) => ({ name: n, online: isOnline(n) })) });
+    return;
+  }
+
+  if (msg.type === 'achievements') {
+    if (!client.authed || !client.uid) return;
+    const accA = findAccountByUid(client.uid);
+    if (!accA) return;
+    sendTo(client, { type: 'achievements', list: achLib.achievementView(ensureProfile(accA)) });
     return;
   }
 
