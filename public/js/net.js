@@ -496,6 +496,10 @@ const NET = {
         spawnFloatingText(state.player.x + state.player.w / 2, state.player.y - 20, `Seviye ${msg.level}!`, '#ffd34d');
       }
       updateTopHud();
+    } else if (msg.type === 'top') {
+      addChat('🏆 En yüksek seviyeler', 'sys');
+      msg.rows.forEach((r, i) => addChat(`${i + 1}. ${r.name} — Sv.${r.level} (${r.xp} XP)`, 'sys'));
+      if (!msg.rows.length) addChat('Henüz kimse XP kazanmadı.', 'sys');
     } else if (msg.type === 'quests') {
       addChat('📜 Günlük görevler (toplam tamamlanan: ' + msg.completed + ')', 'sys');
       for (const q of msg.quests) addChat(`${q.done ? '✅' : '▫️'} ${q.label}: ${q.progress}/${q.target} (+${q.xp} XP)`, q.done ? 'good' : 'sys');

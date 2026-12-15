@@ -49,3 +49,15 @@ test('arkadaş ekle, listele, sil', async () => {
     await s.stop();
   }
 });
+
+test('/top sıralama satırları döner', async () => {
+  const s = await startServer();
+  try {
+    const a = await connect(s.port);
+    await a.register('topcu' + Math.floor(Math.random() * 1e6));
+    a.send({ type: 'top' });
+    const m = await a.waitFor('top');
+    assert.ok(Array.isArray(m.rows));
+    a.close();
+  } finally { await s.stop(); }
+});

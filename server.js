@@ -3039,6 +3039,21 @@ async function handleMessage(client, msg) {
     return;
   }
 
+  if (msg.type === 'top') {
+    if (!client.authed) return;
+    const nowT = Date.now();
+    if (nowT - (client._lastTopAt || 0) < 2000) return;
+    client._lastTopAt = nowT;
+    const rows = [];
+    for (const a of Object.values(accounts)) {
+      const xp = a && a.profile && a.profile.xp;
+      if (Number.isFinite(xp) && xp > 0) rows.push({ name: a.username, xp, level: xpLib.levelFor(xp) });
+    }
+    rows.sort((x, y) => y.xp - x.xp);
+    sendTo(client, { type: 'top', rows: rows.slice(0, 10) });
+    return;
+  }
+
   if (msg.type === 'quests') {
     if (!client.authed || !client.uid) return;
     const accQ = findAccountByUid(client.uid);
