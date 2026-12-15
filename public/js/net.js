@@ -515,6 +515,7 @@ const NET = {
     } else if (msg.type === 'quest_done') {
       addChat(`✅ Görev tamamlandı: ${msg.label} (+${msg.xp} XP)`, 'good');
     } else if (msg.type === 'whisper') {
+      state._lastWhisperFrom = msg.from;
       addChat(`✉ ${msg.from} → sen: ${msg.text}`, 'good');
     } else if (msg.type === 'whisper_sent') {
       addChat(`✉ sen → ${msg.to}: ${msg.text}`, 'good');
