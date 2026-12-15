@@ -26,3 +26,26 @@ test('özel mesaj hedefe ulaşır, who sayıyı döner', async () => {
     await s.stop();
   }
 });
+
+test('arkadaş ekle, listele, sil', async () => {
+  const s = await startServer();
+  try {
+    const a = await connect(s.port);
+    const b = await connect(s.port);
+    await a.register('arkA');
+    await b.register('arkB');
+    a.send({ type: 'friend', action: 'add', name: 'arkb' });
+    const r = await a.waitFor('friend_result');
+    assert.equal(r.ok, true);
+    a.send({ type: 'friend', action: 'list' });
+    const l = await a.waitFor('friend_list');
+    assert.deepEqual(l.friends, [{ name: 'arkB', online: true }]);
+    a.send({ type: 'friend', action: 'remove', name: 'ARKB' });
+    assert.equal((await a.waitFor('friend_result')).ok, true);
+    a.send({ type: 'friend', action: 'add', name: 'arkA' });
+    assert.equal((await a.waitFor('friend_result')).ok, false);
+    a.close(); b.close();
+  } finally {
+    await s.stop();
+  }
+});

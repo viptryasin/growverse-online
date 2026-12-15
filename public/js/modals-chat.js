@@ -431,10 +431,17 @@ function handleChatCommand(raw) {
     const parts = text.slice(1).split(/\s+/);
     const cmd = parts[0].toLowerCase();
     if (cmd === 'help') {
-      addChat('Komutlar: /respawn, /warp <DÜNYA>, /w <OYUNCU> <MESAJ>, /who, /name <AD>, /gems, /clear', 'sys');
+      addChat('Komutlar: /respawn, /warp <DÜNYA>, /w <OYUNCU> <MESAJ>, /who, /friend add|remove|list, /name <AD>, /gems, /clear', 'sys');
     } else if ((cmd === 'w' || cmd === 'pm') && parts[1] && parts[2]) {
       if (!NET.connected || !NET.authed) { addChat('Özel mesaj için sunucuya bağlı olmalısın.', 'warn'); return; }
       NET.send({ type: 'whisper', to: parts[1], text: parts.slice(2).join(' ') });
+    } else if (cmd === 'friend' || cmd === 'friends') {
+      if (!NET.connected || !NET.authed) { addChat('Bu komut için sunucuya bağlı olmalısın.', 'warn'); return; }
+      const sub = (parts[1] || 'list').toLowerCase();
+      if (sub === 'add' || sub === 'remove') {
+        if (!parts[2]) { addChat(`Kullanım: /friend ${sub} <ad>`, 'warn'); return; }
+        NET.send({ type: 'friend', action: sub, name: parts[2] });
+      } else NET.send({ type: 'friend', action: 'list' });
     } else if (cmd === 'who' || cmd === 'online') {
       if (!NET.connected || !NET.authed) { addChat('Bu komut için sunucuya bağlı olmalısın.', 'warn'); return; }
       NET.send({ type: 'who' });

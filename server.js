@@ -392,6 +392,7 @@ function ensureProfile(acc) {
     }
   }
   if (typeof p.skinTone !== 'string' || !p.skinTone) p.skinTone = 'classic';
+  if (!Array.isArray(p.friends)) p.friends = [];
   return p;
 }
 
@@ -2971,6 +2972,44 @@ async function handleMessage(client, msg) {
     if (dest.id === client.id) { sendTo(client, { type: 'whisper_fail', message: 'Kendine mesaj atamazsın.' }); return; }
     sendTo(dest, { type: 'whisper', from: client.name, text });
     sendTo(client, { type: 'whisper_sent', to: dest.name, text });
+    return;
+  }
+
+  if (msg.type === 'friend') {
+    if (!client.authed || !client.uid) return;
+    const acc = findAccountByUid(client.uid);
+    if (!acc) return;
+    const prof = ensureProfile(acc);
+    const action = String(msg.action || '');
+    const fname = String(msg.name || '').trim();
+    const isOnline = (n) => {
+      for (const c of clients.values()) if (c.authed && !c.closed && c.name && c.name.toLowerCase() === n.toLowerCase()) return true;
+      return false;
+    };
+    if (action === 'add') {
+      if (!fname || fname.toLowerCase() === String(client.name).toLowerCase()) {
+        sendTo(client, { type: 'friend_result', ok: false, message: 'Geçersiz oyuncu adı.' }); return;
+      }
+      if (prof.friends.length >= 50) { sendTo(client, { type: 'friend_result', ok: false, message: 'Arkadaş listesi dolu (50).' }); return; }
+      if (prof.friends.some((n) => n.toLowerCase() === fname.toLowerCase())) {
+        sendTo(client, { type: 'friend_result', ok: false, message: 'Zaten arkadaşsınız.' }); return;
+      }
+      let realName = null;
+      for (const c of clients.values()) if (c.authed && c.name && c.name.toLowerCase() === fname.toLowerCase()) realName = c.name;
+      if (!realName) { sendTo(client, { type: 'friend_result', ok: false, message: 'Oyuncu çevrimdışı; eklemek için çevrimiçi olmalı.' }); return; }
+      prof.friends.push(realName);
+      scheduleAccountsSave(acc);
+      sendTo(client, { type: 'friend_result', ok: true, message: `${realName} arkadaş eklendi.` });
+      return;
+    }
+    if (action === 'remove') {
+      const before = prof.friends.length;
+      prof.friends = prof.friends.filter((n) => n.toLowerCase() !== fname.toLowerCase());
+      if (prof.friends.length !== before) scheduleAccountsSave(acc);
+      sendTo(client, { type: 'friend_result', ok: prof.friends.length !== before, message: prof.friends.length !== before ? 'Arkadaş silindi.' : 'Listede yok.' });
+      return;
+    }
+    sendTo(client, { type: 'friend_list', friends: prof.friends.map((n) => ({ name: n, online: isOnline(n) })) });
     return;
   }
 

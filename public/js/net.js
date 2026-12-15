@@ -494,6 +494,10 @@ const NET = {
       addChat(`✉ sen → ${msg.to}: ${msg.text}`, 'good');
     } else if (msg.type === 'whisper_fail') {
       addChat(msg.message, 'warn');
+    } else if (msg.type === 'friend_result') {
+      addChat(msg.message, msg.ok ? 'good' : 'warn');
+    } else if (msg.type === 'friend_list') {
+      addChat(msg.friends.length ? 'Arkadaşlar: ' + msg.friends.map((f) => (f.online ? '🟢 ' : '⚪ ') + f.name).join(', ') : 'Arkadaş listen boş. /friend add <ad>', 'sys');
     } else if (msg.type === 'who') {
       addChat(`Çevrimiçi: ${msg.online}. ${msg.world ? msg.world + ': ' : ''}${msg.players.join(', ')}`, 'sys');
     }
