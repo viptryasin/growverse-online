@@ -488,6 +488,14 @@ const NET = {
         rp.chatMsg = msg.text;
         rp.chatUntil = Date.now() + 4500;
       }
+    } else if (msg.type === 'xp') {
+      state.xp = msg.xp;
+      state.level = msg.level;
+      if (msg.leveledUp) {
+        addChat(`🎉 Seviye atladın! Seviye ${msg.level}`, 'good');
+        spawnFloatingText(state.player.x + state.player.w / 2, state.player.y - 20, `Seviye ${msg.level}!`, '#ffd34d');
+      }
+      updateTopHud();
     } else if (msg.type === 'whisper') {
       addChat(`✉ ${msg.from} → sen: ${msg.text}`, 'good');
     } else if (msg.type === 'whisper_sent') {

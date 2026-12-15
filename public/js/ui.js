@@ -41,6 +41,7 @@ function renderTradeLock(trade) {
 function applyServerProfile(prof) {
   if (!prof || typeof prof !== 'object') return;
   if (typeof prof.gems === 'number') state.gems = prof.gems;
+  if (typeof prof.xp === 'number') { state.xp = prof.xp; let l = 1; while (50 * (l + 1) * l <= prof.xp && l < 100) l++; state.level = l; }
   if (prof.trade) renderTradeLock(prof.trade);
   if (prof.inventory && typeof prof.inventory === 'object') {
     state.inventory = Object.assign({ fist: 1, wrench: 1 }, prof.inventory);
@@ -134,7 +135,7 @@ function updateTopHud() {
   const wls = state.inventory.world_lock || 0;
   const dls = state.inventory.diamond_lock || 0;
   const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-  setTxt('world-name-label', state.worldName);
+  setTxt('world-name-label', state.worldName + (state.level ? '  •  Sv.' + state.level : ''));
   setTxt('gem-count', state.gems.toLocaleString('tr-TR'));
   setTxt('wl-count', wls + ' WL');
   setTxt('dl-count', dls + ' DL');

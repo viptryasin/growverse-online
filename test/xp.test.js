@@ -1,0 +1,43 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { levelFor, addXp, XP_DAILY_CAP } = require('../lib/xp');
+
+test('seviye eşikleri', () => {
+  assert.equal(levelFor(0), 1);
+  assert.equal(levelFor(99), 1);
+  assert.equal(levelFor(100), 2);
+  assert.equal(levelFor(300), 3);
+});
+
+test('addXp seviye atlatır ve günlük sınırı uygular', () => {
+  const p = {};
+  const t = Date.UTC(2026, 0, 10, 12);
+  const r = addXp(p, 100, t);
+  assert.equal(r.gained, 100);
+  assert.equal(r.leveledUp, true);
+  assert.equal(r.level, 2);
+  const r2 = addXp(p, XP_DAILY_CAP * 2, t);
+  assert.equal(p.xpToday, XP_DAILY_CAP);
+  assert.equal(r2.gained, XP_DAILY_CAP - 100);
+  assert.equal(addXp(p, 5, t).gained, 0);
+  assert.equal(addXp(p, 5, t + 86400000).gained, 5);
+});
+
+const CATALOG = require('../catalog.js');
+const { startServer, connect, findBreakableNearSpawn, punchAndBreak } = require('./helpers/harness');
+
+test('blok kırınca XP mesajı gelir', async () => {
+  const s = await startServer();
+  try {
+    const a = await connect(s.port);
+    await a.register('xpkirici' + Math.floor(Math.random() * 1e6));
+    const welcome = await a.join('XPTEST');
+    const t = findBreakableNearSpawn(welcome.world, CATALOG);
+    await punchAndBreak(a, t.tx, t.ty, t.meta.hp);
+    const m = await a.waitFor('xp');
+    assert.equal(m.gained, 1);
+    assert.equal(m.level, 1);
+    a.close();
+  } finally { await s.stop(); }
+});

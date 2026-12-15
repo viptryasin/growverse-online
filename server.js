@@ -29,6 +29,7 @@ const ipRegLimiter = new IpRegLimiter({
   }
 });
 const adminApi = require('./lib/adminApi');
+const xpLib = require('./lib/xp');
 const moveViolations = new Map(); // uid -> beklenenden hızlı hareket sayısı (sadece ölçülür, reddedilmez)
 
 // Yönetim paneli API'si: Authorization: Bearer <oturum anahtarı>, sadece ADMIN_USERNAMES hesapları.
@@ -270,6 +271,15 @@ function queueItemLedger(row) { pendingItemLedger.push(row); }
 
 // Tüm gem değişimleri buradan geçer (ledger + kirli işareti).
 const changeGemsRaw = makeChangeGems({ onLedger: queueGemLedger });
+function grantXp(client, acc, amount) {
+  if (!acc || !client) return;
+  const prof = ensureProfile(acc);
+  const r = xpLib.addXp(prof, amount, now());
+  if (r.gained <= 0) return;
+  scheduleAccountsSave(acc);
+  sendTo(client, { type: 'xp', xp: prof.xp, level: r.level, gained: r.gained, leveledUp: r.leveledUp });
+}
+
 function changeGems(acc, delta, source, ref) {
   const next = changeGemsRaw(acc, delta, source, ref);
   markAccountDirty(acc);
@@ -2128,6 +2138,7 @@ async function handleMessage(client, msg) {
       sendTileRollback(client, w, layer, tx, ty, accTile);
       return;
     }
+    if (isBreaking) grantXp(client, accTile, xpLib.XP.BREAK);
 
     // Ticaret hakkı olmayan bir hesabın yerleştirdiği değerli eşya, kırılınca kırana değil yerleştirene döner.
     const placedKey = `${tx},${ty}`;
@@ -2375,6 +2386,7 @@ async function handleMessage(client, msg) {
         return;
       }
       delete w.trees[key];
+      grantXp(client, accTree, xpLib.XP.HARVEST);
       const meta = CATALOG.ITEMS_META[tree.grows];
       if (meta) {
         const maxF = meta.maxFruit || 4;
