@@ -506,6 +506,15 @@ const NET = {
       addChat(`🏆 En iyi 10 — ${names[msg.category] || 'Seviye'}`, 'sys');
       msg.rows.forEach((r, i) => addChat(`${i + 1}. ${r.name} — ${msg.category === 'level' ? 'Sv.' + r.level + ' ' + (r.title || '') + ' (' + r.value + ' XP)' : r.value}`, 'sys'));
       if (!msg.rows.length) addChat('Henüz kayıt yok.', 'sys');
+    } else if (msg.type === 'ignore_result') {
+      addChat(msg.message, msg.ok ? 'good' : 'warn');
+    } else if (msg.type === 'ignore_list') {
+      addChat(msg.names.length ? 'Susturulanlar: ' + msg.names.join(', ') : 'Susturulan kimse yok. /ignore add <ad>', 'sys');
+    } else if (msg.type === 'worlds') {
+      addChat(msg.rows.length ? '🌍 Aktif dünyalar: ' + msg.rows.map((r) => `${r.name} (${r.players})`).join(', ') : 'Şu an aktif dünya yok.', 'sys');
+    } else if (msg.type === 'daily') {
+      if (msg.ok) addChat(`🎁 Günlük ödül: +${msg.xp} XP (seri: ${msg.streak} gün)`, 'good');
+      else addChat(`Bugünkü ödülü zaten aldın (seri: ${msg.streak} gün). Yarın gel: +${msg.nextXp} XP`, 'sys');
     } else if (msg.type === 'stats') {
       const st = msg.stats;
       addChat(`📊 Sv.${st.level} ${st.title || ''} • ${st.xp} XP • ${st.break} blok kırdın • ${st.harvest} hasat • ${st.plant} ağaç ektin • ${st.quests} görev • ${st.friends} arkadaş`, 'sys');

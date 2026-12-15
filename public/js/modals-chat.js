@@ -431,7 +431,7 @@ function handleChatCommand(raw) {
     const parts = text.slice(1).split(/\s+/);
     const cmd = parts[0].toLowerCase();
     if (cmd === 'help') {
-      addChat('Komutlar: /respawn, /warp <DÜNYA>, /w <OYUNCU> <MESAJ>, /r <MESAJ>, /who, /achievements, /top [break|harvest|plant], /stats, /quests, /friend add|remove|list, /name <AD>, /gems, /clear', 'sys');
+      addChat('Komutlar: /respawn, /warp <DÜNYA>, /w <OYUNCU> <MESAJ>, /r <MESAJ>, /who, /achievements, /top [break|harvest|plant], /stats, /quests, /daily, /ignore add|remove|list, /worlds, /item <AD>, /friend add|remove|list, /name <AD>, /gems, /clear', 'sys');
     } else if ((cmd === 'w' || cmd === 'pm') && parts[1] && parts[2]) {
       if (!NET.connected || !NET.authed) { addChat('Özel mesaj için sunucuya bağlı olmalısın.', 'warn'); return; }
       NET.send({ type: 'whisper', to: parts[1], text: parts.slice(2).join(' ') });
@@ -452,12 +452,33 @@ function handleChatCommand(raw) {
     } else if (cmd === 'top') {
       if (!NET.connected || !NET.authed) { addChat('Bu komut için sunucuya bağlı olmalısın.', 'warn'); return; }
       NET.send({ type: 'top', category: (parts[1] || 'level').toLowerCase() });
-    } else if (cmd === 'stats') {
+    } else if (cmd === 'ignore' || cmd === 'sustur') {
+      if (!NET.connected || !NET.authed) { addChat('Bu komut için sunucuya bağlı olmalısın.', 'warn'); return; }
+      const sub = (parts[1] || 'list').toLowerCase();
+      if (sub === 'add' || sub === 'remove') {
+        if (!parts[2]) { addChat(`Kullanım: /ignore ${sub} <ad>`, 'warn'); return; }
+        NET.send({ type: 'ignore', action: sub, name: parts[2] });
+      } else NET.send({ type: 'ignore', action: 'list' });
+    } else if (cmd === 'daily' || cmd === 'gunluk') {
+      if (!NET.connected || !NET.authed) { addChat('Bu komut için sunucuya bağlı olmalısın.', 'warn'); return; }
+      NET.send({ type: 'daily' });
+    } else if (cmd === 'stats' || cmd === 'istatistik') {
       if (!NET.connected || !NET.authed) { addChat('Bu komut için sunucuya bağlı olmalısın.', 'warn'); return; }
       NET.send({ type: 'stats' });
     } else if (cmd === 'quests' || cmd === 'gorev') {
       if (!NET.connected || !NET.authed) { addChat('Bu komut için sunucuya bağlı olmalısın.', 'warn'); return; }
       NET.send({ type: 'quests' });
+    } else if (cmd === 'item' || cmd === 'esya') {
+      const q = parts.slice(1).join(' ').trim().toLocaleLowerCase('tr');
+      if (q.length < 2) { addChat('Kullanım: /item <ad> (en az 2 harf)', 'warn'); return; }
+      const hits = Object.values(ITEMS).filter((it) => it && it.name && (it.name.toLocaleLowerCase('tr').includes(q) || String(it.id).includes(q)));
+      if (!hits.length) { addChat('Eşya bulunamadı.', 'warn'); return; }
+      addChat(`🔎 ${hits.length} sonuç:`, 'sys');
+      hits.slice(0, 8).forEach((it) => addChat(`${it.name} — envanter: ${state.inventory[it.id] || 0}`, 'sys'));
+      if (hits.length > 8) addChat(`… ve ${hits.length - 8} tane daha, aramayı daralt.`, 'sys');
+    } else if (cmd === 'worlds' || cmd === 'dunyalar') {
+      if (!NET.connected || !NET.authed) { addChat('Bu komut için sunucuya bağlı olmalısın.', 'warn'); return; }
+      NET.send({ type: 'worlds' });
     } else if (cmd === 'who' || cmd === 'online') {
       if (!NET.connected || !NET.authed) { addChat('Bu komut için sunucuya bağlı olmalısın.', 'warn'); return; }
       NET.send({ type: 'who' });

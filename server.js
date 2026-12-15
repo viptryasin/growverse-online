@@ -32,6 +32,7 @@ const adminApi = require('./lib/adminApi');
 const xpLib = require('./lib/xp');
 const questLib = require('./lib/quests');
 const achLib = require('./lib/achievements');
+const streakLib = require('./lib/streak');
 const moveViolations = new Map(); // uid -> beklenenden hızlı hareket sayısı (sadece ölçülür, reddedilmez)
 
 // Yönetim paneli API'si: Authorization: Bearer <oturum anahtarı>, sadece ADMIN_USERNAMES hesapları.
@@ -1034,6 +1035,14 @@ function broadcastToWorld(worldName, obj, excludeId = null) {
       try { c.socket.write(frame); } catch (_) {}
     }
   }
+}
+
+function clientIgnores(c, senderName) {
+  const a = c && c.uid ? findAccountByUid(c.uid) : null;
+  const list = a && a.profile && a.profile.ignored;
+  if (!Array.isArray(list) || !list.length) return false;
+  const n = String(senderName || '').toLowerCase();
+  return list.some((x) => x.toLowerCase() === n);
 }
 
 function getWorldPlayers(worldName, excludeId = null) {
@@ -2994,12 +3003,13 @@ async function handleMessage(client, msg) {
     client._lastChatAt = nowChat;
     const text = String(msg.text || '').trim().slice(0, 100);
     if (!text) return;
-    broadcastToWorld(client.worldName, {
-      type: 'chat',
-      playerId: client.id,
-      name: client.name,
-      text
-    });
+    const chatMsg = { type: 'chat', playerId: client.id, name: client.name, text };
+    const chatFrame = encodeWsFrame(JSON.stringify(chatMsg));
+    for (const c of clients.values()) {
+      if (c.worldName !== client.worldName || c.closed || c.socket.destroyed) continue;
+      if (c.id !== client.id && clientIgnores(c, client.name)) continue;
+      try { c.socket.write(chatFrame); } catch (_) {}
+    }
   }
 
   if (msg.type === 'whisper') {
@@ -3016,8 +3026,34 @@ async function handleMessage(client, msg) {
     }
     if (!dest) { sendTo(client, { type: 'whisper_fail', message: 'Oyuncu çevrimiçi değil.' }); return; }
     if (dest.id === client.id) { sendTo(client, { type: 'whisper_fail', message: 'Kendine mesaj atamazsın.' }); return; }
-    sendTo(dest, { type: 'whisper', from: client.name, text });
+    if (!clientIgnores(dest, client.name)) sendTo(dest, { type: 'whisper', from: client.name, text });
     sendTo(client, { type: 'whisper_sent', to: dest.name, text });
+    return;
+  }
+
+  if (msg.type === 'ignore') {
+    if (!client.authed || !client.uid) return;
+    const accI = findAccountByUid(client.uid);
+    if (!accI) return;
+    const profI = ensureProfile(accI);
+    if (!Array.isArray(profI.ignored)) profI.ignored = [];
+    const action = String(msg.action || 'list');
+    const iname = String(msg.name || '').trim().slice(0, 24);
+    if (action === 'add') {
+      if (!iname || iname.toLowerCase() === String(client.name).toLowerCase()) { sendTo(client, { type: 'ignore_result', ok: false, message: 'Geçersiz oyuncu adı.' }); return; }
+      if (profI.ignored.length >= 50) { sendTo(client, { type: 'ignore_result', ok: false, message: 'Engel listesi dolu (50).' }); return; }
+      if (!profI.ignored.some((x) => x.toLowerCase() === iname.toLowerCase())) { profI.ignored.push(iname); scheduleAccountsSave(accI); }
+      sendTo(client, { type: 'ignore_result', ok: true, message: `${iname} susturuldu.` });
+      return;
+    }
+    if (action === 'remove') {
+      const before = profI.ignored.length;
+      profI.ignored = profI.ignored.filter((x) => x.toLowerCase() !== iname.toLowerCase());
+      if (profI.ignored.length !== before) scheduleAccountsSave(accI);
+      sendTo(client, { type: 'ignore_result', ok: profI.ignored.length !== before, message: profI.ignored.length !== before ? 'Susturma kaldırıldı.' : 'Listede yok.' });
+      return;
+    }
+    sendTo(client, { type: 'ignore_list', names: profI.ignored.slice() });
     return;
   }
 
@@ -3085,12 +3121,26 @@ async function handleMessage(client, msg) {
     return;
   }
 
+  if (msg.type === 'daily') {
+    if (!client.authed || !client.uid) return;
+    const accD = findAccountByUid(client.uid);
+    if (!accD) return;
+    const profD = ensureProfile(accD);
+    const r = streakLib.claimDaily(profD, now());
+    if (r.ok) {
+      scheduleAccountsSave(accD);
+      sendTo(client, { type: 'xp', xp: profD.xp, level: r.level, gained: r.xp, leveledUp: r.leveledUp, bonus: false });
+    }
+    sendTo(client, { type: 'daily', ...r });
+    return;
+  }
+
   if (msg.type === 'stats') {
     if (!client.authed || !client.uid) return;
     const accS = findAccountByUid(client.uid);
     if (!accS) return;
     const pf = ensureProfile(accS);
-    sendTo(client, { type: 'stats', stats: { xp: pf.xp || 0, level: xpLib.levelFor(pf.xp || 0), title: xpLib.titleFor(xpLib.levelFor(pf.xp || 0)), break: (pf.stats && pf.stats.break) || 0, harvest: (pf.stats && pf.stats.harvest) || 0, plant: (pf.stats && pf.stats.plant) || 0, quests: pf.questsCompleted || 0, friends: pf.friends.length } });
+    sendTo(client, { type: 'stats', stats: { xp: pf.xp || 0, level: xpLib.levelFor(pf.xp || 0), title: xpLib.titleFor(xpLib.levelFor(pf.xp || 0)), break: (pf.stats && pf.stats.break) || 0, harvest: (pf.stats && pf.stats.harvest) || 0, plant: (pf.stats && pf.stats.plant) || 0, quests: pf.questsCompleted || 0, friends: pf.friends.length, streak: pf.dailyStreak || 0, bestStreak: pf.bestStreak || 0 } });
     return;
   }
 
@@ -3099,6 +3149,20 @@ async function handleMessage(client, msg) {
     const accQ = findAccountByUid(client.uid);
     if (!accQ) return;
     sendTo(client, { type: 'quests', quests: questLib.questView(ensureProfile(accQ), now()), completed: ensureProfile(accQ).questsCompleted || 0 });
+    return;
+  }
+
+  if (msg.type === 'worlds') {
+    if (!client.authed) return;
+    const nowV = Date.now();
+    if (nowV - (client._lastWorldsAt || 0) < 2000) return;
+    client._lastWorldsAt = nowV;
+    const counts = new Map();
+    for (const c of clients.values()) {
+      if (c.authed && !c.closed && c.worldName) counts.set(c.worldName, (counts.get(c.worldName) || 0) + 1);
+    }
+    const rows = [...counts].map(([name, players]) => ({ name, players })).sort((x, y) => y.players - x.players).slice(0, 10);
+    sendTo(client, { type: 'worlds', rows });
     return;
   }
 

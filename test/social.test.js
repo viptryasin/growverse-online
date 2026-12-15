@@ -82,3 +82,37 @@ test('arkadaş çevrimiçi olunca bildirim gelir', async () => {
     await s.stop();
   }
 });
+
+test('susturulan oyuncunun özel mesajı ulaşmaz', async () => {
+  const s = await startServer();
+  try {
+    const a = await connect(s.port);
+    const b = await connect(s.port);
+    await a.register('susA');
+    await b.register('susB');
+    b.send({ type: 'ignore', action: 'add', name: 'susa' });
+    assert.equal((await b.waitFor('ignore_result')).ok, true);
+    a.send({ type: 'whisper', to: 'susB', text: 'gizli' });
+    await a.waitFor('whisper_sent');
+    await new Promise((r) => setTimeout(r, 900));
+    b.send({ type: 'ignore', action: 'remove', name: 'SUSA' });
+    assert.equal((await b.waitFor('ignore_result')).ok, true);
+    a.send({ type: 'whisper', to: 'susB', text: 'gorunur' });
+    assert.equal((await b.waitFor('whisper')).text, 'gorunur');
+    a.close(); b.close();
+  } finally {
+    await s.stop();
+  }
+});
+
+test('/worlds aktif dünyaları listeler', async () => {
+  const s = await startServer();
+  try {
+    const a = await connect(s.port);
+    await a.register('dunyaci' + Math.floor(Math.random() * 1e6));
+    a.send({ type: 'worlds' });
+    const m = await a.waitFor('worlds');
+    assert.ok(Array.isArray(m.rows));
+    a.close();
+  } finally { await s.stop(); }
+});
