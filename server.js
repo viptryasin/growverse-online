@@ -275,10 +275,11 @@ const changeGemsRaw = makeChangeGems({ onLedger: queueGemLedger });
 function grantXp(client, acc, amount) {
   if (!acc || !client) return;
   const prof = ensureProfile(acc);
-  const r = xpLib.addXp(prof, amount, now());
+  const mult = xpLib.xpMultiplier(now());
+  const r = xpLib.addXp(prof, amount, now(), mult);
   if (r.gained <= 0) return;
   scheduleAccountsSave(acc);
-  sendTo(client, { type: 'xp', xp: prof.xp, level: r.level, gained: r.gained, leveledUp: r.leveledUp });
+  sendTo(client, { type: 'xp', xp: prof.xp, level: r.level, gained: r.gained, leveledUp: r.leveledUp, bonus: mult > 1 });
 }
 
 function questEvent(client, acc, kind) {

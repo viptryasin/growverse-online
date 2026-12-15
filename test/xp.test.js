@@ -36,8 +36,17 @@ test('blok kırınca XP mesajı gelir', async () => {
     const t = findBreakableNearSpawn(welcome.world, CATALOG);
     await punchAndBreak(a, t.tx, t.ty, t.meta.hp);
     const m = await a.waitFor('xp');
-    assert.equal(m.gained, 1);
+    assert.equal(m.gained, require('../lib/xp').xpMultiplier(Date.now()));
     assert.equal(m.level, 1);
     a.close();
   } finally { await s.stop(); }
+});
+
+test('hafta sonu 2 kat XP çarpanı', () => {
+  const { xpMultiplier } = require('../lib/xp');
+  assert.equal(xpMultiplier(Date.UTC(2026, 0, 10, 12)), 2); // Cumartesi
+  assert.equal(xpMultiplier(Date.UTC(2026, 0, 11, 12)), 2); // Pazar
+  assert.equal(xpMultiplier(Date.UTC(2026, 0, 12, 12)), 1); // Pazartesi
+  const p = {};
+  assert.equal(addXp(p, 10, Date.UTC(2026, 0, 10, 12), 2).gained, 20);
 });
