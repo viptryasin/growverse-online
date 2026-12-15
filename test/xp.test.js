@@ -50,3 +50,25 @@ test('hafta sonu 2 kat XP çarpanı', () => {
   const p = {};
   assert.equal(addXp(p, 10, Date.UTC(2026, 0, 10, 12), 2).gained, 20);
 });
+
+test('kırma istatistiği /stats ve /top break ile görünür', async () => {
+  const s = await startServer();
+  try {
+    const a = await connect(s.port);
+    const name = 'istat' + Math.floor(Math.random() * 1e6);
+    await a.register(name);
+    const welcome = await a.join('ISTAT1');
+    const t = findBreakableNearSpawn(welcome.world, CATALOG);
+    await punchAndBreak(a, t.tx, t.ty, t.meta.hp);
+    await a.waitFor('xp');
+    a.send({ type: 'stats' });
+    const st = await a.waitFor('stats');
+    assert.equal(st.stats.break, 1);
+    a.send({ type: 'top', category: 'break' });
+    const top = await a.waitFor('top');
+    assert.equal(top.category, 'break');
+    assert.equal(top.rows[0].name, name);
+    assert.equal(top.rows[0].value, 1);
+    a.close();
+  } finally { await s.stop(); }
+});

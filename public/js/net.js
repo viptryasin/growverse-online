@@ -502,9 +502,13 @@ const NET = {
       addChat(`🏅 Başarımlar (${got}/${msg.list.length})`, 'sys');
       for (const a of msg.list) addChat(`${a.earned ? '🏅' : '🔒'} ${a.label}`, a.earned ? 'good' : 'sys');
     } else if (msg.type === 'top') {
-      addChat('🏆 En yüksek seviyeler', 'sys');
-      msg.rows.forEach((r, i) => addChat(`${i + 1}. ${r.name} — Sv.${r.level} (${r.xp} XP)`, 'sys'));
-      if (!msg.rows.length) addChat('Henüz kimse XP kazanmadı.', 'sys');
+      const names = { level: 'Seviye', break: 'Kırılan blok', harvest: 'Hasat', plant: 'Ekilen ağaç' };
+      addChat(`🏆 En iyi 10 — ${names[msg.category] || 'Seviye'}`, 'sys');
+      msg.rows.forEach((r, i) => addChat(`${i + 1}. ${r.name} — ${msg.category === 'level' ? 'Sv.' + r.level + ' (' + r.value + ' XP)' : r.value}`, 'sys'));
+      if (!msg.rows.length) addChat('Henüz kayıt yok.', 'sys');
+    } else if (msg.type === 'stats') {
+      const st = msg.stats;
+      addChat(`📊 Sv.${st.level} • ${st.xp} XP • ${st.break} blok kırdın • ${st.harvest} hasat • ${st.plant} ağaç ektin • ${st.quests} görev • ${st.friends} arkadaş`, 'sys');
     } else if (msg.type === 'quests') {
       addChat('📜 Günlük görevler (toplam tamamlanan: ' + msg.completed + ')', 'sys');
       for (const q of msg.quests) addChat(`${q.done ? '✅' : '▫️'} ${q.label}: ${q.progress}/${q.target} (+${q.xp} XP)`, q.done ? 'good' : 'sys');
