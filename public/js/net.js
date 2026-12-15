@@ -523,6 +523,8 @@ const NET = {
       addChat(msg.message, 'warn');
     } else if (msg.type === 'friend_result') {
       addChat(msg.message, msg.ok ? 'good' : 'warn');
+    } else if (msg.type === 'friend_online') {
+      addChat(`🟢 Arkadaşın ${msg.name} çevrimiçi oldu.`, 'good');
     } else if (msg.type === 'friend_list') {
       addChat(msg.friends.length ? 'Arkadaşlar: ' + msg.friends.map((f) => (f.online ? '🟢 ' : '⚪ ') + f.name).join(', ') : 'Arkadaş listen boş. /friend add <ad>', 'sys');
     } else if (msg.type === 'who') {

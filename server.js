@@ -283,6 +283,20 @@ function grantXp(client, acc, amount) {
   sendTo(client, { type: 'xp', xp: prof.xp, level: r.level, title: xpLib.titleFor(r.level), gained: r.gained, leveledUp: r.leveledUp, bonus: mult > 1 });
 }
 
+// Giriş yapan oyuncuyu, onu arkadaş listesinde tutan çevrimiçi oyunculara bildirir.
+function notifyFriendsOnline(client) {
+  if (!client || !client.name) return;
+  const me = String(client.name).toLowerCase();
+  for (const c of clients.values()) {
+    if (c.id === client.id || !c.authed || c.closed || !c.uid) continue;
+    const a = findAccountByUid(c.uid);
+    const friends = a && a.profile && a.profile.friends;
+    if (Array.isArray(friends) && friends.some((n) => String(n).toLowerCase() === me)) {
+      sendTo(c, { type: 'friend_online', name: client.name });
+    }
+  }
+}
+
 function questEvent(client, acc, kind) {
   if (!acc || !client) return;
   const prof = ensureProfile(acc);
@@ -1620,6 +1634,7 @@ async function handleMessage(client, msg) {
     client.equipped = Object.assign({}, prof.equipped);
     client.skinTone = prof.skinTone;
     sendTo(client, { type: 'auth_ok', username: uname, uid, sessionToken, profile: prof, lobby: buildWorldLobbyPayload(client), shop: SHOP_PRICES, clothPrices: CLOTH_PRICES });
+    notifyFriendsOnline(client);
     return;
   }
 
@@ -1695,6 +1710,7 @@ async function handleMessage(client, msg) {
     client.equipped = Object.assign({}, prof.equipped);
     client.skinTone = prof.skinTone;
     sendTo(client, { type: 'auth_ok', username: acc.username, uid: acc.uid, sessionToken, profile: prof, lobby: buildWorldLobbyPayload(client), shop: SHOP_PRICES, clothPrices: CLOTH_PRICES });
+    notifyFriendsOnline(client);
     return;
   }
 

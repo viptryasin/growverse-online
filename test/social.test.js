@@ -61,3 +61,24 @@ test('/top sıralama satırları döner', async () => {
     a.close();
   } finally { await s.stop(); }
 });
+
+test('arkadaş çevrimiçi olunca bildirim gelir', async () => {
+  const s = await startServer();
+  try {
+    const a = await connect(s.port);
+    await a.register('bildA');
+    const b = await connect(s.port);
+    await b.register('bildB');
+    b.send({ type: 'friend', action: 'add', name: 'bildA' });
+    assert.equal((await b.waitFor('friend_result')).ok, true);
+    a.close();
+    await new Promise((r) => setTimeout(r, 300));
+    const a2 = await connect(s.port);
+    await a2.login('bildA');
+    const m = await b.waitFor('friend_online');
+    assert.equal(m.name, 'bildA');
+    a2.close(); b.close();
+  } finally {
+    await s.stop();
+  }
+});
