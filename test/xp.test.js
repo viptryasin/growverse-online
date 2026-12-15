@@ -72,3 +72,12 @@ test('kırma istatistiği /stats ve /top break ile görünür', async () => {
     a.close();
   } finally { await s.stop(); }
 });
+
+test('unvanlar seviyeye göre', () => {
+  const { titleFor } = require('../lib/xp');
+  assert.equal(titleFor(1), 'Acemi');
+  assert.equal(titleFor(5), 'Çırak');
+  assert.equal(titleFor(10), 'Usta');
+  assert.equal(titleFor(24), 'Uzman');
+  assert.equal(titleFor(25), 'Efsane');
+});

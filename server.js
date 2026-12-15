@@ -280,7 +280,7 @@ function grantXp(client, acc, amount) {
   const r = xpLib.addXp(prof, amount, now(), mult);
   if (r.gained <= 0) return;
   scheduleAccountsSave(acc);
-  sendTo(client, { type: 'xp', xp: prof.xp, level: r.level, gained: r.gained, leveledUp: r.leveledUp, bonus: mult > 1 });
+  sendTo(client, { type: 'xp', xp: prof.xp, level: r.level, title: xpLib.titleFor(r.level), gained: r.gained, leveledUp: r.leveledUp, bonus: mult > 1 });
 }
 
 function questEvent(client, acc, kind) {
@@ -3062,7 +3062,7 @@ async function handleMessage(client, msg) {
       const pf = a && a.profile;
       if (!pf) continue;
       const v = cat === 'level' ? pf.xp : (pf.stats && pf.stats[cat]);
-      if (Number.isFinite(v) && v > 0) rows.push({ name: a.username, value: v, level: xpLib.levelFor(pf.xp || 0) });
+      if (Number.isFinite(v) && v > 0) rows.push({ name: a.username, value: v, level: xpLib.levelFor(pf.xp || 0), title: xpLib.titleFor(xpLib.levelFor(pf.xp || 0)) });
     }
     rows.sort((x, y) => y.value - x.value);
     sendTo(client, { type: 'top', category: cat, rows: rows.slice(0, 10) });
@@ -3074,7 +3074,7 @@ async function handleMessage(client, msg) {
     const accS = findAccountByUid(client.uid);
     if (!accS) return;
     const pf = ensureProfile(accS);
-    sendTo(client, { type: 'stats', stats: { xp: pf.xp || 0, level: xpLib.levelFor(pf.xp || 0), break: (pf.stats && pf.stats.break) || 0, harvest: (pf.stats && pf.stats.harvest) || 0, plant: (pf.stats && pf.stats.plant) || 0, quests: pf.questsCompleted || 0, friends: pf.friends.length } });
+    sendTo(client, { type: 'stats', stats: { xp: pf.xp || 0, level: xpLib.levelFor(pf.xp || 0), title: xpLib.titleFor(xpLib.levelFor(pf.xp || 0)), break: (pf.stats && pf.stats.break) || 0, harvest: (pf.stats && pf.stats.harvest) || 0, plant: (pf.stats && pf.stats.plant) || 0, quests: pf.questsCompleted || 0, friends: pf.friends.length } });
     return;
   }
 

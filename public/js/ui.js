@@ -131,11 +131,15 @@ function addChat(msg, cls) {
   log.scrollTop = log.scrollHeight;
 }
 
+function titleForLevel(l) {
+  return l >= 25 ? 'Efsane' : l >= 15 ? 'Uzman' : l >= 10 ? 'Usta' : l >= 5 ? 'Çırak' : 'Acemi';
+}
+
 function updateTopHud() {
   const wls = state.inventory.world_lock || 0;
   const dls = state.inventory.diamond_lock || 0;
   const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-  setTxt('world-name-label', state.worldName + (state.level ? '  •  Sv.' + state.level : ''));
+  setTxt('world-name-label', state.worldName + (state.level ? '  •  Sv.' + state.level + ' ' + titleForLevel(state.level) : ''));
   setTxt('gem-count', state.gems.toLocaleString('tr-TR'));
   setTxt('wl-count', wls + ' WL');
   setTxt('dl-count', dls + ' DL');
