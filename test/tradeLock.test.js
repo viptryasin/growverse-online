@@ -60,3 +60,16 @@ test('IP kayıt sınırı: geri verilen hak yeniden kullanılabilir', () => {
   lim.refund('1.1.1.1', t);
   assert.equal(lim.allow('1.1.1.1', t), true);
 });
+
+test('IP kayıt sınırı: kalıcı depolama yeniden başlatmada sayacı korur', () => {
+  const disk = new Map();
+  const storage = { get: ip => disk.get(ip) || null, set: (ip, e) => disk.set(ip, { ...e }) };
+  const a = new IpRegLimiter({ perDay: 2, storage });
+  assert.equal(a.allow('1.1.1.1', T0), true);
+  assert.equal(a.allow('1.1.1.1', T0), true);
+  const b = new IpRegLimiter({ perDay: 2, storage }); // yeniden başlatma: bellek boş, depo dolu
+  assert.equal(b.allow('1.1.1.1', T0), false);
+  b.refund('1.1.1.1', T0);
+  const c = new IpRegLimiter({ perDay: 2, storage });
+  assert.equal(c.allow('1.1.1.1', T0), true);
+});

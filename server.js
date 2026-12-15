@@ -16,7 +16,18 @@ const { makeBackup } = require('./lib/backup');
 const { HitTracker, RateLimiter } = require('./lib/actionGuard');
 const { recordActivity, isTradeUnlocked, tradeLockStatus, describeRemaining, IpRegLimiter } = require('./lib/tradeLock');
 
-const ipRegLimiter = new IpRegLimiter({ perDay: CATALOG.ECONOMY.IP_REG_LIMIT_PER_DAY });
+// Sayaç SQLite meta tablosunda tutulur (IP sha256 ile saklanır); store açılmadan önce bellek içi çalışır.
+const ipRegLimiter = new IpRegLimiter({
+  perDay: CATALOG.ECONOMY.IP_REG_LIMIT_PER_DAY,
+  storage: {
+    key(ip) { return 'ipreg:' + crypto.createHash('sha256').update(String(ip)).digest('hex').slice(0, 24); },
+    get(ip) {
+      if (!store) return null;
+      try { return JSON.parse(store.getMeta(this.key(ip)) || 'null'); } catch { return null; }
+    },
+    set(ip, e) { if (store) store.setMeta(this.key(ip), JSON.stringify(e)); }
+  }
+});
 const adminApi = require('./lib/adminApi');
 const moveViolations = new Map(); // uid -> beklenenden hızlı hareket sayısı (sadece ölçülür, reddedilmez)
 
@@ -64,6 +75,7 @@ function accountOf(client) {
   return client._acc;
 }
 
+const MOVE_ACTIVITY_MIN_PX = 48;
 function noteActivity(acc) {
   if (!acc) return;
   recordActivity(acc, now());
@@ -1773,7 +1785,12 @@ async function handleMessage(client, msg) {
     const prevY = client.y;
     if (Number.isFinite(msg.x)) client.x = Math.max(0, Math.min(WORLD_W * 32, msg.x));
     if (Number.isFinite(msg.y)) client.y = Math.max(0, Math.min(WORLD_H * 32, msg.y));
-    if (client.x !== prevX || client.y !== prevY) noteActivity(accountOf(client));
+    // Aktiflik: son sayılan konumdan en az MOVE_ACTIVITY_MIN_PX uzaklaşmak gerekir (1 piksellik titreme sayılmaz).
+    if (!Number.isFinite(client._actX) || Math.hypot(client.x - client._actX, client.y - client._actY) >= MOVE_ACTIVITY_MIN_PX) {
+      if (Number.isFinite(client._actX)) noteActivity(accountOf(client));
+      client._actX = client.x;
+      client._actY = client.y;
+    }
     // Hareket ölçümü: beklenenden hızlı yer değiştirmeler sayılır (yay/fan/portal için cömert pay).
     const tMove = Date.now();
     if (client._lastMoveAt && client.uid && Number.isFinite(prevX) && Number.isFinite(prevY)) {
@@ -1986,7 +2003,6 @@ async function handleMessage(client, msg) {
   if (msg.type === 'tile_update') {
     if (!client.authed || !client.worldName) return;
     if (!client.uid || !actionLimiter.allow(client.uid, Date.now())) return;
-    noteActivity(accountOf(client));
     const w = getOrCreateWorld(client.worldName);
     const tx = msg.tx | 0;
     const ty = msg.ty | 0;
@@ -2021,6 +2037,8 @@ async function handleMessage(client, msg) {
 
     const isPlacing = (nextTileId !== 0 && curLayerTile !== nextTileId);
     const isBreaking = (nextTileId === 0 && curLayerTile !== 0);
+    // Aktiflik yalnızca erişim ve izin denetimlerinden geçen gerçek bir değişiklikte sayılır.
+    if (isPlacing || isBreaking) noteActivity(accountOf(client));
 
     // Kırma, sunucunun saydığı vuruşlarla doğrulanır (script ile anında kırma engellenir).
     if (isBreaking && !hitTracker.consume(client.uid, hitKey(client.worldName, layer, tx, ty), getTileHp(layer, curLayerTile))) {

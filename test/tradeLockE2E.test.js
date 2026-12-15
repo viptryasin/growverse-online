@@ -176,8 +176,8 @@ test('hareket aktif oyun süresi olarak sayılır', async () => {
     const w = await c.join('TL6');
     const x0 = w.world.spawnX * 32;
     const y0 = w.world.spawnY * 32;
-    for (let i = 1; i <= 4; i++) {
-      c.send({ type: 'move', x: x0 + i, y: y0 });
+    for (let i = 1; i <= 6; i++) {
+      c.send({ type: 'move', x: x0 + i * 60, y: y0 });
       await sleep(400);
     }
     c.send({ type: 'drop_spawn', itemId: 'dirt', amount: 1 });
@@ -185,5 +185,24 @@ test('hareket aktif oyun süresi olarak sayılır', async () => {
     assert.match(err.message, /Ticaret hakkın/);
     const sync = await c.waitFor('profile_sync');
     assert.ok(sync.profile.trade.activeLeftSec <= 36000 - 1, 'aktif süre artmadı');
+  } finally { await s.stop(); }
+});
+
+test('1 piksellik titreme aktif oyun süresi sayılmaz', async () => {
+  const s = await startServer();
+  try {
+    const c = await connect(s.port);
+    await c.register('titrek');
+    const w = await c.join('TL7');
+    const x0 = w.world.spawnX * 32;
+    const y0 = w.world.spawnY * 32;
+    for (let i = 1; i <= 6; i++) {
+      c.send({ type: 'move', x: x0 + (i % 2), y: y0 });
+      await sleep(400);
+    }
+    c.send({ type: 'drop_spawn', itemId: 'dirt', amount: 1 });
+    await c.waitFor('shop_error');
+    const sync = await c.waitFor('profile_sync');
+    assert.ok(sync.profile.trade.activeLeftSec >= 36000, 'titreme aktif süre kazandırmamalı');
   } finally { await s.stop(); }
 });
