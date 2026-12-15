@@ -30,6 +30,7 @@ const ipRegLimiter = new IpRegLimiter({
 });
 const adminApi = require('./lib/adminApi');
 const xpLib = require('./lib/xp');
+const questLib = require('./lib/quests');
 const moveViolations = new Map(); // uid -> beklenenden hızlı hareket sayısı (sadece ölçülür, reddedilmez)
 
 // Yönetim paneli API'si: Authorization: Bearer <oturum anahtarı>, sadece ADMIN_USERNAMES hesapları.
@@ -278,6 +279,17 @@ function grantXp(client, acc, amount) {
   if (r.gained <= 0) return;
   scheduleAccountsSave(acc);
   sendTo(client, { type: 'xp', xp: prof.xp, level: r.level, gained: r.gained, leveledUp: r.leveledUp });
+}
+
+function questEvent(client, acc, kind) {
+  if (!acc || !client) return;
+  const prof = ensureProfile(acc);
+  const done = questLib.recordQuestEvent(prof, kind, now());
+  scheduleAccountsSave(acc);
+  for (const q of done) {
+    sendTo(client, { type: 'quest_done', id: q.id, label: q.label, xp: q.xp });
+    grantXp(client, acc, q.xp);
+  }
 }
 
 function changeGems(acc, delta, source, ref) {
@@ -2138,7 +2150,7 @@ async function handleMessage(client, msg) {
       sendTileRollback(client, w, layer, tx, ty, accTile);
       return;
     }
-    if (isBreaking) grantXp(client, accTile, xpLib.XP.BREAK);
+    if (isBreaking) { grantXp(client, accTile, xpLib.XP.BREAK); questEvent(client, accTile, 'break'); }
 
     // Ticaret hakkı olmayan bir hesabın yerleştirdiği değerli eşya, kırılınca kırana değil yerleştirene döner.
     const placedKey = `${tx},${ty}`;
@@ -2387,6 +2399,7 @@ async function handleMessage(client, msg) {
       }
       delete w.trees[key];
       grantXp(client, accTree, xpLib.XP.HARVEST);
+      questEvent(client, accTree, 'harvest');
       const meta = CATALOG.ITEMS_META[tree.grows];
       if (meta) {
         const maxF = meta.maxFruit || 4;
@@ -2473,6 +2486,7 @@ async function handleMessage(client, msg) {
       const duration = Math.max(5000, Math.round((Number(growsMeta.growTime) || 15) * 1000));
       addProfileInv(accTree, usedSeedId, -1);
       w.trees[key] = { grows: resolvedGrows, seedId: resolvedSeedId, plantedAt: Date.now(), duration };
+      questEvent(client, accTree, 'plant');
       sendTo(client, { type: 'tree_updated', worldName: client.worldName, tx, ty, tree: w.trees[key] });
       sendProfileSync(client, accTree);
     } else {
@@ -3022,6 +3036,14 @@ async function handleMessage(client, msg) {
       return;
     }
     sendTo(client, { type: 'friend_list', friends: prof.friends.map((n) => ({ name: n, online: isOnline(n) })) });
+    return;
+  }
+
+  if (msg.type === 'quests') {
+    if (!client.authed || !client.uid) return;
+    const accQ = findAccountByUid(client.uid);
+    if (!accQ) return;
+    sendTo(client, { type: 'quests', quests: questLib.questView(ensureProfile(accQ), now()), completed: ensureProfile(accQ).questsCompleted || 0 });
     return;
   }
 

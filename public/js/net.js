@@ -496,6 +496,11 @@ const NET = {
         spawnFloatingText(state.player.x + state.player.w / 2, state.player.y - 20, `Seviye ${msg.level}!`, '#ffd34d');
       }
       updateTopHud();
+    } else if (msg.type === 'quests') {
+      addChat('📜 Günlük görevler (toplam tamamlanan: ' + msg.completed + ')', 'sys');
+      for (const q of msg.quests) addChat(`${q.done ? '✅' : '▫️'} ${q.label}: ${q.progress}/${q.target} (+${q.xp} XP)`, q.done ? 'good' : 'sys');
+    } else if (msg.type === 'quest_done') {
+      addChat(`✅ Görev tamamlandı: ${msg.label} (+${msg.xp} XP)`, 'good');
     } else if (msg.type === 'whisper') {
       addChat(`✉ ${msg.from} → sen: ${msg.text}`, 'good');
     } else if (msg.type === 'whisper_sent') {
